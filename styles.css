@@ -1253,3 +1253,29 @@ a.btn.pl-call { text-decoration: none; }
 .site-list .k{font-size:12px;opacity:.65;margin-bottom:4px}
 .site-list .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 .site-list .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Website tab */
+.ws-hero { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.ws-status { display: flex; align-items: center; gap: 12px; }
+.ws-status > div { display: flex; flex-direction: column; gap: 2px; }
+.ws-status b { font-size: 18px; }
+.ws-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--line2); flex: none; }
+.ws-dot.up { background: #059669; box-shadow: 0 0 0 4px rgba(5, 150, 105, .15); }
+.ws-dot.down { background: #DC2626; box-shadow: 0 0 0 4px rgba(220, 38, 38, .15); }
+.ws-acts { display: flex; gap: 8px; }
+.ws-acts a.btn { text-decoration: none; }
+.ws-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+.ws-links li, .ws-req li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ws-links a.btn, .ws-req a.btn { text-decoration: none; flex: none; }
+.ws-price { font-size: 17px; }
+.ws-todo li { display: flex; align-items: center; gap: 10px; }
+.ws-todo li span { flex: 1; }
+.ws-todo li.done span { text-decoration: line-through; color: var(--muted); }
+.ws-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.ws-tool { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: var(--text); }
+.ws-tool:hover { border-color: var(--line2); background: rgba(var(--acc-rgb), .04); }
+@media (max-width: 900px) { .ws-grid { grid-template-columns: 1fr; } }
+.card .v.ws-price { font-size: 17px; line-height: 1.3; }
+#website-root .cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.ws-links li, .ws-req li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ws-links li:last-child, .ws-req li:last-child { border-bottom: 0; }

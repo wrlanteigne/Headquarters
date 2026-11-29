@@ -277,6 +277,7 @@
       (() => { const r = el('div', 'two'); r.append(U.field('Trade', 'trade', 'text', l.trade || ''), U.field('Priority', 'priority', 'select', null, {options: [['A', 'A · Hot'], ['B', 'B · Good'], ['C', 'C · Check first']]})); return r; })(),
       U.field('Where they are', 'stage', 'select', null, {options: STEPS.map((x) => [x.k, x.tab])}),
       U.field('Website now', 'website', 'text', l.website || '', {placeholder: 'None, Facebook only, broken…'}),
+      U.field('Preview link', 'preview_url', 'text', l.preview_url || '', {placeholder: 'https://clearformstudio.ca/previews/…'}),
       (() => { const r = el('div', 'two'); r.append(U.field('Next step', 'next_step', 'text', l.next_step || '', {placeholder: 'Call back, send preview…'}), U.field('When', 'next_date', 'date', l.next_date || '')); return r; })(),
       U.field('Notes', 'note', 'textarea', l.note || '', {rows: 3}));
     f.querySelector('[name=stage]').value = l.stage || 'new';
@@ -292,7 +293,7 @@
     ok.addEventListener('click', async () => {
       const v = U.values(f);
       if (!v.business) { ctx.toast('Add the business name.'); return; }
-      const row = {business: v.business, contact: v.contact || null, town: v.town || null, email: v.email || null, phone: v.phone || null, stage: v.stage, trade: v.trade || null, priority: v.priority || null, website: v.website || null, next_step: v.next_step || null, next_date: v.next_date || null, note: v.note || null, updated_at: new Date().toISOString()};
+      const row = {business: v.business, contact: v.contact || null, town: v.town || null, email: v.email || null, phone: v.phone || null, stage: v.stage, trade: v.trade || null, priority: v.priority || null, website: v.website || null, preview_url: v.preview_url || null, next_step: v.next_step || null, next_date: v.next_date || null, note: v.note || null, updated_at: new Date().toISOString()};
       ok.disabled = true;
       if (isNew) {
         const {data, error} = await ctx.sb.from('leads').insert(Object.assign({user_id: ctx.user.id}, row)).select().single();
@@ -550,7 +551,7 @@
     sh.box.classList.add('pal-sheet');
     const D = ctx.D;
     const base = [
-      ...[['today', 'Today'], ['learn', 'Learn · Founder School'], ['calendar', 'Calendar'], ['mail', 'Mail'], ['sales', 'People & pipeline'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['goals', 'Goals'], ['ideas', 'Ideas'], ['automations', 'Automations'], ['subs', 'Subscriptions'], ['settings', 'Settings']].map(([k, l]) => ({k: 'Go to', t: l, run: () => go(k)})),
+      ...[['today', 'Today'], ['learn', 'Learn · Founder School'], ['calendar', 'Calendar'], ['mail', 'Mail'], ['sales', 'People & pipeline'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['goals', 'Goals'], ['website', 'Website'], ['ideas', 'Ideas'], ['automations', 'Automations'], ['subs', 'Subscriptions'], ['settings', 'Settings']].map(([k, l]) => ({k: 'Go to', t: l, run: () => go(k)})),
       {k: 'Do', t: 'Write an email', run: () => window.HQ_MAIL && window.HQ_MAIL.compose()},
       {k: 'Do', t: 'New calendar event', run: () => { const s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1); window.HQ_CAL.newEvent({start: s, end: new Date(s.getTime() + 3600000)}); }},
       {k: 'Do', t: 'New lead', run: () => leadForm()},
@@ -598,6 +599,7 @@
       ['Calendar', 'Your Google Calendar with Meadow Park shifts, school and follow-ups on top. Click an empty time to add an event.'],
       ['Mail', 'Your Gmail, sorted: Important first (clients, leads, school, work, money), everything else below. Read, reply, write, archive. Claude’s morning drafts wait at the top for you to check and send.'],
       ['People', 'Every company you could sell a website to. Search at the top, call from the To call tab, then tap what happened (Called, Interested, Preview sent, Signed) and it moves along. Moving forward counts in today’s outreach.'],
+      ['Website', 'Everything about clearformstudio.ca: is it online, visitors, free-preview requests from the form, previews and client sites, your prices, a to-do list and links to Cloudflare, GitHub and the rest.'],
       ['Ideas', 'Every business idea in one place. Type one at the top, tap it to add notes, ★ to keep it on top. Look into it moves it to Working on it; Pass keeps it with the reason so you don’t go round in circles.'],
       ['Docs', 'Write notes, briefs and scripts, sorted by business. Pick a template, then type / to add headings, lists or to-dos. Saves as you type, and exports to Word, PDF or email.'],
       ['School', 'A card per course with progress and the next test, today’s tasks to tick off, and the week ahead.'],
