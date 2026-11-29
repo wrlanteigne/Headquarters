@@ -155,7 +155,40 @@
     fill('inv-holdings', table([['Symbol', (r) => r.symbol], ['Shares', (r) => String(r.qty), 1], ['Avg price', (r) => money(r.avg_price, 2), 1]], (inv && inv.positions) || []));
   }
 
+
+  // Website visitors (Cloudflare Web Analytics, real people only), fetched at most every 10 minutes
+  let siteCache = null, siteAt = 0, siteBusy = false;
+  function renderSite(ctx) {
+    const box = $('site-stats'); if (!box) return;
+    const draw = (d) => {
+      if (!d) return;
+      if (d.error) {
+        box.replaceChildren(el('p', 'muted small', d.error === 'setup' ? 'Not connected yet: add the Cloudflare key in Supabase (see the setup note from Claude).' : 'Couldn’t load visitor stats' + (d.message ? ': ' + d.message : '.')));
+        return;
+      }
+      $('site-asof').textContent = 'clearformstudio.ca · ' + new Date(d.updated).toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit'});
+      const cards = el('div', 'cards');
+      cards.append(card('Visits, last 24 h', String(d.day.visits), d.day.views + ' page views'), card('Visits, last 7 days', String(d.week.visits), d.week.views + ' page views'));
+      const max = Math.max(1, ...d.days.map((x) => x.visits));
+      const bars = el('div', 'site-days');
+      d.days.forEach((x) => {
+        const col = el('div', 'sd'); const b = el('i'); b.style.height = Math.round(x.visits / max * 100) + '%'; b.title = x.date + ': ' + x.visits + ' visits';
+        col.append(b, el('span', '', window.HQ_CALC.parse(x.date).toLocaleDateString('en-CA', {weekday: 'narrow'})));
+        bars.append(col);
+      });
+      const list = (title, rows, key) => { const w = el('div', 'site-list'); w.append(el('div', 'k', title)); (rows.length ? rows : [{name: 'Nothing yet', [key]: ''}]).forEach((r) => { const li = el('div', 'row'); li.append(el('span', '', r.name), el('b', '', String(r[key]))); w.append(li); }); return w; };
+      const grid = el('div', 'site-grid');
+      grid.append(list('Came from', d.referrers, 'visits'), list('Pages viewed', d.pages.map((r) => ({...r, name: r.name === '/' ? 'Homepage' : r.name.replace(/^\/samples\/([^/]+)\/?$/, 'Sample: $1')})), 'views'), list('Country', d.countries, 'visits'));
+      box.replaceChildren(cards, bars, grid);
+    };
+    draw(siteCache);
+    if (siteBusy || Date.now() - siteAt < 6e5) return;
+    siteBusy = true;
+    ctx.sb.functions.invoke('site-stats').then(({data, error}) => { siteCache = error ? {error: 'failed', message: error.message} : data; siteAt = Date.now(); draw(siteCache); }).catch((e) => { siteCache = {error: 'failed', message: String(e)}; draw(siteCache); }).finally(() => { siteBusy = false; });
+  }
+
   function renderSales(ctx) {
+    try { renderSite(ctx); } catch (e) { console.error(e); }
     const C = ctx.C, T = C.G.SALES_TARGETS;
     fill('week-cards', ...[['contacted', 'Contacted'], ['replies', 'Replies'], ['previews', 'Previews sent'], ['signed', 'Signed']].map(([k, label]) =>
       card(label, C.week[k] + ' / ' + T[k], null, {bar: T[k] ? C.week[k] / T[k] * 100 : 0})));
