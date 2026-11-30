@@ -87,13 +87,60 @@
     71: ['Snow', 'snow'], 73: ['Snow', 'snow'], 75: ['Heavy snow', 'snow'], 77: ['Snow grains', 'snow'], 80: ['Showers', 'rain'], 81: ['Showers', 'rain'], 82: ['Heavy showers', 'rain'],
     85: ['Snow showers', 'snow'], 86: ['Snow showers', 'snow'], 95: ['Thunderstorm', 'storm'], 96: ['Thunderstorm', 'storm'], 99: ['Thunderstorm', 'storm']};
   let wx = null, wxAt = 0;
+  const en = (o) => (o && typeof o === 'object' && 'en' in o ? o.en : o);
+  const val = (o) => (o && o.value != null ? en(o.value) : null);
+  // Environment Canada icon codes → our icon kinds
+  const ECC_KIND = (c, night) => {
+    c = +c;
+    if ([0, 1].includes(c)) return 'sun';
+    if ([30, 31].includes(c)) return 'moon';
+    if ([2, 32].includes(c)) return night ? 'moon' : 'part';
+    if ([3, 10, 33, 43].includes(c)) return 'cloud';
+    if ([7, 8, 15, 16, 17, 18, 25, 26, 37, 38, 40].includes(c)) return 'snow';
+    if ([19, 39, 41, 42, 46, 47].includes(c)) return 'storm';
+    if ([23, 24, 44, 45].includes(c)) return 'fog';
+    if ([6, 9, 11, 12, 13, 14, 27, 28, 36].includes(c)) return 'rain';
+    return 'cloud';
+  };
+  // Official Whistler observations + forecast from Environment Canada (station "wae").
+  async function fromECCC() {
+    const r = await fetch('https://api.weather.gc.ca/collections/citypageweather-realtime/items?f=json&lang=en&identifier=bc-86');
+    if (!r.ok) throw new Error('ECCC ' + r.status);
+    const j = await r.json(); const p = j.features && j.features[0] && j.features[0].properties;
+    const cc = p && p.currentConditions; const t = cc && val(cc.temperature);
+    if (t == null) throw new Error('ECCC: no observation');
+    const fc = (p.forecastGroup && p.forecastGroup.forecasts) || [];
+    const temps = (f) => ((f.temperatures && f.temperatures.temperature) || []);
+    const pick = (cls) => { for (const f of fc) { const x = temps(f).find((q) => en(q.class) === cls); if (x) return {v: val(x), when: en(f.period.textForecastName)}; } return null; };
+    const hi = pick('high'), lo = pick('low');
+    const feels = val(cc.windChill) ?? val(cc.humidex) ?? t;
+    const ws = cc.wind && val(cc.wind.speed), wd = cc.wind && val(cc.wind.direction);
+    const per = fc.slice(0, 2).map((f) => {
+      const acc = f.precipitation && f.precipitation.accumulation;
+      const amt = acc ? val(acc.amount) : null, unit = acc ? en(acc.amount.units) : '';
+      return {name: en(f.period.textForecastName), sum: en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary) || '', acc: amt ? amt + ' ' + unit + ' ' + (en(acc.name) || '') : ''};
+    });
+    const warn = (p.warnings || []).map((w) => en(w.description) || en(w.type)).filter(Boolean)[0] || '';
+    const ts = cc.timestamp ? new Date(en(cc.timestamp)) : null;
+    const hr = new Date().getHours();
+    return {src: 'Environment Canada', t, feels, cond: en(cc.condition) || '', kind: ECC_KIND(val(cc.iconCode) ?? (cc.iconCode && cc.iconCode.value), hr < 7 || hr >= 17),
+      hi: hi && hi.v, lo: lo && lo.v, wind: ws != null ? (ws === 0 ? 'calm' : ws + ' km/h' + (wd ? ' ' + wd : '')) : '', per, warn,
+      at: ts && !isNaN(ts) ? ts.toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit'}).replace('a.m.', 'am').replace('p.m.', 'pm') : ''};
+  }
+  // Backup: Open-Meteo model (used only if Environment Canada can't be reached)
+  async function fromOpenMeteo() {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=50.1163&longitude=-122.9574&elevation=670&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=America%2FVancouver&forecast_days=1&models=gem_seamless');
+    if (!r.ok) throw new Error('OM ' + r.status);
+    const w = await r.json(), c = w.current || {}, d = w.daily || {};
+    const [label, kind] = WX[c.weather_code] || ['—', 'cloud'];
+    const snow = d.snowfall_sum ? d.snowfall_sum[0] : 0;
+    return {src: 'model estimate', t: c.temperature_2m, feels: c.apparent_temperature, cond: label, kind, hi: d.temperature_2m_max && d.temperature_2m_max[0], lo: d.temperature_2m_min && d.temperature_2m_min[0],
+      wind: c.wind_speed_10m != null ? Math.round(c.wind_speed_10m) + ' km/h' : '', per: snow >= 0.5 ? [{name: 'Today', sum: '', acc: Math.round(snow) + ' cm snow'}] : [], warn: '', at: ''};
+  }
   async function loadWeather() {
-    if (wx && Date.now() - wxAt < 20 * 6e4) return wx;
-    try {
-      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=50.1163&longitude=-122.9574&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,snowfall&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max&timezone=America%2FVancouver&forecast_days=2');
-      if (!r.ok) throw new Error(r.status);
-      wx = await r.json(); wxAt = Date.now();
-    } catch (e) { wx = wx || null; }
+    if (wx && Date.now() - wxAt < 15 * 6e4) return wx;
+    try { wx = await fromECCC(); } catch (e) { try { wx = await fromOpenMeteo(); } catch (x) { wx = wx || null; } }
+    if (wx) wxAt = Date.now();
     return wx;
   }
   function wxIcon(kind) {
@@ -101,7 +148,9 @@
     const sun = () => { const g = svg('g', {class: 'wx-sun'}); g.append(svg('circle', {cx: 18, cy: 18, r: 8})); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.append(svg('line', {x1: 18 + 11 * Math.cos(a), y1: 18 + 11 * Math.sin(a), x2: 18 + 14 * Math.cos(a), y2: 18 + 14 * Math.sin(a)})); } return g; };
     const cloud = () => svg('path', {class: 'wx-cloud', d: 'M14 36h22a8 8 0 0 0 0-16 11 11 0 0 0-21-2 8 8 0 0 0-1 18z'});
     if (kind === 'sun') s.append(svg('g', {transform: 'translate(6 6)'}).appendChild(sun()).parentNode);
+    else if (kind === 'moon') s.append(svg('path', {class: 'wx-moon', d: 'M30 8a15 15 0 1 0 10 26A13 13 0 0 1 30 8z'}));
     else { if (kind === 'part') s.append(sun()); s.append(cloud()); }
+    if (kind === 'fog') [38, 43].forEach((y) => s.append(svg('line', {class: 'wx-fog', x1: 10, y1: y, x2: 38, y2: y})));
     if (kind === 'snow') [16, 24, 32].forEach((x, i) => s.append(svg('circle', {class: 'wx-flake', cx: x, cy: 42, r: 1.8, style: 'animation-delay:' + i * .4 + 's'})));
     if (kind === 'rain' || kind === 'storm') [17, 25, 33].forEach((x, i) => s.append(svg('line', {class: 'wx-drop', x1: x, y1: 39, x2: x - 2, y2: 45, style: 'animation-delay:' + i * .3 + 's'})));
     if (kind === 'storm') s.append(svg('path', {class: 'wx-bolt', d: 'M25 30l-4 8h5l-3 8 8-11h-5l3-5z'}));
@@ -110,18 +159,21 @@
   async function weather() {
     const box = $('dk-wx'); if (!box) return;
     const w = await loadWeather();
-    if (!w || !w.current) { box.replaceChildren(el('p', 'dk-k', 'Whistler'), el('p', 'muted small', 'Weather is offline right now.')); return; }
-    const c = w.current, d = w.daily || {};
-    const [label, kind] = WX[c.weather_code] || ['—', 'cloud'];
+    if (!w) { box.replaceChildren(el('p', 'dk-k', 'Whistler'), el('p', 'muted small', 'Weather is offline right now.')); return; }
+    const r = (n) => (n == null || isNaN(n) ? null : Math.round(n));
     const top = el('div', 'dk-wx-top');
-    const t = el('b', 'dk-wx-t'); countUp(t, Math.round(c.temperature_2m), (v) => Math.round(v) + '°');
-    top.append(wxIcon(kind), t);
-    const hi = d.temperature_2m_max ? Math.round(d.temperature_2m_max[0]) : null, lo = d.temperature_2m_min ? Math.round(d.temperature_2m_min[0]) : null;
-    const snow = d.snowfall_sum ? d.snowfall_sum[0] : 0, snowTm = d.snowfall_sum ? d.snowfall_sum[1] : 0;
-    const lines = [label + ' · feels ' + Math.round(c.apparent_temperature) + '°', (hi != null ? 'H ' + hi + '° · L ' + lo + '°' : '') + ' · wind ' + Math.round(c.wind_speed_10m) + ' km/h'];
-    if (snow >= 0.5) lines.push('❄ ' + Math.round(snow) + ' cm today');
-    else if (snowTm >= 0.5) lines.push('❄ ' + Math.round(snowTm) + ' cm tomorrow');
-    box.replaceChildren(el('p', 'dk-k', 'Whistler · now'), top, ...lines.map((x) => el('p', 'dk-wx-l', x)));
+    const t = el('b', 'dk-wx-t'); countUp(t, r(w.t), (v) => Math.round(v) + '°');
+    top.append(wxIcon(w.kind), t);
+    const lines = [];
+    lines.push(w.cond + (r(w.feels) != null && r(w.feels) !== r(w.t) ? ' · feels ' + r(w.feels) + '°' : ''));
+    const hl = [r(w.hi) != null ? 'H ' + r(w.hi) + '°' : '', r(w.lo) != null ? 'L ' + r(w.lo) + '°' : '', w.wind ? 'wind ' + w.wind : ''].filter(Boolean).join(' · ');
+    if (hl) lines.push(hl);
+    const next = (w.per || []).filter((p) => p.sum || p.acc).slice(0, 2).map((p) => p.name + ': ' + [p.sum, p.acc].filter(Boolean).join(', ')).join(' · ');
+    if (next) lines.push(next);
+    const nodes = [el('p', 'dk-k', 'Whistler · now'), top, ...lines.map((x) => el('p', 'dk-wx-l', x))];
+    if (w.warn) nodes.push(el('p', 'dk-wx-warn', '⚠ ' + w.warn));
+    nodes.push(el('p', 'dk-wx-src', (w.src === 'Environment Canada' ? 'Environment Canada · Whistler station' : 'Estimate (Environment Canada offline)') + (w.at ? ' · ' + w.at : '')));
+    box.replaceChildren(...nodes);
   }
 
   // ---------- Typed greeting ----------
@@ -235,7 +287,7 @@
     weather();
   }
 
-  window.HQ_DECK = {render, countUp};
+  window.HQ_DECK = {render, countUp, loadWeather};
 
 
 })();
