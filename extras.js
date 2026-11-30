@@ -447,6 +447,7 @@
   // =========================================================
   const AUTOMATIONS = [
     ['Morning HQ refresh', 'Every day · 5:37 am', 'Pulls Etsy, Stripe, Gmail and your TFSA into HQ, adds what needs you, writes draft replies in Gmail, and sends you a short update.', ['Etsy', 'Stripe', 'Gmail', 'Investments', 'HQ']],
+    ['Overnight crew', 'Every night · 1:13 am', 'Researches 5 leads, builds up to 2 preview sites on clearformstudio.ca and lines up your 10 best calls. Sundays: your weekly review. Shows up in “While you slept” on Today. Never sends anything.', ['Leads', 'Clearform site']],
     ['Etsy shop check', 'Every day', 'Reads your Etsy stats into the “Etsy shop stats” doc. Needs your Mac awake with the Claude app open.', ['Etsy']],
     ['Auto-shop reply watch', 'Each morning until Dec 24', 'Looks for replies from the 8 auto shops about parts invoices and pins them as high priority.', ['Invoice research']]
   ];
