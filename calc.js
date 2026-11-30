@@ -11,7 +11,7 @@
     SHIFT_GROSS: 33.40 * 9, DEFAULT_SHIFTS_PER_WEEK: 3,
     DAILY_CONTACT: 5, SALES_TARGETS: {contacted: 35, replies: 4, previews: 2, signed: 1}, MRR_TARGET: 5000,
     CHECKING_CAP: 750,
-    SPLIT: {save: 60, tfsa: 15, claudeMonthly: 31},
+    SPLIT: {save: 60, tfsa: 15, claudeMonthly: 155},
     SAVE_GOALS: [{id: 'future', name: 'Switzerland or school fund', target: 15500, by: '2027-09-01'}],
     PAY: {end0: '2026-11-15', days: 14, lag: 5}
   };
@@ -134,7 +134,7 @@
     const paySplit = [
       {bucket: 'Switzerland or school fund', share: G.SPLIT.save + '%', next: sNext.save, last: sLast.save},
       {bucket: 'TFSA investing', share: G.SPLIT.tfsa + '%', next: sNext.tfsa, last: sLast.tfsa},
-      {bucket: 'Claude Pro', share: '$' + claude + ' flat', next: claude, last: claude},
+      {bucket: 'Claude Max', share: '$' + claude + ' flat', next: claude, last: claude},
       {bucket: 'Spending (buffer included)', share: 'The rest', next: sNext.spend, last: sLast.spend}
     ];
 
