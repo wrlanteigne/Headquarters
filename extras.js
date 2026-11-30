@@ -188,6 +188,24 @@
     ul.append(el('li', 'cs-web cs-' + ws, wLabel + (l.website && !/^none/i.test(l.website) ? ': ' + l.website.replace(/^(broken|weak site|social only|site listed[^:]*|domain[^:]*)\s*:\s*/i, '') : '')));
     facts.forEach((f) => ul.append(el('li', /NOT name-searched|confirm|verify|check|may be|might|unconfirmed|different company|not be local|inactive|closed|moved/i.test(f) ? 'cs-warn' : '', f)));
     sec('What we found online', ul);
+    const R = l.research && typeof l.research === 'object' ? l.research : null;
+    if (R || l.preview_url) {
+      const rb = el('div', 'cs-research');
+      if (R && R.summary) rb.append(el('p', 'cs-r-sum', R.summary));
+      if (R && Array.isArray(R.findings) && R.findings.length) { const fl = el('ul', 'cs-list'); R.findings.forEach((f) => fl.append(el('li', /unsure|not sure|unconfirmed|couldn/i.test(f) ? 'cs-warn' : '', f))); rb.append(fl); }
+      if (R && R.owner_name) rb.append(row('Owner', R.owner_name));
+      if (R && R.website_status) rb.append(row('Website', R.website_status));
+      if (R && R.hook) rb.append(el('blockquote', 'cs-say', R.hook));
+      if (R && R.pitch) {
+        const pw = el('div', 'cs-pitch'); pw.append(el('p', 'small', R.pitch));
+        pw.append(btn('Copy pitch', 'mini', async (e) => { e.stopPropagation(); try { await navigator.clipboard.writeText(R.pitch + (l.preview_url ? '\n\n' + l.preview_url : '')); ctx.toast('Pitch copied.'); } catch (x) { ctx.toast('Couldn’t copy.'); } }));
+        rb.append(pw);
+      }
+      if (l.preview_url) { const a = el('a', 'btn primary cs-prev', '✦ View their preview site'); a.href = l.preview_url; a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', (e) => e.stopPropagation()); rb.append(a); }
+      if (R && Array.isArray(R.sources) && R.sources.length) { const sp = el('p', 'muted small cs-src'); sp.append('Sources: '); R.sources.slice(0, 4).forEach((u, i) => { const a = el('a', '', (() => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (x) { return 'link'; } })()); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', (e) => e.stopPropagation()); if (i) sp.append(' · '); sp.append(a); }); rb.append(sp); }
+      if (l.researched_at) rb.append(el('p', 'muted small', 'Researched by Claude ' + dayName(String(l.researched_at).slice(0, 10))));
+      sec('✦ Claude’s research', rb);
+    }
     const say = el('blockquote', 'cs-say', fill(wLine));
     sec('Your opener', el('p', 'small', 'Hi' + (name && !shaky ? ' ' + name : '') + ', it’s William from Clearform Studio in Whistler. Got 30 seconds?'), say, el('p', 'small muted', 'Then ask: “' + T.ask + '”'));
     const tu = el('ul', 'cs-list');
@@ -235,11 +253,12 @@
     const ul = el('ul', 'pl-list');
     list.slice(0, cap).forEach((l) => {
       const st = stepOf(l.stage);
-      const li = el('li', 'pl-row'); li.tabIndex = 0;
+      const li = el('li', 'pl-row'); li.tabIndex = 0; li.dataset.id = String(l.id);
       const info = el('div', 'pl-info');
       const name = el('div', 'pl-name'); name.append(el('b', '', l.business));
       if (l.priority === 'A') name.append(el('span', 'pl-hot', 'Hot'));
       if (l.priority === 'C') name.append(el('span', 'pl-check', 'Check first'));
+      if (l.preview_url) name.append(el('span', 'pl-ai', '✦ Preview')); else if (l.research) name.append(el('span', 'pl-ai', '✦ Researched'));
       if (q) name.append(el('span', 'pl-stage', st.tab));
       info.append(name);
       info.append(el('span', 'muted small', [l.trade, l.town, l.website && !/^none/i.test(l.website) ? l.website : 'No website'].filter(Boolean).join(' · ')));
@@ -639,7 +658,12 @@
       ctx = c;
       [inboxPanel, followPanel, weekStrip, pipeline, ideas, automations, subscriptions, status].forEach((f) => { try { f(c); } catch (e) { console.error(f.name, e); } });
     },
-    inboxPanel, leadForm, quickAdd, palette, guide
+    inboxPanel, leadForm, quickAdd, palette, guide,
+    openLead(id) {
+      const l = ((ctx && ctx.D.leads) || []).find((x) => String(x.id) === String(id)); const box = $('pipeline'); if (!l || !box) return;
+      go('sales'); delete box.dataset.q; box.dataset.step = l.stage || 'new'; box.dataset.open = String(l.id); box.dataset.show = 500; pipeline();
+      setTimeout(() => { const r = box.querySelector('.pl-row[data-id="' + String(l.id) + '"]'); if (r) r.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 80);
+    }
   };
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-act]'); if (!t || !ctx) return;

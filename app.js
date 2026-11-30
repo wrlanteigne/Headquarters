@@ -27,7 +27,7 @@
   // ---------- Supabase ----------
   const sb = window.supabase.createClient(C.url, C.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
   let user = null;
-  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: []};
+  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: []};
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -74,14 +74,15 @@
       q('gym', (x) => x.gte('date', addDays(today(), -60)).order('date')),
       q('focus_sessions', (x) => x.gte('date', addDays(today(), -14))),
       q('briefs', (x) => x.order('date', {ascending: false}).order('created_at', {ascending: false}).limit(3)),
-      q('etsy_stats', (x) => x.order('date', {ascending: false}).limit(2))
+      q('etsy_stats', (x) => x.order('date', {ascending: false}).limit(2)),
+      q('overnight_runs', (x) => x.order('date', {ascending: false}).order('id', {ascending: false}).limit(3))
     ]);
     const err = res.find((r) => r.error);
     if (err) toast('Could not load: ' + err.error.message);
     const v = res.map((r) => r.data || []);
     Object.assign(data, {shifts: v[0], tasks: v[1], ticks: v[2], countdowns: v[3], accounts: v[4], paycheques: v[5], income: v[6], costs: v[7], expenses: v[8],
       attention: v[9], outreach: v[10], clients: v[11], log: v[12], invest: v[13][0] || null,
-      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21]});
+      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22]});
     render();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user) load(); });
@@ -224,7 +225,7 @@
     $('clock').textContent = now.toLocaleTimeString('en-CA', {hour12: false});
     $('today-label').textContent = now.toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric'});
     const h = now.getHours();
-    $('greeting').textContent = (h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', William';
+    if (!window.HQ_DECK) $('greeting').textContent = (h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', William';
     if (now.getSeconds() === 0 || !tickClock.done) { tickClock.done = true; if (user) renderStatus(); }
     if (tickClock.day && tickClock.day !== ymd(now) && user) load();
     tickClock.day = ymd(now);
@@ -250,7 +251,7 @@
       try { C = window.HQ_CALC.compute(data); } catch (e) { console.error(e); }
       const ctx = {D: data, C, sb, user, toast, rerender: render};
       if (C) window.HQ_TABS.render(ctx);
-      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
+      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_NIGHT].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
     }
   }
 

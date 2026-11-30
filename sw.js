@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. Network first, so updates show up right away.
-const CACHE = 'hq-v32';
-const SHELL = ['./', 'index.html', 'styles.css?v=32', 'config.js?v=32', 'plans.js?v=32', 'calc.js?v=32', 'tabs.js?v=32', 'app.js?v=32', 'ui.js?v=32', 'mail.js?v=32', 'calendar.js?v=32', 'learn-data.js?v=32', 'learn.js?v=32', 'docs.js?v=32', 'school.js?v=32', 'prefs.js?v=32', 'extras.js?v=32', 'more.js?v=32', 'website.js?v=32', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'hq-v33';
+const SHELL = ['./', 'index.html', 'styles.css?v=33', 'config.js?v=33', 'plans.js?v=33', 'calc.js?v=33', 'tabs.js?v=33', 'app.js?v=33', 'ui.js?v=33', 'mail.js?v=33', 'calendar.js?v=33', 'learn-data.js?v=33', 'learn.js?v=33', 'docs.js?v=33', 'school.js?v=33', 'prefs.js?v=33', 'extras.js?v=33', 'more.js?v=33', 'website.js?v=33', 'deck.js?v=33', 'overnight.js?v=33', 'deck.css?v=33', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
