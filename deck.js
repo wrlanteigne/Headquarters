@@ -118,7 +118,7 @@
     const per = fc.slice(0, 2).map((f) => {
       const acc = f.precipitation && f.precipitation.accumulation;
       const amt = acc ? val(acc.amount) : null, unit = acc ? en(acc.amount.units) : '';
-      return {name: en(f.period.textForecastName), sum: en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary) || '', acc: amt ? amt + ' ' + unit + ' ' + (en(acc.name) || '') : ''};
+      return {name: en(f.period.textForecastName), sum: en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary) || '', acc: amt ? amt + ' ' + unit + (/snow/i.test(en(acc.name) || '') && !/snow/i.test(en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary) || '') ? ' snow' : '') : ''};
     });
     const warn = (p.warnings || []).map((w) => en(w.description) || en(w.type)).filter(Boolean)[0] || '';
     const ts = cc.timestamp ? new Date(en(cc.timestamp)) : null;
