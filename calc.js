@@ -93,6 +93,10 @@
     const job = {
       hours: sum(wm.filter((s) => !s.extra), (s) => s.hours), shifts: wm.filter((s) => !s.extra).length,
       gross: sum(wm, (s) => s.gross_cad), net: jobMonth, projected: jobProjected,
+      grossPaid: sum(worked(shifts).filter((s) => payPeriod(s.date).pay.slice(0, 7) === m), (s) => s.gross_cad),
+      laterGross: sum(wm.filter((s) => payPeriod(s.date).pay.slice(0, 7) > m), (s) => s.gross_cad),
+      laterPay: (wm.filter((s) => payPeriod(s.date).pay.slice(0, 7) > m).map((s) => payPeriod(s.date).pay).sort()[0]) || null,
+      hoursPaid: sum(wm, (s) => +s.pay_hours || +s.hours || 0),
       upcoming: inM(real, 'date').filter((s) => s.date > t).length, lastPay, nextPay, nph, pace: pace(shifts)
     };
     const projectedMonth = businessMonth + jobProjected;

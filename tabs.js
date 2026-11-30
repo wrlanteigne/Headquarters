@@ -133,8 +133,8 @@
       card('TFSA value', inv ? money(inv.total_equity_cad, 2) : '—', inv ? 'Questrade · ' + day(String(inv.as_of).slice(0, 10)) : 'Updated each morning'));
     fill('money-sources', table([['Source', (r) => r.source], ['This month', (r) => money(r.this_month), 1], ['All time', (r) => money(r.all_time), 1]], C.incomeBySource));
     fill('job-cards',
-      card('Hours this month', String(J.hours), J.shifts + ' shifts'),
-      card('Take-home', money(J.net), 'Before tax ' + money(J.gross)),
+      card('Paid this month', money(J.net), 'Take-home · ' + money(J.grossPaid) + ' before tax'),
+      card('Worked this month', J.hours + ' h', [J.shifts + ' shifts · ' + money(J.gross) + ' earned before tax', J.laterGross ? money(J.laterGross) + ' of that is paid ' + day(J.laterPay) : 'All paid this month']),
       card('Projected take-home', money(J.projected), J.upcoming + ' shifts still to go'),
       card('Last paycheque', J.lastPay ? money(J.lastPay.net_cad, 2) : '—', [J.lastPay ? 'Landed ' + day(J.lastPay.paid) + ' · ' + J.lastPay.hours + ' hours' : '', 'Next: ~' + money(J.nextPay.est) + ' on ' + day(J.nextPay.date)]));
     $('job-note').textContent = J.nph ? 'Your paycheques work out to ' + money(J.nph, 2) + ' take-home per hour. Shifts not paid yet are estimated at that rate.' : '';
