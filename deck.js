@@ -254,7 +254,7 @@
     const cd = el('div', 'dk-tile dk-cd'); cd.id = 'dk-cd';
     const nums = el('div', 'dk-cd-n'); ['days', 'hrs', 'min', 'sec'].forEach((u) => { const s = el('span'); s.append(el('b', '', '00'), el('i', '', u)); nums.append(s); });
     cd.append(el('p', 'dk-k', 'Countdown'), el('p', 'dk-cd-what', '—'), nums, el('p', 'dk-cd-when muted small', ''));
-    const w = el('div', 'dk-tile dk-wx'); w.id = 'dk-wx'; w.append(el('p', 'dk-k', 'Whistler'), el('p', 'muted small', 'Reading the sky…'));
+    const w = el('div', 'dk-tile dk-wx'); w.id = 'dk-wx'; w.title = 'Open the Environment Canada forecast for Whistler'; w.style.cursor = 'pointer'; w.addEventListener('click', () => window.open('https://weather.gc.ca/en/location/index.html?coords=50.117,-122.955', '_blank', 'noopener')); w.append(el('p', 'dk-k', 'Whistler'), el('p', 'muted small', 'Reading the sky…'));
     const side = el('div', 'dk-side'); side.append(cd, w);
     box.append(ringTile, side);
     [ringTile, cd, w].forEach(tilt);
