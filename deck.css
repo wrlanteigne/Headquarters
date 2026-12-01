@@ -407,7 +407,7 @@ body[data-view]:not([data-view="today"]) .brief-line { display: none; }
 .rg-col.wkend .rg-stack { opacity: .55; }
 .rg-col.now .rg-stack { box-shadow: 0 0 10px rgba(245, 158, 11, .45); }
 .rg-stack i { display: block; min-height: 2px; }
-.rg-o { background: #F59E0B; } .rg-r { background: #22D3EE; } .rg-m { background: #8B5CF6; } .rg-c { background: #10B981; }
+.rg-o { background: #F59E0B; } .rg-f { background: #FCD34D; } .rg-r { background: #22D3EE; } .rg-m { background: #8B5CF6; } .rg-c { background: #10B981; }
 .rg-day { text-align: center; font-size: 10.5px; color: var(--muted); font-family: var(--mono, ui-monospace, monospace); }
 .rg-col.now .rg-day { color: var(--fg); }
 .rg-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }

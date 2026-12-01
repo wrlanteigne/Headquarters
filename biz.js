@@ -33,7 +33,7 @@
       link: ['rebateguard.ca', 'https://rebateguard.ca'],
       income: (r) => /rebate/i.test(r.source || ''),
       area: (a) => /rebate/i.test(a || ''),
-      autos: [['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Sends 10 Ontario emails by itself (pauses if bounces pile up), checks new claims and drafts the reports, replies, sign-up emails and deadline reminders in Zoho for you to send. Runs with your laptop off']]
+      autos: [['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Sends 10 new Ontario emails a day plus day-3 and day-8 follow-ups by itself (pauses if bounces pile up). Checks new claims and drafts the reports, replies, sign-up emails and deadline reminders for you to send from the Zoho drafts panel here or in Zoho. Runs with your laptop off']]
     }
   };
   const ORDER = ['studio', 'sheets', 'rebateguard'];
@@ -219,8 +219,8 @@
     site: 'https://rebateguard.ca',
     zoho: 'https://mail.zohocloud.ca/',
     plans: [['First claim', 'Free', 'They see the report before paying anything.'], ['Monthly', '$149/mo', 'Unlimited claim checks, cancel anytime. The subscribe link is in every report.'], ['Founding shops', '$99/mo', 'First 10 shops, locked in for as long as they stay.']],
-    how: ['A shop emails the invoice, work order and photos to william@rebateguard.ca (names blacked out is fine).', 'At 7am the morning check goes through every row of the program checklist: BC Energy Savings Program, BC Home Renovation Rebate or Ontario Home Renovation Savings.', 'You read the drafted report in Zoho and press send: “ready to submit” or exactly what to fix, plus the filing deadline. It drafts a reminder before the deadline too.'],
-    stack: [['rebateguard.ca', 'Website + main email · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['getrebateguard.ca', 'Cold-email domain for Ontario outreach · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', 'william@getrebateguard.ca, with william@rebateguard.ca as an alias · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'RebateGuard account · $149/mo and $99/mo (founding) subscribe links · no GST yet (small supplier)'], ['Supabase', 'Claims log, Ontario lead list and website sign-ups, in the same database as HQ'], ['Morning check', 'Claude cloud routine, weekdays 7am · works with your laptop off']]
+    how: ['A shop emails the invoice, work order and photos to william@rebateguard.ca (names blacked out is fine).', 'At 7am the morning check goes through every row of the program checklist: BC Energy Savings Program, BC Home Renovation Rebate or Ontario Home Renovation Savings.', 'You read the drafted report and send it from the Zoho drafts panel on this page (or in Zoho): “ready to submit” or exactly what to fix, plus the filing deadline. First claim free, then $149 a month for unlimited checks (first 10 shops $99). It drafts a reminder before the deadline too.'],
+    stack: [['rebateguard.ca', 'Website + main email · Vercel · US$16.99/yr · renews Nov 30, 2027 · code in ~/Projects/rebateguard (Git)'], ['getrebateguard.ca', 'Cold-email domain for Ontario outreach · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', 'william@getrebateguard.ca, with william@rebateguard.ca as an alias · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'RebateGuard account · $149/mo and $99/mo (founding) subscribe links · no GST yet (small supplier)'], ['Supabase', 'Claims log, Ontario lead list (named owners at small shops first, big chains last) and website sign-ups, in the same database as HQ'], ['Morning check', 'Claude cloud routine, weekdays 7am · 10 new emails + up to 10 follow-ups a day · works with your laptop off'], ['HQ ↔ Zoho', 'zoho-mail function in Supabase: read and send Zoho drafts from this page · your Zoho key is stored encrypted']]
   };
   // What the 7am cloud check drafted today, from the claims log and the Ontario lead list
   function rgDay(D) {
@@ -237,21 +237,21 @@
   }
   // Last n days of drafts and claims, from the same timestamps rgDay reads (display only)
   function rgTrend(D, n) {
-    const days = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push({k: ymd(d), d, o: 0, r: 0, m: 0, c: 0}); }
+    const days = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push({k: ymd(d), d, o: 0, f: 0, r: 0, m: 0, c: 0}); }
     const at = Object.fromEntries(days.map((x) => [x.k, x]));
     const add = (s, f) => { if (!s) return; const x = at[ymd(new Date(s))]; if (x) x[f]++; };
-    (D.rgout || []).forEach((o) => add(o.drafted_at, 'o'));
+    (D.rgout || []).forEach((o) => { add(o.drafted_at, 'o'); (String(o.notes || '').match(/fu[12]:\d{4}-\d{2}-\d{2}/g) || []).forEach((f) => add(f.slice(4) + 'T12:00', 'f')); });
     (D.rgclaims || []).forEach((c) => { add(c.report_drafted_at, 'r'); add(c.reminder_drafted_at, 'm'); add(c.created_at, 'c'); });
     return days;
   }
-  const RGS = [['o', 'Ontario emails'], ['r', 'Claim reports'], ['m', 'Reminders'], ['c', 'Claims in']];
+  const RGS = [['o', 'Ontario emails'], ['f', 'Follow-ups'], ['r', 'Claim reports'], ['m', 'Reminders'], ['c', 'Claims in']];
   function rgChart(D, mini) {
-    const days = rgTrend(D, 14), max = Math.max(1, ...days.map((x) => x.o + x.r + x.m + x.c));
+    const days = rgTrend(D, 14), max = Math.max(1, ...days.map((x) => x.o + x.f + x.r + x.m + x.c));
     const w = el('div', 'rg-chart' + (mini ? ' mini' : ''));
     const cols = el('div', 'rg-cols');
     days.forEach((x, i) => {
       const col = el('div', 'rg-col' + ([0, 6].includes(x.d.getDay()) ? ' wkend' : '') + (i === days.length - 1 ? ' now' : ''));
-      const tot = x.o + x.r + x.m + x.c;
+      const tot = x.o + x.f + x.r + x.m + x.c;
       col.title = x.d.toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'}) + ': ' + (tot ? RGS.filter(([f]) => x[f]).map(([f, n]) => x[f] + ' ' + n.toLowerCase()).join(', ') : 'nothing');
       const stack = el('div', 'rg-stack'); stack.style.setProperty('--h', (tot / max * 100) + '%');
       RGS.forEach(([f]) => { if (x[f]) { const seg = el('i', 'rg-' + f); seg.style.flexGrow = x[f]; stack.append(seg); } });
@@ -415,7 +415,7 @@
     parts.push(k);
     // The 7am cloud check
     const mc = [m.late ? rgLate() : rgDrafted(m, D)];
-    const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It sends 10 a day by itself and pauses if more than 1 in 10 bounce.';
+    const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It sends 10 new a day plus follow-ups on day 3 and day 8, and pauses if more than 1 in 10 bounce.' + (() => { const o = D.rgout || [], f1 = o.filter((x) => /fu1:/.test(x.notes || '')).length, f2 = o.filter((x) => /fu2:/.test(x.notes || '')).length; return f1 ? ' Follow-ups so far: ' + f1 + ' first, ' + f2 + ' last.' : ' First follow-ups go out 3 days after each email.'; })();
     mc.push(sm, el('p', 'dk-k rg-chart-k', 'Last 14 days'), rgChart(D), (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
     parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), zohoPanel(ctx), todoPanel(ctx, 'rebateguard'));
     // Claims log

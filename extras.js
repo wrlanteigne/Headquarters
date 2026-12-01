@@ -450,6 +450,7 @@
     ['Morning HQ refresh', 'Every day · 5:37 am', 'Pulls Etsy, Stripe, Gmail and your TFSA into HQ, adds what needs you, writes draft replies in Gmail, and sends you a short update.', ['Etsy', 'Stripe', 'Gmail', 'Investments', 'HQ']],
     ['Overnight crew', 'Every night · 1:13 am', 'Researches 5 leads, builds up to 2 preview sites on clearformstudio.ca and lines up your 10 best calls. Sundays: your weekly review. Shows up in “While you slept” on Today. Never sends anything.', ['Leads', 'Clearform site']],
     ['Etsy shop check', 'Every day', 'Reads your Etsy stats into the “Etsy shop stats” doc. Needs your Mac awake with the Claude app open.', ['Etsy']],
+    ['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Sends 10 new Ontario cold emails plus day-3 and day-8 follow-ups (pauses if bounces pile up), checks new claims, and drafts claim reports, replies, sign-up emails and reminders for you to send from the RebateGuard page. Prices: first claim free, then $149/mo (first 10 shops $99).', ['RebateGuard']],
     ['Auto-shop reply watch', 'Each morning until Dec 24', 'Looks for replies from the 8 auto shops about parts invoices and pins them as high priority.', ['Invoice research']]
   ];
   function lastRun() {
