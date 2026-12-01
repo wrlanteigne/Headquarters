@@ -33,7 +33,7 @@
       link: ['rebateguard.ca', 'https://rebateguard.ca'],
       income: (r) => /rebate/i.test(r.source || ''),
       area: (a) => /rebate/i.test(a || ''),
-      autos: [['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Checks new claims and drafts the reports, 10 Ontario emails, replies, sign-up emails and deadline reminders in Zoho. Runs with your laptop off. Nothing is sent for you']]
+      autos: [['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Sends 10 Ontario emails by itself (pauses if bounces pile up), checks new claims and drafts the reports, replies, sign-up emails and deadline reminders in Zoho for you to send. Runs with your laptop off']]
     }
   };
   const ORDER = ['studio', 'sheets', 'rebateguard'];
@@ -266,10 +266,15 @@
     }
     return w;
   }
-  const rgLate = () => el('p', 'small', 'Nothing drafted yet today. If yesterday’s Ontario emails are still unsent in Zoho, that’s normal: it waits until you send them. Otherwise tell Claude “it didn’t run”.');
-  function rgDrafted(m) {
+  const rgLate = () => el('p', 'small', 'Nothing sent or drafted yet today. Check the “read me first” draft in Zoho for why (bounces can pause sending), or tell Claude “it didn’t run”.');
+  // Display only: today's Ontario rows that went out by themselves (status moved past 'drafted') vs ones still sitting as drafts
+  const rgSent = (D) => { const t = ymd(new Date()); return (D.rgout || []).filter((o) => o.drafted_at && ymd(new Date(o.drafted_at)) === t && o.status !== 'drafted').length; };
+  const rgWaiting = (m, D) => m.total - rgSent(D);
+  function rgDrafted(m, D) {
     const p = el('p', 'small'); const b = (n, w) => { const x = el('b', '', String(n)); p.append(x, document.createTextNode(' ' + w)); };
-    p.append(document.createTextNode('Waiting in Zoho drafts: ')); b(m.ontario, 'Ontario email' + (m.ontario === 1 ? '' : 's') + ' · '); b(m.reports, 'claim report' + (m.reports === 1 ? '' : 's') + ' · '); b(m.reminders, 'reminder' + (m.reminders === 1 ? '' : 's') + '.');
+    const sent = rgSent(D), od = m.ontario - sent;
+    if (sent) { p.append(document.createTextNode('Sent by itself today: ')); b(sent, 'Ontario email' + (sent === 1 ? '' : 's') + '. '); }
+    p.append(document.createTextNode('Waiting in Zoho drafts: ')); if (od) b(od, 'Ontario email' + (od === 1 ? '' : 's') + ' · '); b(m.reports, 'claim report' + (m.reports === 1 ? '' : 's') + ' · '); b(m.reminders, 'reminder' + (m.reminders === 1 ? '' : 's') + '.');
     return p;
   }
   const rgZoho = () => { const a = el('a', 'btn mini primary', 'Open Zoho drafts ↗'); a.href = RG.zoho; a.target = '_blank'; a.rel = 'noopener'; return a; };
@@ -277,9 +282,9 @@
   function todayRG(ctx) {
     const box = $('today-rg'); if (!box) return;
     const m = rgDay(ctx.D);
-    box.hidden = !(m.total || m.late); if (box.hidden) return;
+    box.hidden = !(rgWaiting(m, ctx.D) || m.late); if (box.hidden) return;
     const h = el('div', 'panel-h'); h.append(el('h2', '', 'RebateGuard'), el('span', 'muted small', '7am check · cloud'));
-    const parts = [h, m.late ? rgLate() : rgDrafted(m), rgChart(ctx.D, true)];
+    const parts = [h, m.late ? rgLate() : rgDrafted(m, ctx.D), rgChart(ctx.D, true)];
     if (m.reports) parts.push(el('p', 'muted small', 'Read the “read me first” draft, then each claim report before you send it.'));
     const r = el('div', 'hrow'); r.append(rgZoho(), btn('RebateGuard page', 'mini', () => window.HQ_BIZ.open('rebateguard'))); parts.push(r);
     box.replaceChildren(...parts);
@@ -295,11 +300,11 @@
     const parts = [header(B, 'rebateguard', [ext('Zoho Mail', RG.zoho), ext('Stripe', 'https://dashboard.stripe.com/')])];
     const m = rgDay(D);
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
-    k.append(kpi('Made this month', s.made, null, '$25 a claim'), kpi('Drafted today', m.total, (x) => String(Math.round(x)), 'waiting in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
+    k.append(kpi('Made this month', s.made, null, '$25 a claim'), kpi('Done today', m.total, (x) => String(Math.round(x)), rgSent(D) + ' sent · ' + rgWaiting(m, D) + ' in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
     parts.push(k);
     // The 7am cloud check
-    const mc = [m.late ? rgLate() : rgDrafted(m)];
-    const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It drafts 10 a day and waits if the last 10 are still unsent.';
+    const mc = [m.late ? rgLate() : rgDrafted(m, D)];
+    const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It sends 10 a day by itself and pauses if more than 1 in 10 bounce.';
     mc.push(sm, el('p', 'dk-k rg-chart-k', 'Last 14 days'), rgChart(D), (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
     parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), todoPanel(ctx, 'rebateguard'));
     // Claims log
@@ -361,7 +366,7 @@
       const nums = el('div', 'bz-card-n');
       const n = (lbl, v, fmt) => { const d = el('div'); const b = el('b'); countUp(b, v, fmt || ((x) => money(x))); d.append(b, el('span', '', lbl)); return d; };
       nums.append(n('made', s.made), n('costs', s.cost, (x) => money(x, 2)), n('profit', s.profit, (x) => money(x, 2)));
-      const extra = k === 'rebateguard' ? (() => { const m = rgDay(D); return m.total + ' drafted today · ' + m.replied + ' replied · ' + (D.rgclaims || []).length + ' claim' + ((D.rgclaims || []).length === 1 ? '' : 's') + ' · $25 a claim'; })() : k === 'studio'
+      const extra = k === 'rebateguard' ? (() => { const m = rgDay(D); return m.total + ' done today · ' + m.replied + ' replied · ' + (D.rgclaims || []).length + ' claim' + ((D.rgclaims || []).length === 1 ? '' : 's') + ' · $25 a claim'; })() : k === 'studio'
         ? (() => { const L = (D.leads || []).filter((l) => (l.biz || 'studio') === 'studio'); const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return L.filter((l) => l.stage === 'new').length + ' to call · ' + pl(L.filter((l) => l.preview_url).length, 'preview') + ' · ' + pl((D.clients || []).length, 'client'); })()
         : (() => { const e = (D.etsy || [])[0]; return e ? (e.orders_month ?? 0) + ' orders · ' + (e.visits_month ?? '—') + ' visits this month' : 'Shop numbers arrive after the daily check'; })();
       const nxt = (D.todos || []).filter((t) => t.biz === k && t.status === 'open').sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100))[0];
@@ -417,7 +422,7 @@
     }
     last = ctx;
   }
-  window.HQ_BIZ = {render, rgDay, todoPanel: (ctx, k) => { try { autoTick(ctx); } catch (e) { /* ignore */ } return todoPanel(ctx, k); }, open(k, s) {
+  window.HQ_BIZ = {render, rgDay, rgWaiting, todoPanel: (ctx, k) => { try { autoTick(ctx); } catch (e) { /* ignore */ } return todoPanel(ctx, k); }, open(k, s) {
     view = BIZ[k] ? k : 'all'; sub = s || 'home';
     try { localStorage.setItem('hq_biz', view); localStorage.setItem('hq_biz_sub', sub); } catch (e) { /* ignore */ }
     const b = document.querySelector('.tab[data-tab="biz"]'); if (b && !b.classList.contains('on')) b.click(); else if (last) render(last);

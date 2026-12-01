@@ -310,7 +310,8 @@
     const add = (txt, cls, go) => { const b = el(go ? 'button' : 'span', 'bl ' + (cls || ''), txt); if (go) { b.type = 'button'; b.addEventListener('click', go); } bits.push(b); };
     try {
       const m = window.HQ_BIZ && window.HQ_BIZ.rgDay ? window.HQ_BIZ.rgDay(D) : null;
-      if (m && m.total) add(m.total + ' RebateGuard draft' + (m.total === 1 ? '' : 's') + ' in Zoho', 'amber', () => window.HQ_BIZ.open('rebateguard'));
+      const w = m ? window.HQ_BIZ.rgWaiting(m, D) : 0;
+      if (w) add(w + ' RebateGuard draft' + (w === 1 ? '' : 's') + ' in Zoho', 'amber', () => window.HQ_BIZ.open('rebateguard'));
       else if (m && m.late) add('RebateGuard check hasn’t drafted yet', 'amber', () => window.HQ_BIZ.open('rebateguard'));
     } catch (e) { /* RebateGuard numbers unavailable */ }
     const hi = (D.attention || []).filter((a) => a.status === 'open' && a.priority === 'high').length;
