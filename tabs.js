@@ -197,7 +197,7 @@
     fill('mrr-cards',
       card('Recurring a month', money(C.mrr), Math.round(C.mrr / C.G.MRR_TARGET * 100) + '% of ' + money(C.G.MRR_TARGET), {bar: C.mrr / C.G.MRR_TARGET * 100}),
       card('Active clients', String(C.active.length), launch + ' Launch · ' + grow + ' Grow'));
-    fill('clients', table([['Business', (r) => r.business], ['Plan', (r) => r.plan || ''], ['Monthly', (r) => money(r.monthly), 1], ['Status', (r) => r.status]], ctx.D.clients));
+    fill('clients', table([['Business', (r) => r.business], ['Plan', (r) => r.plan || ''], ['Monthly', (r) => money(r.monthly), 1], ['Status', (r) => r.status]], ctx.D.clients.filter((c) => (c.biz || 'studio') === 'studio')));
   }
 
   function renderGoals(ctx) {

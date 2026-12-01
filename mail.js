@@ -196,6 +196,7 @@
       acts.append(
         btn('Reply', 'primary', () => { sh.close(); compose({to: replyTo, subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, threadId: m.threadId, inReplyTo: hdr(lastMsg.payload, 'Message-ID'), refs: (hdr(lastMsg.payload, 'References') + ' ' + hdr(lastMsg.payload, 'Message-ID')).trim(), quote: {who: lw.name, when: new Date(+lastMsg.internalDate), text: bodyOf(lastMsg.payload).text || lastMsg.snippet || ''}}); }),
         btn('Archive', '', async () => { try { await modify(m.id, [], ['INBOX']); const idx = M.list.indexOf(m); M.list = M.list.filter((x) => x.threadId !== m.threadId); sh.close(); draw(); refreshBadges(); window.HQ_UI.undoable('Archived “' + m.subject.slice(0, 40) + '”.', async () => { await modify(m.id, ['INBOX'], []); M.list.splice(Math.max(0, idx), 0, m); draw(); refreshBadges(); }); } catch (e) { ctx.toast('Couldn’t archive: ' + e.message); } }),
+        btn('🗑 Delete', 'danger', async () => { const ok = await trashThreads([m], 'Deleted “' + m.subject.slice(0, 40) + '” (in Gmail’s Trash).'); if (ok) sh.close(); }),
         btn(m.starred ? '★ Starred' : '☆ Star', 'ghost', async () => { try { await modify(m.id, m.starred ? [] : ['STARRED'], m.starred ? ['STARRED'] : []); m.starred = !m.starred; openMsg(m); } catch (e) { ctx.toast(e.message); } }),
         btn('Mark unread', 'ghost', async () => { try { await modify(m.id, ['UNREAD'], []); m.unread = true; sh.close(); draw(); refreshBadges(); window.HQ_UI.undoable('Marked unread.', async () => { await modify(m.id, [], ['UNREAD']); m.unread = false; draw(); refreshBadges(); }); } catch (e) { ctx.toast(e.message); } }),
         btn(m.tags.includes('VIP') ? 'Always important ✓' : 'Always important', 'ghost', () => { senderRule('mail_vip', m.who.email); sh.close(); }),
@@ -307,11 +308,19 @@
   }
 
   // ---------- Drawing ----------
-  function row(m) {
-    const li = el('li', 'mrow' + (m.unread ? ' unread' : '') + (M.openId === m.id ? ' open' : ''));
+  function row(m, idx, shown) {
+    const li = el('li', 'mrow' + (m.unread ? ' unread' : '') + (M.openId === m.id ? ' open' : '') + (M.sel.has(m.id) ? ' picked' : ''));
     li.dataset.id = m.id;
     const cb = el('input'); cb.type = 'checkbox'; cb.className = 'msel'; cb.checked = M.sel.has(m.id); cb.setAttribute('aria-label', 'Select: ' + m.subject);
-    cb.addEventListener('change', () => { if (cb.checked) M.sel.add(m.id); else M.sel.delete(m.id); draw(); });
+    // Ticking never redraws the list (so it never jumps). Shift-click ticks everything in between.
+    cb.addEventListener('click', (e) => {
+      const on = cb.checked;
+      const range = e.shiftKey && M.lastPick != null && shown && M.lastPick !== idx
+        ? shown.slice(Math.min(M.lastPick, idx), Math.max(M.lastPick, idx) + 1) : [m];
+      range.forEach((x) => (on ? M.sel.add(x.id) : M.sel.delete(x.id)));
+      M.lastPick = idx;
+      syncPicks();
+    });
     const b = el('button', 'mrow-b'); b.type = 'button';
     const top = el('div', 'mrow-top');
     const name = M.folder === 'sent' && m.to ? 'To ' + m.to.name : m.who.name;
@@ -322,8 +331,25 @@
     li.append(cb, b);
     return li;
   }
+  async function trashThreads(list, label) {
+    const tids = [...new Set(list.map((m) => m.threadId || m.id))];
+    const before = M.list.slice();
+    try {
+      await Promise.all(tids.map((t) => api('threads/' + t + '/trash', {method: 'POST'})));
+      M.list = M.list.filter((x) => !tids.includes(x.threadId || x.id));
+      list.forEach((m) => M.sel.delete(m.id));
+      draw(); refreshBadges();
+      window.HQ_UI.undoable(label, async () => {
+        await Promise.all(tids.map((t) => api('threads/' + t + '/untrash', {method: 'POST'})));
+        const back = before.filter((x) => tids.includes(x.threadId || x.id));
+        M.list = M.list.concat(back).sort((a, b) => b.date - a.date); draw(); refreshBadges();
+      });
+      return true;
+    } catch (e) { ctx.toast(e.message === 'signin' ? 'Reconnect Google first.' : 'Couldn’t delete: ' + e.message); return false; }
+  }
   async function bulk(kind) {
     const ids = [...M.sel]; if (!ids.length) return;
+    if (kind === 'trash') { const L = M.list.filter((m) => M.sel.has(m.id)); return trashThreads(L, 'Deleted ' + L.length + ' email' + (L.length === 1 ? '' : 's') + ' (in Gmail’s Trash).'); }
     M.all_before = M.list.slice();
     const ops = {archive: [[], ['INBOX']], read: [[], ['UNREAD']], unread: [['UNREAD'], []], star: [['STARRED'], []]}[kind];
     try {
@@ -341,8 +367,16 @@
       });
     } catch (e) { ctx.toast(e.message === 'signin' ? 'Reconnect Google first.' : e.message); }
   }
+  // Update ticks + the selection bar without rebuilding the list
+  function syncPicks() {
+    document.querySelectorAll('#mail-root .mrow[data-id]').forEach((li) => { const on = M.sel.has(li.dataset.id); li.classList.toggle('picked', on); const c = li.querySelector('.msel'); if (c) c.checked = on; });
+    if (M.fillBar) M.fillBar(); else draw();
+  }
   function draw() {
     const root = $('mail-root'); if (!root || !ctx) return;
+    const key = M.folder + '|' + M.view + '|' + M.q, oldList = root.querySelector('.mail-list');
+    const keep = M.drawKey === key ? {list: oldList ? oldList.scrollTop : 0, win: window.scrollY} : null;
+    M.drawKey = key; if (!keep) M.lastPick = null;
     if (!clientId()) { root.replaceChildren(setupPanel()); return; }
     if (!tok.get() || M.status === 'signin') { root.replaceChildren(connectPanel()); return; }
     const out = [];
@@ -371,11 +405,15 @@
     const listCol = el('div', 'mail-list');
     const shown = pick[M.view] || M.list;
     const sb = el('div', 'selbar');
-    const all = el('input'); all.type = 'checkbox'; all.checked = shown.length > 0 && shown.every((m) => M.sel.has(m.id)); all.setAttribute('aria-label', 'Select all');
-    all.addEventListener('change', () => { shown.forEach((m) => (all.checked ? M.sel.add(m.id) : M.sel.delete(m.id))); draw(); });
-    const sl = el('label', 'selall'); sl.append(all, document.createTextNode(M.sel.size ? M.sel.size + ' selected' : 'Select all'));
-    sb.append(sl);
-    if (M.sel.size) sb.append(btn('Archive', 'mini', () => bulk('archive')), btn('Read', 'mini', () => bulk('read')), btn('Unread', 'mini', () => bulk('unread')), btn('★', 'mini', () => bulk('star')));
+    M.fillBar = () => {
+      const all = el('input'); all.type = 'checkbox'; all.checked = shown.length > 0 && shown.every((m) => M.sel.has(m.id)); all.setAttribute('aria-label', 'Select all');
+      all.addEventListener('change', () => { shown.forEach((m) => (all.checked ? M.sel.add(m.id) : M.sel.delete(m.id))); syncPicks(); });
+      const sl = el('label', 'selall'); sl.append(all, document.createTextNode(M.sel.size ? M.sel.size + ' selected' : 'Select all'));
+      sb.replaceChildren(sl);
+      if (M.sel.size) sb.append(btn('Archive', 'mini', () => bulk('archive')), btn('🗑 Delete', 'mini danger', () => bulk('trash')), btn('Read', 'mini', () => bulk('read')), btn('Unread', 'mini', () => bulk('unread')), btn('★', 'mini', () => bulk('star')), btn('Clear', 'mini ghost', () => { M.sel.clear(); syncPicks(); }));
+      else sb.append(el('span', 'muted small selhint', 'Tip: Shift-click to tick a range'));
+    };
+    M.fillBar();
     listCol.append(sb);
     if (M.drafts.length && M.folder === 'inbox' && !M.q && M.view === 'important') {
       listCol.append(el('p', 'mgroup', 'Drafts ready to send · Claude writes these each morning'));
@@ -391,7 +429,7 @@
     }
     const ul = el('ul', 'mlist');
     if (!shown.length) ul.append(el('li', 'muted empty', M.status === 'ok' && !M.busy ? (M.view === 'important' ? 'Nothing important right now. Nice.' : 'Nothing here.') : 'Loading your mail…'));
-    shown.forEach((m) => ul.append(row(m)));
+    shown.forEach((m, i) => ul.append(row(m, i, shown)));
     listCol.append(ul);
     if (M.view === 'important' && M.list.length > hi.length) { const more = btn('See the other ' + (M.list.length - hi.length) + ' emails', 'ghost', () => { M.view = 'all'; draw(); }); more.classList.add('wide-btn'); listCol.append(more); }
 
@@ -407,6 +445,7 @@
     out.push(foot);
     root.replaceChildren(...out);
     if (M.openId && wide() && M.paneNodes && M.paneNodes.id === M.openId) pane.replaceChildren(...M.paneNodes.nodes);
+    if (keep) { listCol.scrollTop = keep.list; if (Math.abs(window.scrollY - keep.win) > 2) window.scrollTo(0, keep.win); }
   }
   function disconnect() {
     const t = tok.get(); tok.clear(); M.status = 'signin'; M.list = []; M.drafts = []; M.me = null;

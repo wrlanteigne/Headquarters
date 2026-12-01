@@ -27,10 +27,20 @@
       income: (r) => /etsy|template|sheets/i.test(r.source || ''),
       area: (a) => /etsy|clearformsheets|pinterest|shop|template/i.test(a || ''),
       autos: [['ClearformSheets shop check', 'Every day · 9:47 am', 'Etsy + Pinterest stats, fixes, new pins. Needs your Mac awake'], ['Morning HQ refresh', 'Every day · 5:37 am', 'Copies shop numbers into HQ']]
+    },
+    rebateguard: {
+      name: 'RebateGuard', what: 'Checks BC heat pump rebate claims before contractors submit them', color: '#F59E0B', glyph: '✓',
+      link: ['rebateguard.ca', 'https://rebateguard-wrlanteigne.vercel.app'],
+      income: (r) => /rebate/i.test(r.source || ''),
+      area: (a) => /rebate/i.test(a || ''),
+      autos: []
     }
   };
-  const ORDER = ['studio', 'sheets'];
+  const ORDER = ['studio', 'sheets', 'rebateguard'];
   let view = (() => { try { return localStorage.getItem('hq_biz') || 'all'; } catch (e) { return 'all'; } })();
+  let sub = (() => { try { return localStorage.getItem('hq_biz_sub') || 'home'; } catch (e) { return 'home'; } })();
+  let last = null;
+  const setSub = (v, ctx) => { sub = v; try { localStorage.setItem('hq_biz_sub', v); } catch (e) { /* ignore */ } render(ctx); window.scrollTo({top: 0, behavior: 'smooth'}); };
   const setView = (v, ctx) => { view = v; try { localStorage.setItem('hq_biz', v); } catch (e) { /* ignore */ } render(ctx); window.scrollTo({top: 0, behavior: 'smooth'}); };
 
   // ---------- Numbers per business ----------
@@ -80,14 +90,14 @@
   // ---------- Clearform Studio ----------
   function studio(ctx) {
     const D = ctx.D, B = BIZ.studio, s = stats(D, 'studio');
-    const leads = D.leads || [];
-    const clients = (D.clients || []).filter((c) => !/cancel|lost|ended/i.test(c.status || ''));
+    const leads = (D.leads || []).filter((l) => (l.biz || 'studio') === 'studio');
+    const clients = (D.clients || []).filter((c) => !/cancel|lost|ended/i.test(c.status || '') && (c.biz || 'studio') === 'studio');
     const mrr = clients.reduce((t, c) => t + (+c.monthly || 0), 0);
     const late = clients.filter((c) => /late|failed/.test(c.pay_status || ''));
     const stages = [['new', 'To call'], ['contacted', 'Called'], ['replied', 'Interested'], ['preview', 'Preview sent'], ['signed', 'Clients']];
     const counts = stages.map(([k, n]) => [n, leads.filter((l) => l.stage === k).length]);
     const researched = leads.filter((l) => l.research).length, previews = leads.filter((l) => l.preview_url).length;
-    const parts = [header(B, 'studio', [btn('People', 'mini', () => go('sales')), btn('Website', 'mini', () => go('website'))])];
+    const parts = [header(B, 'studio', [btn('Clients & leads', 'mini', () => setSub('people', ctx)), btn('Website', 'mini', () => go('website'))])];
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
     k.append(kpi('Made this month', s.made, null, 'builds + care plans'), kpi('Monthly recurring', mrr, null, clients.length + (clients.length === 1 ? ' client' : ' clients')), kpi('Costs', s.cost, (x) => money(x, 2), 'this business only'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
     parts.push(k);
@@ -127,6 +137,87 @@
     return parts;
   }
 
+  // ---------- RebateGuard ----------
+  const RG = {
+    site: 'https://rebateguard-wrlanteigne.vercel.app',
+    plans: [['Free check', 'Free', 'Their last 5 claims, no obligation. This is the whole sales strategy.'], ['Starter', '$79/mo', 'Most shops. Every claim checked, deadline alerts, weekly open-claims list.'], ['Pro', '$199/mo', 'High-volume shops. “$199 is less than one denial.”']],
+    how: ['They forward a job’s invoice + install photos (customer names blacked out is fine).', 'Each claim is checked against the current CleanBC / BC Hydro / FortisBC program rules: qualified model, invoice details, load calc, photos, the 6-month deadline.', 'They get “ready to submit”, “missing X” or “deadline in X days”, plus a weekly list of every open claim.'],
+    checklist: [['addr', 'Add a mailing address to your email signature (Canada’s anti-spam law needs one; a PO box or virtual address works)'], ['stripe', 'Finish the Stripe ID check so payouts turn on'], ['send10', 'Review and send the first 10 cold emails (drafts are in Gmail)'], ['domain', 'Point rebateguard.ca at the website'], ['next20', 'Have Claude draft the next 20 emails from the BC contractor directory'], ['instantly', 'Decide on Instantly Growth (about US$47/mo) for sending at scale']],
+    stack: [['rebateguard.ca', 'Main domain · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['getrebateguard.ca', 'Backup cold-email domain · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', '2 inboxes on getrebateguard.ca · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'Separate RebateGuard account, same login as Clearform · free, fees per payment'], ['Website', 'Next.js on Vercel (free) · free-check form saves to HQ'], ['Instantly Growth', 'Planned, not bought · about US$47/mo']]
+  };
+  function rgChecks(ctx) { const r = (ctx.D.settings || []).find((x) => x.key === 'rg_checklist'); return (r && r.value) || {}; }
+  async function rgToggle(ctx, id, on) {
+    const v = Object.assign({}, rgChecks(ctx), {[id]: on ? new Date().toISOString().slice(0, 10) : null});
+    const row = {user_id: ctx.user.id, key: 'rg_checklist', value: v};
+    const D = ctx.D; D.settings = D.settings || []; const i = D.settings.findIndex((x) => x.key === 'rg_checklist'); if (i >= 0) D.settings[i] = row; else D.settings.push(row);
+    render(ctx);
+    const {error} = await ctx.sb.from('settings').upsert(row, {onConflict: 'user_id,key'}); if (error) ctx.toast('Not saved: ' + error.message);
+  }
+  async function rgStatus(ctx, r, status) {
+    r.status = status; render(ctx);
+    const {error} = await ctx.sb.from('rebateguard_requests').update({status}).eq('id', r.id); if (error) ctx.toast('Not saved: ' + error.message);
+  }
+  function rebate(ctx) {
+    const D = ctx.D, B = BIZ.rebateguard, s = stats(D, 'rebateguard');
+    const reqs = D.rgreq || [];
+    const ext = (label, url) => { const a = el('a', 'btn mini', label + ' ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
+    const parts = [header(B, 'rebateguard', [ext('Live site', RG.site), ext('Stripe', 'https://dashboard.stripe.com/'), ext('Zoho Mail', 'https://mail.zohocloud.ca/'), btn('Gmail drafts', 'mini', () => window.open('https://mail.google.com/mail/u/0/#drafts?compose=new', '_blank', 'noopener'))])];
+    const paying = reqs.filter((r) => /paying|customer|signed/i.test(r.status || '')).length;
+    const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
+    k.append(kpi('Made this month', s.made, null, 'Starter $79 · Pro $199'), kpi('Free-check requests', reqs.length, (x) => String(Math.round(x)), 'from the website form'), kpi('Paying shops', paying, (x) => String(Math.round(x)), 'goal: first one'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
+    parts.push(k);
+    // Go / stop rule from the council
+    const need = 3, got = Math.min(need, reqs.length);
+    const gate = el('div', 'rg-gate'); gate.style.setProperty('--bz', B.color);
+    const bar = el('div', 'bz-fb'); const fill = el('i'); fill.style.width = Math.round(got / need * 100) + '%'; bar.append(fill);
+    gate.append(el('p', '', 'The council said GO WITH CHANGES. Stop if the first 30 emails bring fewer than 3 free-check requests, or 5 free checks find no real problems.'), (() => { const r = el('div', 'bz-fr'); r.append(el('span', 'bz-fn', 'Requests'), bar, el('b', '', got + '/' + need)); return r; })(),
+      el('p', 'muted small', reqs.length >= need ? 'Passed the first test. Next: do 5 free checks and see if they find real problems.' : 'Send the first 30 emails, then check back here.'));
+    parts.push(panel('Go / stop test', 'first 30 emails', gate));
+    // Requests
+    const STAT = [['new', 'New'], ['checking', 'Checking'], ['sent', 'Results sent'], ['paying', 'Paying'], ['no', 'Not now']];
+    parts.push(panel('Free-check requests', reqs.length ? reqs.length + ' total' : 'none yet', list(reqs.map((r) => {
+      const sel = el('select', 'rg-stat'); STAT.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; if ((r.status || 'new') === v) o.selected = true; sel.append(o); });
+      sel.addEventListener('change', () => rgStatus(ctx, r, sel.value));
+      const right = el('div', 'rg-right'); if (r.email) { const a = el('a', 'btn mini', 'Email'); a.href = 'mailto:' + r.email + '?subject=' + encodeURIComponent('Your free RebateGuard check'); right.append(a); } right.append(sel);
+      return row(r.company || r.name || 'Request', [r.name, r.rebate_jobs_per_month ? r.rebate_jobs_per_month + ' rebate jobs/mo' : '', r.programs, r.province, r.created_at ? nice(r.created_at) : ''].filter(Boolean).join(' · ') + (r.note ? ' — ' + r.note : ''), right);
+    }), 'When a contractor asks for a free check on the website, it shows up here. To run a check, paste their invoices into Claude and say “RebateGuard check”.')));
+    // Launch checklist
+    const done = rgChecks(ctx);
+    const cl = el('ul', 'rg-check');
+    RG.checklist.forEach(([id, t]) => { const li = el('li', done[id] ? 'done' : ''); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!done[id]; cb.id = 'rg-' + id; cb.addEventListener('change', () => rgToggle(ctx, id, cb.checked)); const lb = el('label', '', t); lb.htmlFor = cb.id; li.append(cb, lb); if (done[id]) li.append(el('span', 'muted small', 'done ' + nice(done[id]))); cl.append(li); });
+    parts.push(panel('Launch checklist', RG.checklist.filter(([id]) => done[id]).length + ' of ' + RG.checklist.length + ' done', cl));
+    // Offer + how it works
+    const plans = el('div', 'rg-plans'); RG.plans.forEach(([n, p, d]) => { const c = el('div', 'rg-plan'); c.append(el('b', '', n), el('span', 'rg-price', p), el('p', 'muted small', d)); plans.append(c); });
+    const how = el('ol', 'rg-how'); RG.how.forEach((t) => how.append(el('li', '', t)));
+    parts.push(panel('The offer', 'BC heat pump contractors', plans, how, el('p', 'muted small', 'Contractors front the rebate on the customer’s bill, so a late or incomplete claim comes out of their pocket. Independent service, not affiliated with CleanBC, BC Hydro or FortisBC. First prospects: Airlux, Energy 1, Moore and Russell, Trifecta, Wagner, Storm Industries, Tidal Mechanical, 5 Star Systems, Milani, Hilltop (drafts waiting in Gmail).')));
+    parts.push(panel('Market test', 'simulated, 34 contractors', el('p', 'small', '7 of 34 said buy or likely (realistic buy rate about 2.7%, 5.3% among core targets). $199 felt high for most; the comfortable range was $50–120, hence Starter at $79. Top objections: price, data privacy, not knowing you. The site answers each one: no customer names needed, data stored in Canada, clearly independent, first check free.')));
+    parts.push(pair(panel('What it runs on', 'accounts + tools', list(RG.stack.map(([n, d]) => row(n, d)), '')), costPanel(s, 'rebateguard')));
+    parts.push(pair(needsPanel(s), panel('Income', 'last 6 months', bars(s.months, B.color))));
+    return parts;
+  }
+
+  // ---------- Clients & leads for one business ----------
+  function people(ctx, k) {
+    const D = ctx.D, B = BIZ[k];
+    const parts = [header(B, k)];
+    const clients = (D.clients || []).filter((c) => (c.biz || 'studio') === k);
+    if (k === 'studio') return parts; // pipeline, this week, website clients and payments panels follow below
+    if (k === 'sheets') {
+      const e = (D.etsy || [])[0];
+      const a = el('a', 'btn mini primary', 'Etsy orders ↗'); a.href = 'https://www.etsy.com/your/orders/sold'; a.target = '_blank'; a.rel = 'noopener';
+      const m = el('a', 'btn mini', 'Etsy messages ↗'); m.href = 'https://www.etsy.com/messages'; m.target = '_blank'; m.rel = 'noopener';
+      const r = el('div', 'hrow'); r.append(a, m);
+      parts.push(panel('Customers', e ? (e.orders_month ?? 0) + ' orders this month' : 'Etsy buyers',
+        el('p', 'small', 'ClearformSheets customers are Etsy buyers, so their names, orders and messages stay in Etsy (Etsy doesn’t share buyer details with other apps). The daily shop check drafts replies to buyer questions for you.'), r));
+      return parts;
+    }
+    // RebateGuard: paying shops, then free-check requests; the prospect pipeline follows below
+    parts.push(panel('Paying shops', clients.length ? clients.length + ' active' : 'none yet', list(clients.map((c) => row(c.business, [c.plan, c.next_due ? 'next due ' + nice(c.next_due) : ''].filter(Boolean).join(' · '), (c.monthly ? money(c.monthly) + '/mo' : '') + (c.pay_status ? ' · ' + c.pay_status : ''))), 'Your first paying contractor shows up here.')));
+    const reqs = D.rgreq || [];
+    parts.push(panel('Free-check requests', reqs.length + ' from the website', list(reqs.map((r) => row(r.company || r.name || 'Request', [r.name, r.email, r.rebate_jobs_per_month ? r.rebate_jobs_per_month + ' jobs/mo' : '', r.status || 'new'].filter(Boolean).join(' · '))), 'None yet.')));
+    return parts;
+  }
+
   // ---------- Overview: side by side, shared costs on their own ----------
   function overview(ctx) {
     const D = ctx.D, parts = [];
@@ -141,8 +232,8 @@
       const nums = el('div', 'bz-card-n');
       const n = (lbl, v, fmt) => { const d = el('div'); const b = el('b'); countUp(b, v, fmt || ((x) => money(x))); d.append(b, el('span', '', lbl)); return d; };
       nums.append(n('made this month', s.made), n('costs', s.cost, (x) => money(x, 2)), n('profit', s.profit, (x) => money(x, 2)));
-      const extra = k === 'studio'
-        ? (() => { const L = D.leads || []; const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return L.filter((l) => l.stage === 'new').length + ' to call · ' + pl(L.filter((l) => l.preview_url).length, 'preview') + ' · ' + pl((D.clients || []).length, 'client'); })()
+      const extra = k === 'rebateguard' ? (D.rgreq || []).length + ' free-check requests · Starter $79 / Pro $199' : k === 'studio'
+        ? (() => { const L = (D.leads || []).filter((l) => (l.biz || 'studio') === 'studio'); const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return L.filter((l) => l.stage === 'new').length + ' to call · ' + pl(L.filter((l) => l.preview_url).length, 'preview') + ' · ' + pl((D.clients || []).length, 'client'); })()
         : (() => { const e = (D.etsy || [])[0]; return e ? (e.orders_month ?? 0) + ' orders · ' + (e.visits_month ?? '—') + ' visits this month' : 'Shop numbers arrive after the daily check'; })();
       c.append(top, bars(s.months, B.color), nums, el('p', 'bz-card-x', extra + (s.needs.length ? ' · ' + s.needs.length + ' need you' : '')), el('span', 'bz-open', 'Open →'));
       grid.append(c);
@@ -151,7 +242,7 @@
     // Shared + combined
     const made = ORDER.reduce((t, k) => t + S[k].made, 0), own = ORDER.reduce((t, k) => t + S[k].cost, 0);
     const k = el('div', 'bz-kpis');
-    k.append(kpi('Both made', made, null, 'this month'), kpi('Their own costs', own, (x) => money(x, 2), 'studio + sheets'), kpi('Shared costs', sharedCost, (x) => money(x, 2), shared.map((c) => c.item).join(', ') || 'none'), kpi('Net after everything', made - own - sharedCost, (x) => money(x, 2), 'all businesses', made - own - sharedCost < 0));
+    k.append(kpi('All made', made, null, 'this month'), kpi('Their own costs', own, (x) => money(x, 2), 'each business’s own'), kpi('Shared costs', sharedCost, (x) => money(x, 2), shared.map((c) => c.item).join(', ') || 'none'), kpi('Net after everything', made - own - sharedCost, (x) => money(x, 2), 'all businesses', made - own - sharedCost < 0));
     parts.push(panel('All businesses together', 'shared costs aren’t split between them', k));
     const goal = ((ctx.C && ctx.C.goalProgress) || [])[0];
     if (goal) parts.push(el('p', 'muted small bz-note', 'Goal: $5,000/month by Jan 1 · ' + goal.daysLeft + ' days left. Meadow Park pay isn’t counted here; it lives on the Money tab.'));
@@ -161,14 +252,42 @@
   function render(ctx) {
     const box = $('biz-root'); if (!box || !ctx || !ctx.D) return;
     const seg = el('div', 'bz-seg');
-    [['all', 'Overview'], ['studio', 'Clearform Studio'], ['sheets', 'ClearformSheets']].forEach(([k, n]) => {
+    [['all', 'Overview'], ['studio', 'Clearform Studio'], ['sheets', 'ClearformSheets'], ['rebateguard', 'RebateGuard']].forEach(([k, n]) => {
       const b = el('button', view === k ? 'on' : '', n); b.type = 'button'; if (BIZ[k]) b.style.setProperty('--bz', BIZ[k].color);
       b.addEventListener('click', () => setView(k, ctx)); seg.append(b);
     });
     let parts = [];
-    try { parts = view === 'studio' ? studio(ctx) : view === 'sheets' ? sheets(ctx) : overview(ctx); } catch (e) { console.error('biz', e); parts = [el('p', 'muted', 'Couldn’t draw this page.')]; }
+    const isPeople = view !== 'all' && sub === 'people';
+    try {
+      if (view === 'all') parts = overview(ctx);
+      else if (isPeople) parts = people(ctx, view);
+      else parts = view === 'studio' ? studio(ctx) : view === 'sheets' ? sheets(ctx) : rebate(ctx);
+    } catch (e) { console.error('biz', e); parts = [el('p', 'muted', 'Couldn’t draw this page.')]; }
+    const nodes = [seg];
+    if (view !== 'all') {
+      const sn = el('div', 'bz-sub'); sn.style.setProperty('--bz', BIZ[view].color);
+      [['home', 'Overview'], ['people', view === 'sheets' ? 'Customers' : 'Clients & leads']].forEach(([k, n]) => { const b = el('button', sub === k ? 'on' : '', n); b.type = 'button'; b.addEventListener('click', () => setSub(k, ctx)); sn.append(b); });
+      nodes.push(sn);
+    }
     const body = el('div', 'bz-body bz-' + view); body.append(...parts);
-    box.replaceChildren(seg, body);
+    nodes.push(body);
+    box.replaceChildren(...nodes);
+    // The clients & leads list (old People tab) lives below, filtered to this business
+    const ppl = $('biz-people');
+    if (ppl) {
+      const show = isPeople && view !== 'sheets';
+      ppl.hidden = !show;
+      if (show) {
+        ppl.querySelectorAll('.bp-studio').forEach((p) => { p.hidden = view !== 'studio'; });
+        const pl = $('pipeline');
+        if (pl && pl.dataset.biz !== view) { pl.dataset.biz = view; delete pl.dataset.q; delete pl.dataset.open; delete pl.dataset.show; pl.dataset.step = 'new'; if (window.HQ_EXTRAS && window.HQ_EXTRAS.pipeline) window.HQ_EXTRAS.pipeline(); }
+      }
+    }
+    last = ctx;
   }
-  window.HQ_BIZ = {render};
+  window.HQ_BIZ = {render, open(k, s) {
+    view = BIZ[k] ? k : 'all'; sub = s || 'home';
+    try { localStorage.setItem('hq_biz', view); localStorage.setItem('hq_biz_sub', sub); } catch (e) { /* ignore */ }
+    const b = document.querySelector('.tab[data-tab="biz"]'); if (b && !b.classList.contains('on')) b.click(); else if (last) render(last);
+  }};
 })();

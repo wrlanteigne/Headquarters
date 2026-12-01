@@ -239,7 +239,8 @@ body.theme-mission .boot { background: radial-gradient(circle at 50% 40%, rgba(v
 .bz-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .bz-pair > .panel { margin-bottom: 14px; }
 /* Overview cards */
-.bz-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.bz-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1180px) { .bz-cards { grid-template-columns: 1fr 1fr; } }
 .bz-card { position: relative; text-align: left; cursor: pointer; padding: 18px; border-radius: 16px; color: var(--fg); font: inherit; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--bz) 30%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--bz) 13%, var(--panel)), var(--panel) 60%);
   transition: transform .25s cubic-bezier(.22, 1, .36, 1), border-color .2s, box-shadow .25s; }
@@ -266,3 +267,34 @@ body.theme-mission .bz-kpi { background: var(--panel) !important; backdrop-filte
   .bz-seg button { font-size: 13px; padding: 9px 10px; }
   .bz-fr { grid-template-columns: 84px 1fr 36px; }
 }
+
+/* Mail: picked rows + danger buttons */
+.mrow.picked { background: rgba(var(--acc-rgb), .10); box-shadow: inset 2px 0 0 var(--cyan); }
+.btn.danger { color: #EF4444 !important; border-color: rgba(239, 68, 68, .45) !important; }
+.btn.danger:hover { background: rgba(239, 68, 68, .10) !important; border-color: #EF4444 !important; }
+.selbar .selhint { margin-left: 8px; }
+
+/* RebateGuard page */
+.rg-gate p { margin: 0 0 10px; }
+.rg-gate .bz-fr { grid-template-columns: 80px 1fr 44px; margin-bottom: 8px; }
+.rg-right { display: flex; gap: 6px; align-items: center; }
+.rg-stat { background: var(--input); color: var(--fg); border: 1px solid var(--line2); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: 13px; }
+.rg-check { list-style: none; margin: 0; padding: 0; }
+.rg-check li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rg-check li:first-child { border-top: 0; }
+.rg-check label { flex: 1; cursor: pointer; }
+.rg-check li.done label { color: var(--muted); text-decoration: line-through; }
+.rg-check input { width: 18px; height: 18px; accent-color: #F59E0B; flex: none; }
+.rg-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.rg-plan { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); }
+.rg-plan:nth-child(2) { border-color: rgba(245, 158, 11, .55); box-shadow: inset 0 2px 0 #F59E0B; }
+.rg-plan b { display: block; }
+.rg-price { display: block; font-size: 20px; font-weight: 700; margin: 2px 0 4px; }
+.rg-plan p { margin: 0; }
+.rg-how { margin: 0 0 10px; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
+@media (max-width: 760px) { .rg-plans { grid-template-columns: 1fr; } .bz-list li { flex-wrap: wrap; } }
+
+.bz-sub { display: inline-flex; gap: 4px; margin: -4px 0 14px; padding: 3px; border-radius: 10px; border: 1px solid var(--line); }
+.bz-sub button { border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 13px; padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+.bz-sub button.on { color: #04060C; background: var(--bz, var(--cyan)); }
+#biz-people > .panel:first-child { margin-top: 0; }

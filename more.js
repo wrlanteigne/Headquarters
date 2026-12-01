@@ -87,7 +87,7 @@
   }
   function payments() {
     const box = $('payments'); if (!box) return;
-    const cl = (ctx.D.clients || []).filter((c) => !/cancel|lost|ended/i.test(c.status || ''));
+    const cl = (ctx.D.clients || []).filter((c) => !/cancel|lost|ended/i.test(c.status || '') && (c.biz || 'studio') === 'studio');
     const head = el('div', 'panel-h'); head.append(el('h2', '', 'Payments'), el('span', 'muted small', 'from Stripe, updated each morning'));
     if (!cl.length) { box.replaceChildren(head, el('p', 'muted small', 'No paying clients yet. When someone signs, add them under Website clients and their payments show up here: paid, due soon or late, with a one-tap reminder email.')); return; }
     const order = {late: 0, failed: 0, due: 1, unknown: 2, paid: 3};

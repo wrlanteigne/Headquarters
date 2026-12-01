@@ -13,7 +13,7 @@
     CHECKING_CAP: 750,
     SPLIT: {save: 60, tfsa: 15, claudeMonthly: 155},
     SAVE_GOALS: [{id: 'future', name: 'Switzerland or school fund', target: 15500, by: '2027-09-01'}],
-    PAY: {end0: '2026-11-15', days: 14, lag: 4}
+    PAY: {end0: '2026-11-15', days: 14, lag: 5}
   };
   const ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const parse = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -146,7 +146,7 @@
     const weeks = {};
     salesDays.forEach((r) => { const w = weeks[weekOf(r.date)] = weeks[weekOf(r.date)] || {week: weekOf(r.date), contacted: 0, replies: 0, previews: 0, signed: 0}; K.forEach((k) => { w[k] += r[k]; }); });
     const todayOut = salesDays.find((r) => r.date === t) || {date: t, contacted: 0, replies: 0, previews: 0, signed: 0};
-    const active = D.clients.filter((c) => c.status !== 'cancelled');
+    const active = D.clients.filter((c) => c.status !== 'cancelled' && (c.biz || 'studio') === 'studio');
     const mrr = sum(active, (c) => c.monthly);
     const days = new Set(salesDays.filter((r) => K.some((k) => r[k] > 0)).map((r) => r.date));
     const dd = parse(t); if (!days.has(ymd(dd))) dd.setDate(dd.getDate() - 1);

@@ -104,7 +104,7 @@
     const rows = [];
     (D.clients || []).filter((c) => c.site_url).forEach((c) => rows.push([c.business, c.site_url, 'Client · ' + (c.plan || '') + (c.status ? ' · ' + c.status : '')]));
     (D.leads || []).filter((l) => l.preview_url).forEach((l) => rows.push([l.business, l.preview_url, 'Preview · ' + ({new: 'to call', contacted: 'called', replied: 'interested', preview: 'preview sent', signed: 'signed', lost: 'not now'}[l.stage] || l.stage)]));
-    if (!rows.length) live.append(el('p', 'muted small', 'No previews yet. Previews Claude builds live at clearformstudio.ca/previews/<name>/. Paste a preview link into a company in People (“Preview link”) and it shows here.'));
+    if (!rows.length) live.append(el('p', 'muted small', 'No previews yet. Previews Claude builds live at clearformstudio.ca/previews/<name>/. Paste a preview link into a company in Businesses → Clearform Studio → Clients & leads (“Preview link”) and it shows here.'));
     else { const ul = el('ul', 'items ws-links'); rows.forEach(([n, u, s]) => { const li = el('li', ''); const l = el('div', 'pay-l'); l.append(el('b', '', n), el('span', 'muted small', s)); li.append(l, link('Open ↗', u, 'btn mini')); ul.append(li); }); live.append(ul); }
 
     // 4. Your pages

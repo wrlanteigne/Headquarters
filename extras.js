@@ -222,7 +222,8 @@
   }
   function pipeline() {
     const box = $('pipeline'); if (!box) return;
-    const leads = ctx.D.leads || [], t = today();
+    const BZ = box.dataset.biz || 'studio';
+    const leads = (ctx.D.leads || []).filter((l) => (l.biz || 'studio') === BZ), t = today();
     const q = (box.dataset.q || '').trim().toLowerCase();
     const cur = box.dataset.step || 'new';
     const hay = (l) => [l.business, l.contact, l.town, l.trade, l.phone, l.email, l.website].join(' ').toLowerCase();
@@ -232,7 +233,7 @@
     s.addEventListener('input', () => { box.dataset.q = s.value; delete box.dataset.show; pipeline(); const n = box.querySelector('.pl-search'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
     head.append(s);
     const script = (ctx.D.docs || []).find((d) => /call script/i.test(d.title || '') && !d.archived);
-    if (script && window.HQ_DOCS) head.append(btn('📞 Script', 'pl-script', () => window.HQ_DOCS.open(script)));
+    if (BZ === 'studio' && script && window.HQ_DOCS) head.append(btn('📞 Script', 'pl-script', () => window.HQ_DOCS.open(script)));
     head.append(btn('＋ Add', 'primary', () => leadForm()));
     // Tabs
     const tabs = el('div', 'pl-tabs');
@@ -315,7 +316,7 @@
       const row = {business: v.business, contact: v.contact || null, town: v.town || null, email: v.email || null, phone: v.phone || null, stage: v.stage, trade: v.trade || null, priority: v.priority || null, website: v.website || null, preview_url: v.preview_url || null, next_step: v.next_step || null, next_date: v.next_date || null, note: v.note || null, updated_at: new Date().toISOString()};
       ok.disabled = true;
       if (isNew) {
-        const {data, error} = await ctx.sb.from('leads').insert(Object.assign({user_id: ctx.user.id}, row)).select().single();
+        const {data, error} = await ctx.sb.from('leads').insert(Object.assign({user_id: ctx.user.id, biz: (($('pipeline') || {}).dataset || {}).biz || 'studio'}, row)).select().single();
         if (error) { ok.disabled = false; ctx.toast('Not saved: ' + error.message); return; }
         ctx.D.leads.push(data); const bmp = STAGE_COUNTER[v.stage] ? await bumpOutreach(v.stage) : null;
         window.HQ_UI.undoable('Added ' + data.business + '.', async () => { const {error: e2} = await ctx.sb.from('leads').delete().eq('id', data.id); if (e2) throw e2; ctx.D.leads = ctx.D.leads.filter((q) => q.id !== data.id); await unbump(bmp); ctx.rerender(); });
@@ -495,7 +496,7 @@
       p.append(ul); return p;
     };
     box.replaceChildren((() => { const h = el('div', 'page-h'); h.append(el('h2', 'big', 'Subscriptions')); return h; })(), cards,
-      list('Business tools', biz, (r) => r.item, (r) => +r.monthly || 0, (r) => [({studio: 'Clearform Studio', sheets: 'ClearformSheets', shared: 'Shared by both'})[r.business || 'shared'], r.note].filter(Boolean).join(' · ')),
+      list('Business tools', biz, (r) => r.item, (r) => +r.monthly || 0, (r) => [({studio: 'Clearform Studio', sheets: 'ClearformSheets', rebateguard: 'RebateGuard', shared: 'Shared by all'})[r.business || 'shared'], r.note].filter(Boolean).join(' · ')),
       list('Personal bills', pers, (r) => r.item, (r) => +r.amount_cad || 0, (r) => r.category || r.note),
       once.length ? list('One-time business costs coming up', once, (r) => r.item, (r) => +r.monthly || 0, (r) => r.once_month) : el('span'),
       el('p', 'muted small', 'The morning refresh adds new business charges it finds in Gmail or Stripe. Tell Claude to cancel or change one and it updates here.'));
@@ -571,7 +572,7 @@
     sh.box.classList.add('pal-sheet');
     const D = ctx.D;
     const base = [
-      ...[['today', 'Today'], ['learn', 'Learn · Founder School'], ['calendar', 'Calendar'], ['mail', 'Mail'], ['sales', 'People & pipeline'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['goals', 'Goals'], ['website', 'Website'], ['ideas', 'Ideas'], ['automations', 'Automations'], ['subs', 'Subscriptions'], ['settings', 'Settings']].map(([k, l]) => ({k: 'Go to', t: l, run: () => go(k)})),
+      ...[['today', 'Today'], ['learn', 'Learn · Founder School'], ['calendar', 'Calendar'], ['mail', 'Mail'], ['biz', 'Businesses · clients & leads'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['goals', 'Goals'], ['website', 'Website'], ['ideas', 'Ideas'], ['automations', 'Automations'], ['subs', 'Subscriptions'], ['settings', 'Settings']].map(([k, l]) => ({k: 'Go to', t: l, run: () => go(k)})),
       {k: 'Do', t: 'Write an email', run: () => window.HQ_MAIL && window.HQ_MAIL.compose()},
       {k: 'Do', t: 'New calendar event', run: () => { const s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1); window.HQ_CAL.newEvent({start: s, end: new Date(s.getTime() + 3600000)}); }},
       {k: 'Do', t: 'New lead', run: () => leadForm()},
@@ -590,7 +591,7 @@
       (D.docs || []).filter((d) => !d.archived).map((d) => ({k: 'Doc · ' + d.workspace, t: d.title, extra: String(d.body).replace(/<[^>]+>/g, ' '), run: () => window.HQ_DOCS.open(d)})),
       (D.attention || []).filter((a) => a.status === 'open').map((a) => ({k: 'Needs you', t: a.title || a.item, extra: a.item, run: () => go('today')})),
       (D.tasks || []).filter((r) => !r.done).map((r) => ({k: 'School · ' + dayName(r.date), t: r.task, run: () => go('school')})),
-      (D.clients || []).map((c) => ({k: 'Client', t: c.business, run: () => go('sales')})),
+      (D.clients || []).map((c) => ({k: 'Client', t: c.business, run: () => window.HQ_BIZ && window.HQ_BIZ.open(c.biz || 'studio', 'people')})),
       (window.HQ_LEARN ? window.HQ_LEARN.lessons : []).map((l) => ({k: 'Lesson', t: l.title, extra: l.level.title + ' ' + l.body.join(' '), run: () => { go('learn'); window.HQ_LEARN.open(l.id); }}))
     );
     let sel = 0, shown = [];
@@ -618,7 +619,7 @@
       ['Learn', 'Founder School: 40 five-minute lessons on building a company and being a CEO, from finding problems to sales, money, systems, leading people and growing big. Each ends with one move for your own business. Your next lesson shows on Today.'],
       ['Calendar', 'Your Google Calendar with Meadow Park shifts, school and follow-ups on top. Click an empty time to add an event.'],
       ['Mail', 'Your Gmail, sorted: Important first (clients, leads, school, work, money), everything else below. Read, reply, write, archive. Claude’s morning drafts wait at the top for you to check and send.'],
-      ['People', 'Every company you could sell a website to. Search at the top, call from the To call tab, then tap what happened (Called, Interested, Preview sent, Signed) and it moves along. Moving forward counts in today’s outreach.'],
+      ['Businesses', 'Each business on its own page: Clearform Studio, ClearformSheets and RebateGuard, with an overview that keeps shared costs separate. Open a business, then “Clients & leads” for its own list. For Clearform Studio that is every company you could sell a website to. Search at the top, call from the To call tab, then tap what happened (Called, Interested, Preview sent, Signed) and it moves along. Moving forward counts in today’s outreach.'],
       ['Website', 'Everything about clearformstudio.ca: is it online, visitors, free-preview requests from the form, previews and client sites, your prices, a to-do list and links to Cloudflare, GitHub and the rest.'],
       ['Ideas', 'Every business idea in one place. Type one at the top, tap it to add notes, ★ to keep it on top. Look into it moves it to Working on it; Pass keeps it with the reason so you don’t go round in circles.'],
       ['Docs', 'Write notes, briefs and scripts, sorted by business. Pick a template, then type / to add headings, lists or to-dos. Saves as you type, and exports to Word, PDF or email.'],
@@ -641,7 +642,7 @@
     e.className = 'engine ' + (fresh ? 'on' : 'warn');
     e.textContent = d ? (fresh ? 'Claude refreshed ' + (d === today() ? 'today' : 'yesterday') : 'Last refresh ' + dayName(d)) : 'Waiting for first refresh';
     const due = (ctx.D.leads || []).filter((l) => l.next_date && l.next_date <= today() && !/signed|lost/.test(l.stage)).length;
-    const b = document.querySelector('.tab[data-tab="sales"]'); if (b) b.dataset.badge = due ? String(due) : '';
+    const b = document.querySelector('.tab[data-tab="biz"]'); if (b) b.dataset.badge = due ? String(due) : '';
     const n = document.querySelector('.tab[data-tab="today"]'); if (n) n.dataset.badge = (ctx.D.attention || []).filter((a) => a.status === 'open' && a.priority === 'high').length || '';
   }
 
@@ -659,10 +660,10 @@
       ctx = c;
       [inboxPanel, followPanel, weekStrip, pipeline, ideas, automations, subscriptions, status].forEach((f) => { try { f(c); } catch (e) { console.error(f.name, e); } });
     },
-    inboxPanel, leadForm, quickAdd, palette, guide,
+    inboxPanel, leadForm, quickAdd, palette, guide, pipeline: () => pipeline(),
     openLead(id) {
       const l = ((ctx && ctx.D.leads) || []).find((x) => String(x.id) === String(id)); const box = $('pipeline'); if (!l || !box) return;
-      go('sales'); delete box.dataset.q; box.dataset.step = l.stage || 'new'; box.dataset.open = String(l.id); box.dataset.show = 500; pipeline();
+      if (window.HQ_BIZ) window.HQ_BIZ.open(l.biz || 'studio', 'people'); delete box.dataset.q; box.dataset.biz = l.biz || 'studio'; box.dataset.step = l.stage || 'new'; box.dataset.open = String(l.id); box.dataset.show = 500; pipeline();
       setTimeout(() => { const r = box.querySelector('.pl-row[data-id="' + String(l.id) + '"]'); if (r) r.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 80);
     }
   };
