@@ -276,7 +276,7 @@
     const fun = el('div', 'bz-funnel'); fun.style.setProperty('--bz', BIZ.rebateguard.color);
     steps.forEach(([n, v], i) => {
       const r = el('div', 'bz-fr'); const bar = el('div', 'bz-fb'); const f = el('i'); f.style.width = Math.max(v ? 3 : 0, Math.round(v / max * 100)) + '%'; bar.append(f);
-      const prev = i ? steps[i - 1][1] : 0; const pct = i && prev ? ' · ' + Math.round(v / prev * 100) + '%' : '';
+      const prev = i ? steps[i - 1][1] : 0; const pct = i && prev && v ? ' · ' + Math.round(v / prev * 100) + '%' : '';
       r.append(el('span', 'bz-fn', n), bar, el('b', '', v + pct)); fun.append(r);
     });
     const left = o.filter((x) => x.status === 'queued').length;
