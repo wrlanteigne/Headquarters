@@ -289,6 +289,101 @@
     const r = el('div', 'hrow'); r.append(rgZoho(), btn('RebateGuard page', 'mini', () => window.HQ_BIZ.open('rebateguard'))); parts.push(r);
     box.replaceChildren(...parts);
   }
+  // ---------- Zoho drafts: read and send them from HQ (through the zoho-mail Supabase function) ----------
+  const ZD = {state: 'idle', drafts: [], err: '', open: {}, body: {}, busy: '', note: ''};
+  const ONT = (d) => !d.readOnly && /^30 days after install$/i.test(d.subject);
+  const redraw = () => { if (last && view === 'rebateguard' && sub === 'home') render(last); };
+  async function zcall(ctx, body) {
+    const {data, error} = await ctx.sb.functions.invoke('zoho-mail', {body});
+    if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { /* not JSON */ } throw new Error(m); }
+    if (data && data.error) throw new Error(data.error);
+    return data || {};
+  }
+  async function zLoad(ctx) {
+    ZD.state = 'loading'; redraw();
+    try { const d = await zcall(ctx, {action: 'list'}); ZD.state = d.connected ? 'ok' : 'off'; ZD.drafts = (d.drafts || []).sort((a, b) => b.time - a.time); ZD.err = ''; }
+    catch (e) { ZD.state = 'err'; ZD.err = e.message; }
+    redraw();
+  }
+  async function zSend(ctx, d) {
+    const r = await zcall(ctx, {action: 'send', id: d.id, thread: d.thread});
+    ZD.drafts = ZD.drafts.filter((x) => x.id !== d.id);
+    if (ONT(d)) { const e = (d.to.match(/[^<\s,]+@[^>\s,]+/) || [''])[0].toLowerCase(); (ctx.D.rgout || []).forEach((o) => { if (o.status === 'drafted' && String(o.email || '').toLowerCase() === e) o.status = 'emailed'; }); }
+    return r;
+  }
+  // Two taps to send: the first arms the button, the second sends (same pattern as Settings → Reset)
+  function sureBtn(label, armed, run) {
+    const b = btn(label, 'mini');
+    b.addEventListener('click', () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = armed; b.classList.add('primary'); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = label; b.classList.remove('primary'); } }, 4000); return; } run(b); });
+    return b;
+  }
+  function zohoPanel(ctx) {
+    if (ZD.state === 'idle') setTimeout(() => zLoad(ctx), 0);
+    const kids = [];
+    const right = el('div', 'hrow');
+    if (ZD.state === 'ok') right.append(btn('Refresh', 'mini', () => zLoad(ctx)));
+    if (ZD.state === 'idle' || ZD.state === 'loading') kids.push(el('p', 'muted small', 'Checking Zoho…'));
+    else if (ZD.state === 'err') kids.push(el('p', 'small', 'Zoho didn’t answer: ' + ZD.err), (() => { const r = el('div', 'hrow'); r.append(btn('Try again', 'mini', () => zLoad(ctx)), rgZoho()); return r; })());
+    else if (ZD.state === 'off') {
+      const how = el('ol', 'rg-how');
+      const con = el('a', '', 'api-console.zohocloud.ca'); con.href = 'https://api-console.zohocloud.ca/'; con.target = '_blank'; con.rel = 'noopener';
+      [[document.createTextNode('Open '), con, document.createTextNode(' → Add Client → Self Client → Create.')],
+        [document.createTextNode('Copy the Client ID and Client Secret into the boxes below.')],
+        [document.createTextNode('Open the Generate Code tab. Scope: '), el('code', '', 'ZohoMail.messages.ALL'), document.createTextNode(' · Time: 10 minutes · Description: HQ → Create, then copy the code into the third box.')],
+        [document.createTextNode('Press Connect within 10 minutes. You only do this once.')]].forEach((bits) => { const li = el('li'); li.append(...bits); how.append(li); });
+      const f = el('form', 'zd-form');
+      const fld = (lbl, name, type) => { const w = window.HQ_UI.field(lbl, name, type); const i = w.querySelector('input'); i.autocomplete = 'off'; i.spellcheck = false; i.required = true; return w; };
+      const go = el('button', 'btn mini primary', 'Connect'); go.type = 'submit';
+      f.append(fld('Client ID', 'client_id', 'text'), fld('Client Secret', 'client_secret', 'password'), fld('Code', 'code', 'password'), go);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault(); go.disabled = true; go.textContent = 'Connecting…';
+        try { await zcall(ctx, Object.assign({action: 'connect'}, window.HQ_UI.values(f))); ctx.toast('Zoho connected.'); zLoad(ctx); }
+        catch (x) { go.disabled = false; go.textContent = 'Connect'; ctx.toast(x.message); }
+      });
+      kids.push(el('p', 'small', 'Connect Zoho once and you can read and send your RebateGuard drafts right here. Your key is stored encrypted; only HQ’s server can use it.'), how, f);
+    } else {
+      const ds = ZD.drafts, ont = ds.filter(ONT);
+      if (ZD.note) kids.push(el('p', 'small zd-note', ZD.note));
+      if (ont.length) kids.push((() => { const r = el('div', 'hrow'); r.append(sureBtn('Send all ' + ont.length + ' Ontario emails', 'Tap again to send ' + ont.length, async (b) => {
+        b.disabled = true; let n = 0;
+        for (const d of ont) {
+          b.textContent = 'Sending ' + (n + 1) + ' of ' + ont.length + '…';
+          try { await zSend(ctx, d); n++; } catch (x) { ZD.note = 'Sent ' + n + ', then stopped: ' + x.message; break; }
+        }
+        if (n === ont.length) ZD.note = 'Sent all ' + n + ' Ontario emails.';
+        ctx.toast(ZD.note); render(ctx);
+      })); return r; })());
+      const ul = el('ul', 'bz-list zd-list');
+      ds.forEach((d) => {
+        const li = el('li', 'zd'); const l = el('div', 'bz-row-l');
+        l.append(el('b', '', d.subject || '(no subject)'), el('span', 'muted small', (d.readOnly ? 'For you · not sent · ' : 'To ' + d.to + ' · ') + (d.summary || '').slice(0, 120)));
+        const acts = el('div', 'hrow');
+        acts.append(btn(ZD.open[d.id] ? 'Hide' : 'Read', 'mini', async () => {
+          ZD.open[d.id] = !ZD.open[d.id]; render(ctx);
+          if (ZD.open[d.id] && ZD.body[d.id] == null) { try { ZD.body[d.id] = (await zcall(ctx, {action: 'read', id: d.id})).content; } catch (x) { ZD.body[d.id] = '<p>Couldn’t load: ' + x.message.replace(/</g, '&lt;') + '</p>'; } render(ctx); }
+        }));
+        if (!d.readOnly) acts.append(sureBtn('Send', 'Tap again to send', async (b) => {
+          b.disabled = true; b.textContent = 'Sending…';
+          try { const r = await zSend(ctx, d); ctx.toast(r.trashed ? 'Sent: ' + d.subject : 'Sent, but the draft is still in Zoho. Delete it there so it isn’t sent twice.'); }
+          catch (x) { ctx.toast(x.message); }
+          render(ctx);
+        }));
+        li.append(l, acts);
+        if (ZD.open[d.id]) {
+          // Draft HTML shown in a sandboxed frame: no scripts, no access to HQ
+          const fr = el('iframe', 'zd-body'); fr.setAttribute('sandbox', ''); fr.title = 'Draft: ' + d.subject;
+          fr.srcdoc = '<style>body{font:14px/1.5 -apple-system,system-ui,sans-serif;margin:12px;color:#111;background:#fff}</style>' + (ZD.body[d.id] == null ? '<p>Loading…</p>' : ZD.body[d.id]);
+          li.append(fr);
+        }
+        ul.append(li);
+      });
+      kids.push(ds.length ? ul : el('p', 'muted small', 'No drafts waiting in Zoho.'));
+      kids.push((() => { const r = el('div', 'hrow zd-foot'); const off = el('button', 'link', 'Disconnect Zoho'); off.type = 'button'; off.addEventListener('click', async () => { await zcall(ctx, {action: 'disconnect'}).catch(() => null); ZD.state = 'off'; render(ctx); }); r.append(rgZoho(), off); return r; })());
+    }
+    const n = ZD.state === 'ok' ? ZD.drafts.filter((d) => !d.readOnly).length : 0;
+    right.prepend(el('span', 'muted small', ZD.state === 'ok' ? n + ' to send' : 'Zoho'));
+    return panel('Zoho drafts', right, ...kids);
+  }
   async function rgStatus(ctx, r, status) {
     r.status = status; render(ctx);
     const {error} = await ctx.sb.from('rebateguard_requests').update({status}).eq('id', r.id); if (error) ctx.toast('Not saved: ' + error.message);
@@ -306,7 +401,7 @@
     const mc = [m.late ? rgLate() : rgDrafted(m, D)];
     const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It sends 10 a day by itself and pauses if more than 1 in 10 bounce.';
     mc.push(sm, el('p', 'dk-k rg-chart-k', 'Last 14 days'), rgChart(D), (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
-    parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), todoPanel(ctx, 'rebateguard'));
+    parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), zohoPanel(ctx), todoPanel(ctx, 'rebateguard'));
     // Claims log
     const PROG = {bc_esp: 'BC ESP', esp: 'BC ESP', bc_hrr: 'BC HRR', hrr: 'BC HRR', on_hrs: 'Ontario HRS', hrs: 'Ontario HRS'};
     const claims = D.rgclaims || [];

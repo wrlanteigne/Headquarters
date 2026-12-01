@@ -429,3 +429,14 @@ body.no-motion .rg-stack { animation: none; }
   .dk-mid-v { font-size: 17px; }
   .dk-streak { gap: 6px; } .dk-dots i { width: 6px; height: 6px; }
 }
+
+/* v47: Zoho drafts panel on the RebateGuard page */
+.zd-list li.zd { flex-wrap: wrap; }
+.zd-list .bz-row-l { min-width: 0; flex: 1 1 260px; }
+.zd-list .bz-row-l .small { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.zd-body { flex-basis: 100%; width: 100%; height: 340px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.zd-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+.zd-form .fld { margin: 0; }
+.zd-note { color: #F59E0B; }
+.zd-foot { margin-top: 10px; justify-content: space-between; }
+@media (max-width: 760px) { .zd-form { grid-template-columns: 1fr; } }
