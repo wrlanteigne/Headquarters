@@ -11,7 +11,7 @@
     ['Launch', '$300/mo + $1,500 setup', 'Up to 5 pages, hosting and changes.'],
     ['Own it', '$6,000 once', 'Up to 5 pages, handed over, no monthly. Later changes quoted.']
   ];
-  const RG_SITE = 'https://rebateguard-wrlanteigne.vercel.app';
+  const RG_SITE = 'https://rebateguard.ca';
   const PAGES = [
     ['Homepage', SITE + '/', 'What customers see first, with the free preview form'],
     ['Sample: Summit Line Plumbing', SITE + '/samples/summit-line-plumbing/', 'Grow showcase · plumbing · has the “Owner view” switch for sales calls'],

@@ -29,11 +29,11 @@
       autos: [['ClearformSheets shop check', 'Every day · 9:47 am', 'Etsy + Pinterest stats, fixes, new pins. Needs your Mac awake'], ['Morning HQ refresh', 'Every day · 5:37 am', 'Copies shop numbers into HQ']]
     },
     rebateguard: {
-      name: 'RebateGuard', what: 'Checks BC heat pump rebate claims before contractors submit them', color: '#F59E0B', glyph: '✓',
-      link: ['rebateguard.ca', 'https://rebateguard-wrlanteigne.vercel.app'],
+      name: 'RebateGuard', what: 'Checks BC and Ontario heat pump rebate claims before contractors submit them', color: '#F59E0B', glyph: '✓',
+      link: ['rebateguard.ca', 'https://rebateguard.ca'],
       income: (r) => /rebate/i.test(r.source || ''),
       area: (a) => /rebate/i.test(a || ''),
-      autos: []
+      autos: [['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Checks new claims and drafts the reports, 10 Ontario emails, replies, sign-up emails and deadline reminders in Zoho. Runs with your laptop off. Nothing is sent for you']]
     }
   };
   const ORDER = ['studio', 'sheets', 'rebateguard'];
@@ -73,6 +73,7 @@
       case 'rg_contacted': return L('rebateguard').filter((l) => l.stage && l.stage !== 'new').length;
       case 'rg_requests': return (D.rgreq || []).length;
       case 'rg_paying': return C('rebateguard').length;
+      case 'rg_claims': return (D.rgclaims || []).length;
       case 'sheets_orders': { const e = (D.etsy || [])[0]; return e && e.orders_month != null ? +e.orders_month : 0; }
       default: return null;
     }
@@ -215,19 +216,42 @@
 
   // ---------- RebateGuard ----------
   const RG = {
-    site: 'https://rebateguard-wrlanteigne.vercel.app',
-    plans: [['Free check', 'Free', 'Their last 5 claims, no obligation. This is the whole sales strategy.'], ['Starter', '$79/mo', 'Most shops. Every claim checked, deadline alerts, weekly open-claims list.'], ['Pro', '$199/mo', 'High-volume shops. “$199 is less than one denial.”']],
-    how: ['They forward a job’s invoice + install photos (customer names blacked out is fine).', 'Each claim is checked against the current CleanBC / BC Hydro / FortisBC program rules: qualified model, invoice details, load calc, photos, the 6-month deadline.', 'They get “ready to submit”, “missing X” or “deadline in X days”, plus a weekly list of every open claim.'],
-    checklist: [['addr', 'Add a mailing address to your email signature (Canada’s anti-spam law needs one; a PO box or virtual address works)'], ['stripe', 'Finish the Stripe ID check so payouts turn on'], ['send10', 'Review and send the first 10 cold emails (drafts are in Gmail)'], ['domain', 'Point rebateguard.ca at the website'], ['next20', 'Have Claude draft the next 20 emails from the BC contractor directory'], ['instantly', 'Decide on Instantly Growth (about US$47/mo) for sending at scale']],
-    stack: [['rebateguard.ca', 'Main domain · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['getrebateguard.ca', 'Backup cold-email domain · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', '2 inboxes on getrebateguard.ca · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'Separate RebateGuard account, same login as Clearform · free, fees per payment'], ['Website', 'Next.js on Vercel (free) · free-check form saves to HQ'], ['Instantly Growth', 'Planned, not bought · about US$47/mo']]
+    site: 'https://rebateguard.ca',
+    zoho: 'https://mail.zohocloud.ca/',
+    plans: [['First claim', 'Free', 'They see the report before paying anything.'], ['Claim check', '$25', 'Per claim, no subscription. The pay link is in every report.'], ['Founding shops', '$12.50', '50% off for the first 10 shops.']],
+    how: ['A shop emails the invoice, work order and photos to william@rebateguard.ca (names blacked out is fine).', 'At 7am the morning check goes through every row of the program checklist: BC Energy Savings Program, BC Home Renovation Rebate or Ontario Home Renovation Savings.', 'You read the drafted report in Zoho and press send: “ready to submit” or exactly what to fix, plus the filing deadline. It drafts a reminder before the deadline too.'],
+    stack: [['rebateguard.ca', 'Website + main email · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['getrebateguard.ca', 'Cold-email domain for Ontario outreach · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', 'william@getrebateguard.ca, with william@rebateguard.ca as an alias · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'RebateGuard account · $25 and $12.50 pay links · no GST yet (small supplier)'], ['Supabase', 'Claims log, Ontario lead list and website sign-ups, in the same database as HQ'], ['Morning check', 'Claude cloud routine, weekdays 7am · works with your laptop off']]
   };
-  function rgChecks(ctx) { const r = (ctx.D.settings || []).find((x) => x.key === 'rg_checklist'); return (r && r.value) || {}; }
-  async function rgToggle(ctx, id, on) {
-    const v = Object.assign({}, rgChecks(ctx), {[id]: on ? new Date().toISOString().slice(0, 10) : null});
-    const row = {user_id: ctx.user.id, key: 'rg_checklist', value: v};
-    const D = ctx.D; D.settings = D.settings || []; const i = D.settings.findIndex((x) => x.key === 'rg_checklist'); if (i >= 0) D.settings[i] = row; else D.settings.push(row);
-    render(ctx);
-    const {error} = await ctx.sb.from('settings').upsert(row, {onConflict: 'user_id,key'}); if (error) ctx.toast('Not saved: ' + error.message);
+  // What the 7am cloud check drafted today, from the claims log and the Ontario lead list
+  function rgDay(D) {
+    const t = ymd(new Date()), isT = (s) => !!s && ymd(new Date(s)) === t;
+    const out = D.rgout || [], cl = D.rgclaims || [];
+    const m = {ontario: out.filter((o) => isT(o.drafted_at)).length, reports: cl.filter((c) => isT(c.report_drafted_at)).length, reminders: cl.filter((c) => isT(c.reminder_drafted_at)).length,
+      queued: out.filter((o) => o.status === 'queued').length, emailed: out.filter((o) => o.status !== 'queued').length, replied: out.filter((o) => o.status === 'replied').length,
+      unsub: out.filter((o) => o.status === 'unsubscribed').length, bounced: out.filter((o) => o.status === 'bounced').length,
+      open: cl.filter((c) => c.status === 'open'), billed: cl.reduce((x, c) => x + (+c.amount || 0), 0)};
+    m.total = m.ontario + m.reports + m.reminders;
+    const now = new Date(), wk = now.getDay() > 0 && now.getDay() < 6;
+    m.late = wk && (now.getHours() * 60 + now.getMinutes()) >= 7 * 60 + 30 && m.total === 0 && m.queued > 0 && out.length > 0;
+    return m;
+  }
+  const rgLate = () => el('p', 'small', 'Nothing drafted yet today. If yesterday’s Ontario emails are still unsent in Zoho, that’s normal: it waits until you send them. Otherwise tell Claude “it didn’t run”.');
+  function rgDrafted(m) {
+    const p = el('p', 'small'); const b = (n, w) => { const x = el('b', '', String(n)); p.append(x, document.createTextNode(' ' + w)); };
+    p.append(document.createTextNode('Waiting in Zoho drafts: ')); b(m.ontario, 'Ontario email' + (m.ontario === 1 ? '' : 's') + ' · '); b(m.reports, 'claim report' + (m.reports === 1 ? '' : 's') + ' · '); b(m.reminders, 'reminder' + (m.reminders === 1 ? '' : 's') + '.');
+    return p;
+  }
+  const rgZoho = () => { const a = el('a', 'btn mini primary', 'Open Zoho drafts ↗'); a.href = RG.zoho; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  // Today tab: only shows when something is waiting, or the check looks late
+  function todayRG(ctx) {
+    const box = $('today-rg'); if (!box) return;
+    const m = rgDay(ctx.D);
+    box.hidden = !(m.total || m.late); if (box.hidden) return;
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'RebateGuard'), el('span', 'muted small', '7am check · cloud'));
+    const parts = [h, m.late ? rgLate() : rgDrafted(m)];
+    if (m.reports) parts.push(el('p', 'muted small', 'Read the “read me first” draft, then each claim report before you send it.'));
+    const r = el('div', 'hrow'); r.append(rgZoho(), btn('RebateGuard page', 'mini', () => window.HQ_BIZ.open('rebateguard'))); parts.push(r);
+    box.replaceChildren(...parts);
   }
   async function rgStatus(ctx, r, status) {
     r.status = status; render(ctx);
@@ -237,33 +261,36 @@
     const D = ctx.D, B = BIZ.rebateguard, s = stats(D, 'rebateguard');
     const reqs = D.rgreq || [];
     const ext = (label, url) => { const a = el('a', 'btn mini', label + ' ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
-    const parts = [header(B, 'rebateguard', [ext('Live site', RG.site), ext('Stripe', 'https://dashboard.stripe.com/'), ext('Zoho Mail', 'https://mail.zohocloud.ca/'), btn('Gmail drafts', 'mini', () => window.open('https://mail.google.com/mail/u/0/#drafts?compose=new', '_blank', 'noopener'))])];
-    const paying = reqs.filter((r) => /paying|customer|signed/i.test(r.status || '')).length;
+    const parts = [header(B, 'rebateguard', [ext('Live site', RG.site), ext('Zoho Mail', RG.zoho), ext('Stripe', 'https://dashboard.stripe.com/')])];
+    const m = rgDay(D);
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
-    k.append(kpi('Made this month', s.made, null, 'Starter $79 · Pro $199'), kpi('Free-check requests', reqs.length, (x) => String(Math.round(x)), 'from the website form'), kpi('Paying shops', paying, (x) => String(Math.round(x)), 'goal: first one'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
-    parts.push(k, todoPanel(ctx, 'rebateguard'));
-    // Go / stop rule from the council
-    const need = 3, got = Math.min(need, reqs.length);
-    const gate = el('div', 'rg-gate'); gate.style.setProperty('--bz', B.color);
-    const bar = el('div', 'bz-fb'); const fill = el('i'); fill.style.width = Math.round(got / need * 100) + '%'; bar.append(fill);
-    gate.append(el('p', '', 'The council said GO WITH CHANGES. Stop if the first 30 emails bring fewer than 3 free-check requests, or 5 free checks find no real problems.'), (() => { const r = el('div', 'bz-fr'); r.append(el('span', 'bz-fn', 'Requests'), bar, el('b', '', got + '/' + need)); return r; })(),
-      el('p', 'muted small', reqs.length >= need ? 'Passed the first test. Next: do 5 free checks and see if they find real problems.' : 'Send the first 30 emails, then check back here.'));
-    parts.push(panel('Go / stop test', 'first 30 emails', gate));
-    // Requests
-    const STAT = [['new', 'New'], ['checking', 'Checking'], ['sent', 'Results sent'], ['paying', 'Paying'], ['no', 'Not now']];
-    parts.push(panel('Free-check requests', reqs.length ? reqs.length + ' total' : 'none yet', list(reqs.map((r) => {
+    k.append(kpi('Made this month', s.made, null, '$25 a claim · first one free'), kpi('Drafted today', m.total, (x) => String(Math.round(x)), 'waiting in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
+    parts.push(k);
+    // The 7am cloud check
+    const mc = [m.late ? rgLate() : rgDrafted(m)];
+    const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It drafts 10 a day and waits if the last 10 are still unsent.';
+    mc.push(sm, (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
+    parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), todoPanel(ctx, 'rebateguard'));
+    // Claims log
+    const PROG = {bc_esp: 'BC ESP', esp: 'BC ESP', bc_hrr: 'BC HRR', hrr: 'BC HRR', on_hrs: 'Ontario HRS', hrs: 'Ontario HRS'};
+    const claims = D.rgclaims || [];
+    parts.push(panel('Claims', claims.length ? m.open.length + ' open · ' + money(m.billed, 2) + ' billed' : 'none yet', list(claims.slice(0, 30).map((c) => row(c.shop || c.contact_email || 'Claim',
+      [PROG[String(c.program || '').toLowerCase()] || c.program, c.customer_ref, c.result, c.submit_by ? 'submit by ' + nice(c.submit_by) : ''].filter(Boolean).join(' · ') + (c.notes ? ' — ' + c.notes : ''),
+      c.free_claim ? 'free' : money(c.amount, 2))), 'When a shop emails a claim, the 7am check logs it here and drafts the report in Zoho.')));
+    // Website sign-ups
+    const STAT = [['new', 'New'], ['contacted', 'Emailed'], ['checking', 'Checking'], ['sent', 'Results sent'], ['paying', 'Paying'], ['no', 'Not now']];
+    parts.push(panel('Website sign-ups', reqs.length ? reqs.length + ' total' : 'none yet', list(reqs.map((r) => {
       const sel = el('select', 'rg-stat'); STAT.forEach(([v, n]) => { const o = el('option', '', n); o.value = v; if ((r.status || 'new') === v) o.selected = true; sel.append(o); });
       sel.addEventListener('change', () => rgStatus(ctx, r, sel.value));
       const right = el('div', 'rg-right'); if (r.email) { const a = el('a', 'btn mini', 'Email'); a.href = 'mailto:' + r.email + '?subject=' + encodeURIComponent('Your free RebateGuard check'); right.append(a); } right.append(sel);
       return row(r.company || r.name || 'Request', [r.name, r.rebate_jobs_per_month ? r.rebate_jobs_per_month + ' rebate jobs/mo' : '', r.programs, r.province, r.created_at ? nice(r.created_at) : ''].filter(Boolean).join(' · ') + (r.note ? ' — ' + r.note : ''), right);
-    }), 'When a contractor asks for a free check on the website, it shows up here. To run a check, paste their invoices into Claude and say “RebateGuard check”.')));
+    }), 'When a contractor signs up on the website, the 7am check drafts a reply and marks them Emailed.')));
     // Offer + how it works
     const plans = el('div', 'rg-plans'); RG.plans.forEach(([n, p, d]) => { const c = el('div', 'rg-plan'); c.append(el('b', '', n), el('span', 'rg-price', p), el('p', 'muted small', d)); plans.append(c); });
     const how = el('ol', 'rg-how'); RG.how.forEach((t) => how.append(el('li', '', t)));
-    parts.push(panel('The offer', 'BC heat pump contractors', plans, how, el('p', 'muted small', 'Contractors front the rebate on the customer’s bill, so a late or incomplete claim comes out of their pocket. Independent service, not affiliated with CleanBC, BC Hydro or FortisBC. First prospects: Airlux, Energy 1, Moore and Russell, Trifecta, Wagner, Storm Industries, Tidal Mechanical, 5 Star Systems, Milani, Hilltop (drafts waiting in Gmail).')));
-    parts.push(panel('Market test', 'simulated, 34 contractors', el('p', 'small', '7 of 34 said buy or likely (realistic buy rate about 2.7%, 5.3% among core targets). $199 felt high for most; the comfortable range was $50–120, hence Starter at $79. Top objections: price, data privacy, not knowing you. The site answers each one: no customer names needed, data stored in Canada, clearly independent, first check free.')));
+    parts.push(panel('The offer', 'BC and Ontario heat pump contractors', plans, how, el('p', 'muted small', 'BC ESP contractors front up to $16,000 of rebate on the customer’s bill, and Ontario contractors have 30 days after install to file, so a rejected claim costs them. Independent service, not affiliated with any program.')));
     parts.push(pair(panel('What it runs on', 'accounts + tools', list(RG.stack.map(([n, d]) => row(n, d)), '')), costPanel(s, 'rebateguard')));
-    parts.push(pair(needsPanel(s), panel('Income', 'last 6 months', bars(s.months, B.color))));
+    parts.push(pair(needsPanel(s), panel('Income', 'last 6 months', bars(s.months, B.color))), autoPanel(B));
     return parts;
   }
 
@@ -285,7 +312,7 @@
     // RebateGuard: paying shops, then free-check requests; the prospect pipeline follows below
     parts.push(panel('Paying shops', clients.length ? clients.length + ' active' : 'none yet', list(clients.map((c) => row(c.business, [c.plan, c.next_due ? 'next due ' + nice(c.next_due) : ''].filter(Boolean).join(' · '), (c.monthly ? money(c.monthly) + '/mo' : '') + (c.pay_status ? ' · ' + c.pay_status : ''))), 'Your first paying contractor shows up here.')));
     const reqs = D.rgreq || [];
-    parts.push(panel('Free-check requests', reqs.length + ' from the website', list(reqs.map((r) => row(r.company || r.name || 'Request', [r.name, r.email, r.rebate_jobs_per_month ? r.rebate_jobs_per_month + ' jobs/mo' : '', r.status || 'new'].filter(Boolean).join(' · '))), 'None yet.')));
+    parts.push(panel('Website sign-ups', reqs.length + ' from the website', list(reqs.map((r) => row(r.company || r.name || 'Request', [r.name, r.email, r.rebate_jobs_per_month ? r.rebate_jobs_per_month + ' jobs/mo' : '', r.status || 'new'].filter(Boolean).join(' · '))), 'None yet.')));
     return parts;
   }
 
@@ -303,7 +330,7 @@
       const nums = el('div', 'bz-card-n');
       const n = (lbl, v, fmt) => { const d = el('div'); const b = el('b'); countUp(b, v, fmt || ((x) => money(x))); d.append(b, el('span', '', lbl)); return d; };
       nums.append(n('made', s.made), n('costs', s.cost, (x) => money(x, 2)), n('profit', s.profit, (x) => money(x, 2)));
-      const extra = k === 'rebateguard' ? (D.rgreq || []).length + ' free-check request' + ((D.rgreq || []).length === 1 ? '' : 's') + ' · Starter $79 / Pro $199' : k === 'studio'
+      const extra = k === 'rebateguard' ? (() => { const m = rgDay(D); return m.total + ' drafted today · ' + m.replied + ' replied · ' + (D.rgclaims || []).length + ' claim' + ((D.rgclaims || []).length === 1 ? '' : 's') + ' · $25 a claim'; })() : k === 'studio'
         ? (() => { const L = (D.leads || []).filter((l) => (l.biz || 'studio') === 'studio'); const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return L.filter((l) => l.stage === 'new').length + ' to call · ' + pl(L.filter((l) => l.preview_url).length, 'preview') + ' · ' + pl((D.clients || []).length, 'client'); })()
         : (() => { const e = (D.etsy || [])[0]; return e ? (e.orders_month ?? 0) + ' orders · ' + (e.visits_month ?? '—') + ' visits this month' : 'Shop numbers arrive after the daily check'; })();
       const nxt = (D.todos || []).filter((t) => t.biz === k && t.status === 'open').sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100))[0];
@@ -322,6 +349,7 @@
   }
 
   function render(ctx) {
+    try { if (ctx && ctx.D) todayRG(ctx); } catch (e) { console.error(e); }
     const box = $('biz-root'); if (!box || !ctx || !ctx.D) return;
     try { autoTick(ctx); } catch (e) { console.error(e); }
     const seg = el('div', 'bz-seg');
