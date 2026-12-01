@@ -250,7 +250,9 @@
     wrap.append(mid);
     const legend = el('ul', 'dk-legend');
     [['a', 'Income vs $5k goal'], ['b', 'Switzerland fund'], ['c', 'Today’s plan']].forEach(([k, t]) => { const li = el('li', 'dk-l' + k); li.append(el('i'), el('span', '', t), el('b', '', '0%')); legend.append(li); });
-    ringTile.append(el('p', 'dk-k', 'Mission status'), wrap, legend);
+    const head = el('div', 'dk-head'); const st = el('span', 'dk-streak'); st.id = 'dk-streak';
+    head.append(el('p', 'dk-k', 'Mission status'), st);
+    ringTile.append(head, wrap, legend);
     const cd = el('div', 'dk-tile dk-cd'); cd.id = 'dk-cd';
     const nums = el('div', 'dk-cd-n'); ['days', 'hrs', 'min', 'sec'].forEach((u) => { const s = el('span'); s.append(el('b', '', '00'), el('i', '', u)); nums.append(s); });
     cd.append(el('p', 'dk-k', 'Countdown'), el('p', 'dk-cd-what', '—'), nums, el('p', 'dk-cd-when muted small', ''));
@@ -284,10 +286,63 @@
       cd.querySelector('.dk-cd-when').textContent = cdTarget ? cdTarget.at.toLocaleString('en-CA', {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}).replace('a.m.', 'am').replace('p.m.', 'pm') + (cdTarget.sub ? ' · ' + cdTarget.sub : '') : 'Add a countdown with ＋';
       tickCountdown();
     }
-    weather();
+    drawStreak(ctx.D.streak);
+    briefLine(ctx);
+    weather().then(() => briefLine(ctx));
   }
 
-  window.HQ_DECK = {render, countUp, loadWeather};
+  // ---------- Streak: last 7 days as dots, count in words ----------
+  function drawStreak(S) {
+    const box = $('dk-streak'); if (!box || !S) return;
+    const dots = el('span', 'dk-dots');
+    S.week.forEach((w, i) => { const d = el('i', w.hit ? 'on' : (i === 6 ? 'now' : '')); d.title = new Date(w.d + 'T12:00').toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'}) + (w.hit ? ': half the plan or more' : ''); dots.append(d); });
+    const txt = S.n ? '🔥 ' + S.n + (S.n === 1 ? ' day' : ' days') : (S.week[6].hit ? '' : 'tick half today');
+    box.classList.toggle('hot', S.n >= 3);
+    box.title = 'Streak: days in a row you ticked at least half of your plan';
+    box.replaceChildren(dots, el('b', '', txt));
+  }
+
+  // ---------- Morning one-liner: the day in one sentence, each part clickable ----------
+  function short(ms) { const m = Math.max(0, Math.floor(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + (m % 60) + 'm' : (m % 60) + 'm'; }
+  function briefLine(ctx) {
+    const box = $('brief-line'); if (!box) return;
+    const D = ctx.D, bits = [];
+    const add = (txt, cls, go) => { const b = el(go ? 'button' : 'span', 'bl ' + (cls || ''), txt); if (go) { b.type = 'button'; b.addEventListener('click', go); } bits.push(b); };
+    try {
+      const m = window.HQ_BIZ && window.HQ_BIZ.rgDay ? window.HQ_BIZ.rgDay(D) : null;
+      if (m && m.total) add(m.total + ' RebateGuard draft' + (m.total === 1 ? '' : 's') + ' in Zoho', 'amber', () => window.HQ_BIZ.open('rebateguard'));
+      else if (m && m.late) add('RebateGuard check hasn’t drafted yet', 'amber', () => window.HQ_BIZ.open('rebateguard'));
+    } catch (e) { /* RebateGuard numbers unavailable */ }
+    const hi = (D.attention || []).filter((a) => a.status === 'open' && a.priority === 'high').length;
+    if (hi) add(hi + ' urgent', 'red', () => { const n = $('needs'); if (n) n.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+    if (cdTarget) add(cdTarget.live ? 'Shift ends in ' + short(cdTarget.at - new Date()) : cdTarget.label + ' in ' + short(cdTarget.at - new Date()));
+    if (wx && wx.t != null) add(Math.round(wx.t) + '°, ' + String(wx.cond || '').toLowerCase(), '', () => window.open('https://weather.gc.ca/en/location/index.html?coords=50.117,-122.955', '_blank', 'noopener'));
+    const S = D.streak; if (S && S.n >= 2) add('🔥 ' + S.n + '-day streak', 'hot');
+    box.hidden = !bits.length;
+    const out = []; bits.forEach((b, i) => { if (i) out.push(el('span', 'bl-sep', '·')); out.push(b); });
+    box.replaceChildren(...out);
+  }
+
+  // ---------- Confetti: the whole day's plan is ticked ----------
+  function confetti() {
+    if (!moving()) return;
+    const cv = el('canvas', 'fx-confetti'); cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
+    const c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cols = ['#22D3EE', '#8B5CF6', '#10B981', '#F59E0B', '#F43F5E', '#C7D2FE'];
+    const P = Array.from({length: 160}, (_, i) => { const side = i % 2, a = (side ? -1 : 1) * (Math.PI / 4 + Math.random() * .5), v = 9 + Math.random() * 9;
+      return {x: side ? W : 0, y: H * .75, vx: Math.sin(a) * v, vy: -Math.cos(Math.abs(a)) * v * 1.4, w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, col: cols[i % cols.length]}; });
+    const t0 = performance.now();
+    const step = (t) => {
+      const k = (t - t0) / 2600; c.clearRect(0, 0, W, H);
+      P.forEach((p) => { p.vy += .35; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        c.save(); c.globalAlpha = Math.max(0, 1 - k * k); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); c.restore(); });
+      if (k < 1) requestAnimationFrame(step); else cv.remove();
+    };
+    requestAnimationFrame(step);
+  }
+
+  window.HQ_DECK = {render, countUp, loadWeather, confetti};
 
 
 })();

@@ -374,3 +374,58 @@ body.theme-mission .boot-skip { color: var(--muted) !important; font-family: var
 .boot-hi { animation-delay: 2.15s !important; }
 .reactor b { display: none; }
 body.theme-mission .reactor b { display: block; }
+
+/* ---------- v45: streak, morning one-liner, RebateGuard chart, confetti ---------- */
+.dk-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dk-head .dk-k { margin: 0; }
+.dk-streak { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dk-streak b { font-weight: 600; }
+.dk-streak.hot b { color: #F59E0B; text-shadow: 0 0 10px rgba(245, 158, 11, .45); }
+.dk-dots { display: inline-flex; gap: 4px; }
+.dk-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.dk-dots i.on { background: linear-gradient(135deg, #F59E0B, #F43F5E); box-shadow: 0 0 6px rgba(245, 158, 11, .6); }
+.dk-dots i.now { outline: 1px solid rgba(var(--acc-rgb), .7); outline-offset: 1px; }
+
+.brief-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+.brief-line[hidden] { display: none; }
+body[data-view]:not([data-view="today"]) .brief-line { display: none; }
+.brief-line .bl { font: inherit; color: var(--fg); background: none; border: 0; padding: 0; }
+.brief-line button.bl { cursor: pointer; border-bottom: 1px dashed rgba(var(--acc-rgb), .45); }
+.brief-line button.bl:hover { color: rgb(var(--acc-rgb)); }
+.brief-line .bl.amber { color: #F59E0B; border-color: rgba(245, 158, 11, .5); }
+.brief-line .bl.red { color: #F43F5E; border-color: rgba(244, 63, 94, .5); }
+.brief-line .bl.hot { color: #F59E0B; }
+.brief-line .bl-sep { opacity: .5; }
+
+.rg-chart { margin: 6px 0 12px; }
+.rg-chart-k { margin-top: 14px; }
+.rg-cols { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; align-items: end; height: 96px; }
+.rg-chart.mini { margin: 4px 0 10px; }
+.rg-chart.mini .rg-cols { height: 30px; gap: 3px; }
+.rg-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; gap: 4px; min-width: 0; }
+.rg-stack { display: flex; flex-direction: column-reverse; height: var(--h, 0%); min-height: 2px; border-radius: 3px; overflow: hidden; background: var(--line); transform-origin: bottom; animation: rgGrow .6s cubic-bezier(.22, 1, .36, 1) both; }
+.rg-col.wkend .rg-stack { opacity: .55; }
+.rg-col.now .rg-stack { box-shadow: 0 0 10px rgba(245, 158, 11, .45); }
+.rg-stack i { display: block; min-height: 2px; }
+.rg-o { background: #F59E0B; } .rg-r { background: #22D3EE; } .rg-m { background: #8B5CF6; } .rg-c { background: #10B981; }
+.rg-day { text-align: center; font-size: 10.5px; color: var(--muted); font-family: var(--mono, ui-monospace, monospace); }
+.rg-col.now .rg-day { color: var(--fg); }
+.rg-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.rg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.rg-legend i { width: 9px; height: 9px; border-radius: 2px; }
+.rg-legend b { color: var(--fg); font-variant-numeric: tabular-nums; }
+@keyframes rgGrow { from { transform: scaleY(0); } to { transform: none; } }
+body.no-motion .rg-stack { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rg-stack { animation: none; } }
+
+.fx-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+
+/* Mobile: the ring legend used to clip its percentages on a phone */
+@media (max-width: 760px) {
+  .dk-ring-tile { grid-template-columns: 124px minmax(0, 1fr); column-gap: 14px; }
+  .dk-ring-wrap { width: 124px; }
+  .dk-legend li { white-space: normal; line-height: 1.25; grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .dk-legend b { font-size: 14px; }
+  .dk-mid-v { font-size: 17px; }
+  .dk-streak { gap: 6px; } .dk-dots i { width: 6px; height: 6px; }
+}

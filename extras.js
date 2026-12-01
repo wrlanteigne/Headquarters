@@ -628,7 +628,7 @@
       ['Automations', 'What Claude runs for you each day and everything it did lately.'],
       ['Subscriptions', 'Everything you pay for every month, business and personal.'],
       ['Undo', 'Clicked something by accident? Tap Undo on the bar at the bottom, or press ⌘Z (Ctrl+Z). Works for ticks, leads, docs, email, calendar and more. Sent emails wait 5 seconds so you can stop them.'],
-      ['Shortcuts', '＋ button (bottom right): add an email, event, lead, doc, idea, reminder or spending. ⌘K (or the search box): find anything in HQ. Press ? for this guide.'],
+      ['Shortcuts', '＋ button (bottom right): add an email, event, lead, doc, idea, reminder or spending. ⌘K (or the search box): find anything in HQ. 1–9 jump between tabs, F starts focus on the next block, D ticks it off. Press ? for this guide.'],
       ['Ask Claude', 'Anything HQ can’t do yet, ask Claude in chat. It can read and change HQ’s data for you.']
     ].forEach(([k, v]) => { const d = el('div', 'g-row'); d.append(el('b', '', k), el('p', '', v)); w.append(d); });
     U.sheet('How HQ works', w, {noFocus: true});
@@ -653,6 +653,11 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); }
     else if (!typing && !document.querySelector('.sheet-back') && e.key === '?') guide();
     else if (!typing && !document.querySelector('.sheet-back') && e.key.toLowerCase() === 'n' && !e.metaKey && !e.ctrlKey) quickAdd();
+    else if (!typing && !document.querySelector('.sheet-back') && $('focus').hidden && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // 1–9 jump to the visible tabs in sidebar order; F focus on the next block; D tick it off (undoable)
+      if (/^[1-9]$/.test(e.key)) { const t = [...document.querySelectorAll('.tab[data-tab]')].filter((x) => !x.hidden)[+e.key - 1]; if (t) { e.preventDefault(); t.click(); } }
+      else if (/^[fd]$/i.test(e.key)) { const b = $(e.key.toLowerCase() === 'f' ? 'focus-next' : 'hero-done'); if (b && !b.hidden) { e.preventDefault(); b.click(); } }
+    }
   });
 
   window.HQ_EXTRAS = {

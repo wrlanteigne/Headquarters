@@ -235,6 +235,37 @@
     m.late = wk && (now.getHours() * 60 + now.getMinutes()) >= 7 * 60 + 30 && m.total === 0 && m.queued > 0 && out.length > 0;
     return m;
   }
+  // Last n days of drafts and claims, from the same timestamps rgDay reads (display only)
+  function rgTrend(D, n) {
+    const days = []; for (let i = n - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push({k: ymd(d), d, o: 0, r: 0, m: 0, c: 0}); }
+    const at = Object.fromEntries(days.map((x) => [x.k, x]));
+    const add = (s, f) => { if (!s) return; const x = at[ymd(new Date(s))]; if (x) x[f]++; };
+    (D.rgout || []).forEach((o) => add(o.drafted_at, 'o'));
+    (D.rgclaims || []).forEach((c) => { add(c.report_drafted_at, 'r'); add(c.reminder_drafted_at, 'm'); add(c.created_at, 'c'); });
+    return days;
+  }
+  const RGS = [['o', 'Ontario emails'], ['r', 'Claim reports'], ['m', 'Reminders'], ['c', 'Claims in']];
+  function rgChart(D, mini) {
+    const days = rgTrend(D, 14), max = Math.max(1, ...days.map((x) => x.o + x.r + x.m + x.c));
+    const w = el('div', 'rg-chart' + (mini ? ' mini' : ''));
+    const cols = el('div', 'rg-cols');
+    days.forEach((x, i) => {
+      const col = el('div', 'rg-col' + ([0, 6].includes(x.d.getDay()) ? ' wkend' : '') + (i === days.length - 1 ? ' now' : ''));
+      const tot = x.o + x.r + x.m + x.c;
+      col.title = x.d.toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'}) + ': ' + (tot ? RGS.filter(([f]) => x[f]).map(([f, n]) => x[f] + ' ' + n.toLowerCase()).join(', ') : 'nothing');
+      const stack = el('div', 'rg-stack'); stack.style.setProperty('--h', (tot / max * 100) + '%');
+      RGS.forEach(([f]) => { if (x[f]) { const seg = el('i', 'rg-' + f); seg.style.flexGrow = x[f]; stack.append(seg); } });
+      col.append(stack); if (!mini) col.append(el('span', 'rg-day', i === days.length - 1 ? 'today' : x.d.toLocaleDateString('en-CA', {weekday: 'narrow'})));
+      cols.append(col);
+    });
+    w.append(cols);
+    if (!mini) {
+      const sum = RGS.map(([f, n]) => [n, days.reduce((t, x) => t + x[f], 0)]);
+      const lg = el('div', 'rg-legend'); RGS.forEach(([f], i) => { const s = el('span'); s.append(el('i', 'rg-' + f), document.createTextNode(sum[i][0] + ' '), el('b', '', String(sum[i][1]))); lg.append(s); });
+      w.append(lg);
+    }
+    return w;
+  }
   const rgLate = () => el('p', 'small', 'Nothing drafted yet today. If yesterday’s Ontario emails are still unsent in Zoho, that’s normal: it waits until you send them. Otherwise tell Claude “it didn’t run”.');
   function rgDrafted(m) {
     const p = el('p', 'small'); const b = (n, w) => { const x = el('b', '', String(n)); p.append(x, document.createTextNode(' ' + w)); };
@@ -248,7 +279,7 @@
     const m = rgDay(ctx.D);
     box.hidden = !(m.total || m.late); if (box.hidden) return;
     const h = el('div', 'panel-h'); h.append(el('h2', '', 'RebateGuard'), el('span', 'muted small', '7am check · cloud'));
-    const parts = [h, m.late ? rgLate() : rgDrafted(m)];
+    const parts = [h, m.late ? rgLate() : rgDrafted(m), rgChart(ctx.D, true)];
     if (m.reports) parts.push(el('p', 'muted small', 'Read the “read me first” draft, then each claim report before you send it.'));
     const r = el('div', 'hrow'); r.append(rgZoho(), btn('RebateGuard page', 'mini', () => window.HQ_BIZ.open('rebateguard'))); parts.push(r);
     box.replaceChildren(...parts);
@@ -269,7 +300,7 @@
     // The 7am cloud check
     const mc = [m.late ? rgLate() : rgDrafted(m)];
     const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It drafts 10 a day and waits if the last 10 are still unsent.';
-    mc.push(sm, (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
+    mc.push(sm, el('p', 'dk-k rg-chart-k', 'Last 14 days'), rgChart(D), (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
     parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), todoPanel(ctx, 'rebateguard'));
     // Claims log
     const PROG = {bc_esp: 'BC ESP', esp: 'BC ESP', bc_hrr: 'BC HRR', hrr: 'BC HRR', on_hrs: 'Ontario HRS', hrs: 'Ontario HRS'};
@@ -386,7 +417,7 @@
     }
     last = ctx;
   }
-  window.HQ_BIZ = {render, todoPanel: (ctx, k) => { try { autoTick(ctx); } catch (e) { /* ignore */ } return todoPanel(ctx, k); }, open(k, s) {
+  window.HQ_BIZ = {render, rgDay, todoPanel: (ctx, k) => { try { autoTick(ctx); } catch (e) { /* ignore */ } return todoPanel(ctx, k); }, open(k, s) {
     view = BIZ[k] ? k : 'all'; sub = s || 'home';
     try { localStorage.setItem('hq_biz', view); localStorage.setItem('hq_biz_sub', sub); } catch (e) { /* ignore */ }
     const b = document.querySelector('.tab[data-tab="biz"]'); if (b && !b.classList.contains('on')) b.click(); else if (last) render(last);

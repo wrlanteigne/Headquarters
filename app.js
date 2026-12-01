@@ -27,7 +27,7 @@
   // ---------- Supabase ----------
   const sb = window.supabase.createClient(C.url, C.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
   let user = null;
-  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: [], rgreq: [], todos: [], rgclaims: [], rgout: []};
+  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: [], rgreq: [], todos: [], rgclaims: [], rgout: [], tickHist: []};
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -79,14 +79,15 @@
       q('rebateguard_requests', (x) => x.order('created_at', {ascending: false}).limit(100)),
       q('biz_todos', (x) => x.order('sort').order('created_at')),
       q('rebateguard_claims', (x) => x.order('created_at', {ascending: false}).limit(500)),
-      q('rebateguard_outreach', (x) => x.limit(5000))
+      q('rebateguard_outreach', (x) => x.limit(5000)),
+      q('day_ticks', (x) => x.eq('done', true).gte('date', addDays(today(), -45)).lt('date', today()))
     ]);
     const err = res.find((r) => r.error);
     if (err) toast('Could not load: ' + err.error.message);
     const v = res.map((r) => r.data || []);
     Object.assign(data, {shifts: v[0], tasks: v[1], ticks: v[2], countdowns: v[3], accounts: v[4], paycheques: v[5], income: v[6], costs: v[7], expenses: v[8],
       attention: v[9], outreach: v[10], clients: v[11], log: v[12], invest: v[13][0] || null,
-      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22], rgreq: v[23], todos: v[24], rgclaims: v[25], rgout: v[26]});
+      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22], rgreq: v[23], todos: v[24], rgclaims: v[25], rgout: v[26], tickHist: v[27]});
     render();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user) load(); });
@@ -129,11 +130,22 @@
     return {kind, plan: PLANS[kind], rows, t};
   }
 
+  // Streak: days in a row with at least half the day's plan ticked. Today joins once it gets there.
+  function streak() {
+    const n = {}; data.tickHist.forEach((r) => { n[r.date] = (n[r.date] || 0) + 1; });
+    n[today()] = data.ticks.filter((r) => r.done && r.date === today()).length;
+    const hit = (d) => (n[d] || 0) >= Math.ceil(PLANS[dayKind(d).kind].items.length / 2);
+    let c = hit(today()) ? 1 : 0;
+    for (let d = addDays(today(), -1); hit(d); d = addDays(d, -1)) c++;
+    return {n: c, todayHit: hit(today()), week: Array.from({length: 7}, (_, i) => { const d = addDays(today(), i - 6); return {d, hit: hit(d)}; })};
+  }
+
   async function setTick(date, key, on, silent) {
     const row = {user_id: user.id, date, key, done: on, at: new Date().toISOString()};
     const i = data.ticks.findIndex((r) => r.key === key && r.date === date);
     if (i >= 0) data.ticks[i] = row; else data.ticks.push(row);
     render();
+    if (on && !silent && date === today() && buildPlan().rows.every((r) => r.done) && window.HQ_DECK) window.HQ_DECK.confetti();
     const {error} = await sb.from('day_ticks').upsert(row, {onConflict: 'user_id,date,key'});
     if (error) { toast('That tick wasn’t saved. Try again.'); load(); return; }
     if (!silent) {
@@ -249,6 +261,7 @@
   { const last = store.get('hq_tab'); const b = last && document.querySelector('.tab[data-tab="' + last + '"]'); if (b) b.click(); }
 
   function render() {
+    try { data.streak = streak(); } catch (e) { console.error(e); }
     renderPlan(); renderSchool(); renderStatus();
     if (window.HQ_TABS && user) {
       let C = null;
