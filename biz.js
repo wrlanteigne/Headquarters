@@ -312,6 +312,20 @@
     return r;
   }
   // Two taps to send: the first arms the button, the second sends (same pattern as Settings → Reset)
+  // Plain-English name for a draft: what kind it is and who it's for (the real subject stays underneath)
+  const emailOf = (to) => (String(to || '').match(/[^<\s,]+@[^>\s,]+/) || [''])[0].toLowerCase();
+  function zName(d, D) {
+    const email = emailOf(d.to), s = d.subject || '';
+    const lead = (D.rgout || []).find((o) => String(o.email || '').toLowerCase() === email);
+    const hi = ((d.summary || '').match(/^Hi ([^,]{2,80}?)( team)?,/) || [])[1];
+    const who = (lead && lead.company) || hi || email || 'someone';
+    if (d.readOnly) return ['Summary', 'Your morning summary', 'Read this first. HQ never sends it.'];
+    if (ONT(d)) return ['Ontario email', who + (lead && lead.city ? ' · ' + lead.city : ''), 'First cold email · to ' + email];
+    if (/^RebateGuard report:/i.test(s)) return ['Claim report', s.replace(/^RebateGuard report:\s*/i, ''), 'To ' + email];
+    if (/^Reminder:/i.test(s)) return ['Reminder', s.replace(/^Reminder:\s*/i, ''), 'Deadline reminder · to ' + email];
+    if (/^Re:/i.test(s)) return ['Reply', who, s + ' · to ' + email];
+    return ['Email', s || '(no subject)', 'To ' + email];
+  }
   function sureBtn(label, armed, run) {
     const b = btn(label, 'mini');
     b.addEventListener('click', () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = armed; b.classList.add('primary'); setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = label; b.classList.remove('primary'); } }, 4000); return; } run(b); });
@@ -356,7 +370,9 @@
       const ul = el('ul', 'bz-list zd-list');
       ds.forEach((d) => {
         const li = el('li', 'zd'); const l = el('div', 'bz-row-l');
-        l.append(el('b', '', d.subject || '(no subject)'), el('span', 'muted small', (d.readOnly ? 'For you · not sent · ' : 'To ' + d.to + ' · ') + (d.summary || '').slice(0, 120)));
+        const [kind, title, line] = zName(d, ctx.D);
+        const t = el('div', 'zd-t'); t.append(el('span', 'zd-kind zd-' + kind.split(' ')[0].toLowerCase(), kind), el('b', '', title));
+        l.append(t, el('span', 'muted small', line));
         const acts = el('div', 'hrow');
         acts.append(btn(ZD.open[d.id] ? 'Hide' : 'Read', 'mini', async () => {
           ZD.open[d.id] = !ZD.open[d.id]; render(ctx);
