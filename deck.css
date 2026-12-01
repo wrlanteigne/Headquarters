@@ -418,6 +418,9 @@ body[data-view]:not([data-view="today"]) .brief-line { display: none; }
 body.no-motion .rg-stack { animation: none; }
 @media (prefers-reduced-motion: reduce) { .rg-stack { animation: none; } }
 
+.fab { transition: transform .25s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+.fab.tuck { transform: translateY(96px) scale(.8); opacity: 0; pointer-events: none; }
+body.no-motion .fab { transition: none; }
 .fx-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
 
 /* Mobile: the ring legend used to clip its percentages on a phone */

@@ -266,6 +266,23 @@
     }
     return w;
   }
+  // From cold email to paying shop, one row per step (display only)
+  function rgFunnel(D) {
+    const o = D.rgout || [], cl = D.rgclaims || [];
+    const subs = (D.clients || []).filter((c) => c.biz === 'rebateguard' && !/cancel|lost|ended/i.test(c.status || '')).length;
+    const shops = new Set(cl.map((c) => String(c.contact_email || c.shop || '').toLowerCase().split('@').pop())).size;
+    const steps = [['Emailed', o.filter((x) => x.status !== 'queued').length], ['Followed up', o.filter((x) => /fu1:/.test(x.notes || '')).length], ['Replied', o.filter((x) => x.status === 'replied').length + (D.rgreq || []).length], ['Sent a claim', shops], ['Subscribed', subs]];
+    const max = Math.max(1, ...steps.map((s) => s[1]));
+    const fun = el('div', 'bz-funnel'); fun.style.setProperty('--bz', BIZ.rebateguard.color);
+    steps.forEach(([n, v], i) => {
+      const r = el('div', 'bz-fr'); const bar = el('div', 'bz-fb'); const f = el('i'); f.style.width = Math.max(v ? 3 : 0, Math.round(v / max * 100)) + '%'; bar.append(f);
+      const prev = i ? steps[i - 1][1] : 0; const pct = i && prev ? ' · ' + Math.round(v / prev * 100) + '%' : '';
+      r.append(el('span', 'bz-fn', n), bar, el('b', '', v + pct)); fun.append(r);
+    });
+    const left = o.filter((x) => x.status === 'queued').length;
+    const next = !steps[1][1] ? 'First follow-ups go out 3 days after each email.' : !steps[2][1] ? 'No replies yet. Most come after the 2nd or 3rd email.' : !steps[3][1] ? 'Replies in! Next: get one of them to send a claim (it’s free).' : !steps[4][1] ? 'Claims coming in. The report’s subscribe link does the asking.' : 'Paying shops. Ask the happiest one for a one-line quote.';
+    return panel('Funnel', left + ' leads still to email', fun, el('p', 'muted small', next));
+  }
   const rgLate = () => el('p', 'small', 'Nothing sent or drafted yet today. Check the “read me first” draft in Zoho for why (bounces can pause sending), or tell Claude “it didn’t run”.');
   // Display only: Ontario emails are sent (by the 7am check or from HQ), never left as drafts, so today's Ontario count is all sent
   const rgSent = (D) => { const t = ymd(new Date()); return (D.rgout || []).filter((o) => o.drafted_at && ymd(new Date(o.drafted_at)) === t).length; };
@@ -417,7 +434,7 @@
     const mc = [m.late ? rgLate() : rgDrafted(m, D)];
     const sm = el('p', 'muted small'); sm.textContent = m.queued + ' Ontario leads left in the queue' + (m.unsub ? ' · ' + m.unsub + ' unsubscribed' : '') + (m.bounced ? ' · ' + m.bounced + ' bounced' : '') + '. It sends 10 new a day plus follow-ups on day 3 and day 8, and pauses if more than 1 in 10 bounce.' + (() => { const o = D.rgout || [], f1 = o.filter((x) => /fu1:/.test(x.notes || '')).length, f2 = o.filter((x) => /fu2:/.test(x.notes || '')).length; return f1 ? ' Follow-ups so far: ' + f1 + ' first, ' + f2 + ' last.' : ' First follow-ups go out 3 days after each email.'; })();
     mc.push(sm, el('p', 'dk-k rg-chart-k', 'Last 14 days'), rgChart(D), (() => { const r = el('div', 'hrow'); r.append(rgZoho()); return r; })());
-    parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), zohoPanel(ctx), todoPanel(ctx, 'rebateguard'));
+    parts.push(panel('Morning check', 'weekdays 7am · cloud', ...mc), rgFunnel(D), zohoPanel(ctx), todoPanel(ctx, 'rebateguard'));
     // Claims log
     const PROG = {bc_esp: 'BC ESP', esp: 'BC ESP', bc_hrr: 'BC HRR', hrr: 'BC HRR', on_hrs: 'Ontario HRS', hrs: 'Ontario HRS'};
     const claims = D.rgclaims || [];

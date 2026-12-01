@@ -343,6 +343,15 @@
     requestAnimationFrame(step);
   }
 
+  // The + button tucks away while you scroll down or type, so it never covers a button you need
+  (() => {
+    const fab = document.querySelector('.fab'); if (!fab) return;
+    let y = window.scrollY;
+    addEventListener('scroll', () => { const d = window.scrollY - y; if (Math.abs(d) > 8) { fab.classList.toggle('tuck', d > 0 && window.scrollY > 120); y = window.scrollY; } }, {passive: true});
+    document.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches('input, textarea, select, [contenteditable="true"]')) fab.classList.add('tuck'); });
+    document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || !document.activeElement.matches('input, textarea, select, [contenteditable="true"]')) fab.classList.remove('tuck'); }, 0));
+  })();
+
   window.HQ_DECK = {render, countUp, loadWeather, confetti};
 
 
