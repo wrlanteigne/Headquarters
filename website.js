@@ -11,11 +11,13 @@
     ['Launch', '$300/mo + $1,500 setup', 'Up to 5 pages, hosting and changes.'],
     ['Own it', '$6,000 once', 'Up to 5 pages, handed over, no monthly. Later changes quoted.']
   ];
+  const RG_SITE = 'https://rebateguard-wrlanteigne.vercel.app';
   const PAGES = [
-    ['Homepage', SITE + '/', 'What customers see first'],
-    ['Sample: Cedarline Landscaping', SITE + '/samples/cedarline-landscaping/', 'Landscaping demo'],
-    ['Sample: Tidewater Plumbing', SITE + '/samples/tidewater-plumbing/', 'Plumbing / emergency demo'],
-    ['Sample: Granite Coat Painting', SITE + '/samples/granite-coat-painting/', 'Painting demo'],
+    ['Homepage', SITE + '/', 'What customers see first, with the free preview form'],
+    ['Sample: Summit Line Plumbing', SITE + '/samples/summit-line-plumbing/', 'Grow showcase · plumbing · has the “Owner view” switch for sales calls'],
+    ['Sample: Slatepoint Roofing', SITE + '/samples/slatepoint-roofing/', 'Grow showcase · roofing'],
+    ['Sample: Fernhollow Landscapes', SITE + '/samples/fernhollow-landscapes/', 'Grow showcase · landscaping'],
+    ['Older samples', SITE + '/samples/cedarline-landscaping/', 'Cedarline, Tidewater, Granite Coat · only used by the backup homepage'],
     ['Old homepage (backup)', SITE + '/backup-a/', 'Hidden from Google. Ask Claude to switch back if you want it.']
   ];
   const TOOLS = [
@@ -27,7 +29,7 @@
     ['Facebook page', 'https://business.facebook.com/', 'Clearform Studio page'],
     ['Business email', 'https://mail.google.com/mail/u/0/#search/to%3Awilliam%40clearformstudio.ca', 'Mail sent to william@clearformstudio.ca']
   ];
-  const S = {up: null, ms: 0, checkedAt: 0, req: null, reqAt: 0, reqErr: ''};
+  const S = {up: null, ms: 0, checkedAt: 0, req: null, reqAt: 0, reqErr: '', rg: {up: null, ms: 0}};
 
   const link = (label, href, cls) => { const a = el('a', cls || '', label); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
   const ago = (d) => { const s = (Date.now() - d) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' d ago'; };
@@ -41,6 +43,12 @@
       await fetch(SITE + '/robots.txt?hq=' + Date.now(), {mode: 'no-cors', cache: 'no-store', signal: ctl.signal});
       clearTimeout(tm); S.up = true; S.ms = Math.round(performance.now() - t0);
     } catch (e) { S.up = navigator.onLine ? false : null; }
+    const t1 = performance.now();
+    try {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+      await fetch(RG_SITE + '/?hq=' + Date.now(), {mode: 'no-cors', cache: 'no-store', signal: ctl.signal});
+      clearTimeout(tm); S.rg = {up: true, ms: Math.round(performance.now() - t1)};
+    } catch (e) { S.rg = {up: navigator.onLine ? false : null, ms: 0}; }
     draw();
   }
 
@@ -70,15 +78,28 @@
   function draw() {
     const root = $('website-root'); if (!root || !ctx) return;
     const D = ctx.D;
-    // 1. Status
-    const top = el('div', 'panel ws-hero');
-    const st = el('div', 'ws-status');
-    const dot = el('span', 'ws-dot ' + (S.up === true ? 'up' : S.up === false ? 'down' : ''));
-    st.append(dot, el('div', '', ''));
-    st.lastChild.append(el('b', '', 'clearformstudio.ca'), el('span', 'muted small', S.up === true ? 'Online · answered in ' + S.ms + ' ms · checked ' + ago(S.checkedAt) : S.up === false ? 'Not answering right now. Check Cloudflare.' : 'Checking…'));
-    const acts = el('div', 'ws-acts');
-    acts.append(link('Open site ↗', SITE + '/', 'btn primary'), btn('Check again', '', () => { S.up = null; draw(); ping(true); }));
-    top.append(st, acts);
+    // 1. Your websites
+    const siteCard = (o) => {
+      const c = el('div', 'panel ws-site'); c.style.setProperty('--bz', o.color);
+      const head = el('div', 'ws-site-h');
+      const dot = el('span', 'ws-dot ' + (o.up === true ? 'up' : o.up === false ? 'down' : ''));
+      const t = el('div'); t.append(el('span', 'ws-biz', o.biz), el('b', '', o.domain));
+      head.append(dot, t);
+      const stat = el('p', 'muted small ws-site-s', o.up === true ? 'Online · answered in ' + o.ms + ' ms · checked ' + ago(S.checkedAt) : o.up === false ? 'Not answering right now. ' + o.fix : 'Checking…');
+      const facts = el('div', 'ws-facts'); o.facts.forEach(([k, v]) => { const f = el('div'); f.append(el('b', '', v), el('span', '', k)); facts.append(f); });
+      const acts = el('div', 'ws-acts'); acts.append(link('Open site ↗', o.url, 'btn primary mini'), ...o.extra);
+      c.append(head, stat, facts, acts); return c;
+    };
+    const previews = (D.leads || []).filter((l) => l.preview_url).length;
+    const sites = el('div', 'ws-sites');
+    sites.append(
+      siteCard({biz: 'Clearform Studio', domain: 'clearformstudio.ca', url: SITE + '/', color: '#22D3EE', up: S.up, ms: S.ms, fix: 'Check Cloudflare.',
+        facts: [['preview sites', String(previews)], ['form requests (90 days)', S.req ? String(S.req.length) : '—'], ['from', '$300/mo']],
+        extra: [btn('Check again', 'mini', () => { S.up = null; S.rg = {up: null, ms: 0}; draw(); ping(true); })]}),
+      siteCard({biz: 'RebateGuard', domain: 'rebateguard.ca', url: RG_SITE, color: '#F59E0B', up: S.rg.up, ms: S.rg.ms, fix: 'Check Vercel.',
+        facts: [['free-check requests', String((D.rgreq || []).length)], ['live address', 'vercel.app'], ['from', '$79/mo']],
+        extra: [link('Vercel ↗', 'https://vercel.com/wrlanteigne', 'btn mini')]})
+    );
 
     // 2. Preview requests
     const rq = panel('Free preview requests', 'from your site’s form, last 90 days');
@@ -119,28 +140,8 @@
     PLANS.forEach(([n, p, d]) => { const c = el('div', 'card'); c.append(el('div', 'k', n), el('div', 'v ws-price', p), el('div', 'n', d)); cards.append(c); });
     pr.append(cards, el('p', 'muted small', 'Want to change a price? Ask Claude: it updates the site and HQ together.'));
 
-    // 6. To-dos
-    const td = panel('Website to-dos');
-    const todos = (() => { const r = (D.settings || []).find((x) => x.key === 'site_todos'); return r && Array.isArray(r.value) ? r.value : []; })();
-    const saveTodos = async (list, msg, prev) => {
-      let r = (D.settings || []).find((x) => x.key === 'site_todos'); if (!r) { r = {key: 'site_todos', value: []}; D.settings.push(r); }
-      r.value = list; draw();
-      await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'site_todos', value: list}, {onConflict: 'user_id,key'});
-      if (msg) window.HQ_UI.undoable(msg, async () => { r.value = prev; draw(); await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'site_todos', value: prev}, {onConflict: 'user_id,key'}); });
-    };
-    const f = el('form', 'idea-add'); const inp = el('input', 'mini-search'); inp.placeholder = 'Add something the site needs (photos, new page, fix a typo…)'; inp.setAttribute('aria-label', 'New website to-do');
-    f.append(inp, btn('Add', 'primary'));
-    f.addEventListener('submit', (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; saveTodos(todos.concat([{t: v, done: false}])); });
-    const tl = el('ul', 'items ws-todo');
-    if (!todos.length) tl.append(el('li', 'muted small', 'Nothing on the list.'));
-    todos.forEach((x, i) => {
-      const li = el('li', x.done ? 'done' : '');
-      const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!x.done; cb.setAttribute('aria-label', x.t);
-      cb.addEventListener('change', () => { const prev = todos.map((y) => Object.assign({}, y)); const next = todos.map((y, j) => (j === i ? Object.assign({}, y, {done: cb.checked}) : y)); saveTodos(next, cb.checked ? 'Done: ' + x.t : null, prev); });
-      const del = btn('✕', 'mini ghost', () => { const prev = todos.slice(); saveTodos(todos.filter((_, j) => j !== i), 'Removed “' + x.t + '”.', prev); }); del.setAttribute('aria-label', 'Remove');
-      li.append(cb, el('span', '', x.t), del); tl.append(li);
-    });
-    td.append(f, tl);
+    // 6. To-dos: the same self-updating list as Businesses → Clearform Studio
+    const td = window.HQ_BIZ && window.HQ_BIZ.todoPanel ? window.HQ_BIZ.todoPanel(ctx, 'studio') : el('span');
 
     // 7. Tools
     const tools = panel('Tools & logins');
@@ -150,10 +151,9 @@
 
     // Visitor stats panel lives here too (filled by tabs.js)
     const vis = $('site-visitors');
-    const col1 = el('div', 'ws-col'), col2 = el('div', 'ws-col');
-    col1.append(rq, live, td); col2.append(pages, pr, tools);
-    const grid = el('div', 'ws-grid'); grid.append(col1, col2);
-    root.replaceChildren(top, ...(vis ? [vis] : []), grid);
+    // Even rows: each pair sits side by side and lines up
+    const pair = (a, b) => { const r = el('div', 'ws-row'); r.append(a, b); return r; };
+    root.replaceChildren(sites, ...(vis ? [vis] : []), pair(rq, live), pair(pages, pr), pair(td, tools));
   }
 
   function render(c) {

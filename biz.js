@@ -79,7 +79,7 @@
   }
   const ageDays = (t) => Math.floor((Date.now() - new Date(t.created_at)) / 864e5);
   async function setTodo(ctx, t, patch, msg, undo) {
-    Object.assign(t, patch); render(ctx);
+    Object.assign(t, patch); render(ctx); if (window.HQ_WEBSITE && document.body.dataset.view === 'website') window.HQ_WEBSITE.draw();
     const {error} = await ctx.sb.from('biz_todos').update(patch).eq('id', t.id);
     if (error) { ctx.toast('Not saved: ' + error.message); return; }
     if (msg && window.HQ_UI.undoable) window.HQ_UI.undoable(msg, () => setTodo(ctx, t, undo));
@@ -125,7 +125,7 @@
       const row = {user_id: ctx.user.id, biz: k, text, source: 'me', sort: 50};
       const {data, error} = await ctx.sb.from('biz_todos').insert(row).select().single();
       if (error) { ctx.toast('Not saved: ' + error.message); return; }
-      D.todos = (D.todos || []).concat(data); render(ctx);
+      D.todos = (D.todos || []).concat(data); render(ctx); if (window.HQ_WEBSITE && document.body.dataset.view === 'website') window.HQ_WEBSITE.draw();
     });
     const kids = [ul, add];
     if (recent.length) {
@@ -358,7 +358,7 @@
     }
     last = ctx;
   }
-  window.HQ_BIZ = {render, open(k, s) {
+  window.HQ_BIZ = {render, todoPanel: (ctx, k) => { try { autoTick(ctx); } catch (e) { /* ignore */ } return todoPanel(ctx, k); }, open(k, s) {
     view = BIZ[k] ? k : 'all'; sub = s || 'home';
     try { localStorage.setItem('hq_biz', view); localStorage.setItem('hq_biz_sub', sub); } catch (e) { /* ignore */ }
     const b = document.querySelector('.tab[data-tab="biz"]'); if (b && !b.classList.contains('on')) b.click(); else if (last) render(last);
