@@ -495,7 +495,7 @@
       p.append(ul); return p;
     };
     box.replaceChildren((() => { const h = el('div', 'page-h'); h.append(el('h2', 'big', 'Subscriptions')); return h; })(), cards,
-      list('Business tools', biz, (r) => r.item, (r) => +r.monthly || 0, (r) => r.note),
+      list('Business tools', biz, (r) => r.item, (r) => +r.monthly || 0, (r) => [({studio: 'Clearform Studio', sheets: 'ClearformSheets', shared: 'Shared by both'})[r.business || 'shared'], r.note].filter(Boolean).join(' · ')),
       list('Personal bills', pers, (r) => r.item, (r) => +r.amount_cad || 0, (r) => r.category || r.note),
       once.length ? list('One-time business costs coming up', once, (r) => r.item, (r) => +r.monthly || 0, (r) => r.once_month) : el('span'),
       el('p', 'muted small', 'The morning refresh adds new business charges it finds in Gmail or Stripe. Tell Claude to cancel or change one and it updates here.'));
