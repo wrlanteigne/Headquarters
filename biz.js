@@ -261,10 +261,10 @@
     const D = ctx.D, B = BIZ.rebateguard, s = stats(D, 'rebateguard');
     const reqs = D.rgreq || [];
     const ext = (label, url) => { const a = el('a', 'btn mini', label + ' ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
-    const parts = [header(B, 'rebateguard', [ext('Live site', RG.site), ext('Zoho Mail', RG.zoho), ext('Stripe', 'https://dashboard.stripe.com/')])];
+    const parts = [header(B, 'rebateguard', [ext('Zoho Mail', RG.zoho), ext('Stripe', 'https://dashboard.stripe.com/')])];
     const m = rgDay(D);
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
-    k.append(kpi('Made this month', s.made, null, '$25 a claim · first one free'), kpi('Drafted today', m.total, (x) => String(Math.round(x)), 'waiting in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
+    k.append(kpi('Made this month', s.made, null, '$25 a claim'), kpi('Drafted today', m.total, (x) => String(Math.round(x)), 'waiting in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
     parts.push(k);
     // The 7am cloud check
     const mc = [m.late ? rgLate() : rgDrafted(m)];
