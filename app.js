@@ -22,7 +22,7 @@
   // ---------- Start-up screen ----------
   const boot = $('boot');
   boot.addEventListener('click', () => { boot.hidden = true; });
-  setTimeout(() => { boot.hidden = true; }, 6400);
+  setTimeout(() => { boot.classList.add('out'); setTimeout(() => { boot.hidden = true; }, 450); }, 3200);
 
   // ---------- Supabase ----------
   const sb = window.supabase.createClient(C.url, C.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
