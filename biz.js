@@ -218,9 +218,9 @@
   const RG = {
     site: 'https://rebateguard.ca',
     zoho: 'https://mail.zohocloud.ca/',
-    plans: [['First claim', 'Free', 'They see the report before paying anything.'], ['Claim check', '$25', 'Per claim, no subscription. The pay link is in every report.'], ['Founding shops', '$12.50', '50% off for the first 10 shops.']],
+    plans: [['First claim', 'Free', 'They see the report before paying anything.'], ['Monthly', '$149/mo', 'Unlimited claim checks, cancel anytime. The subscribe link is in every report.'], ['Founding shops', '$99/mo', 'First 10 shops, locked in for as long as they stay.']],
     how: ['A shop emails the invoice, work order and photos to william@rebateguard.ca (names blacked out is fine).', 'At 7am the morning check goes through every row of the program checklist: BC Energy Savings Program, BC Home Renovation Rebate or Ontario Home Renovation Savings.', 'You read the drafted report in Zoho and press send: “ready to submit” or exactly what to fix, plus the filing deadline. It drafts a reminder before the deadline too.'],
-    stack: [['rebateguard.ca', 'Website + main email · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['getrebateguard.ca', 'Cold-email domain for Ontario outreach · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', 'william@getrebateguard.ca, with william@rebateguard.ca as an alias · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'RebateGuard account · $25 and $12.50 pay links · no GST yet (small supplier)'], ['Supabase', 'Claims log, Ontario lead list and website sign-ups, in the same database as HQ'], ['Morning check', 'Claude cloud routine, weekdays 7am · works with your laptop off']]
+    stack: [['rebateguard.ca', 'Website + main email · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['getrebateguard.ca', 'Cold-email domain for Ontario outreach · Vercel · US$16.99/yr · renews Nov 30, 2027'], ['Zoho Mail Lite', 'william@getrebateguard.ca, with william@rebateguard.ca as an alias · C$30/yr + GST · renews Nov 29, 2027'], ['Stripe', 'RebateGuard account · $149/mo and $99/mo (founding) subscribe links · no GST yet (small supplier)'], ['Supabase', 'Claims log, Ontario lead list and website sign-ups, in the same database as HQ'], ['Morning check', 'Claude cloud routine, weekdays 7am · works with your laptop off']]
   };
   // What the 7am cloud check drafted today, from the claims log and the Ontario lead list
   function rgDay(D) {
@@ -267,8 +267,8 @@
     return w;
   }
   const rgLate = () => el('p', 'small', 'Nothing sent or drafted yet today. Check the “read me first” draft in Zoho for why (bounces can pause sending), or tell Claude “it didn’t run”.');
-  // Display only: today's Ontario rows that went out by themselves (status moved past 'drafted') vs ones still sitting as drafts
-  const rgSent = (D) => { const t = ymd(new Date()); return (D.rgout || []).filter((o) => o.drafted_at && ymd(new Date(o.drafted_at)) === t && o.status !== 'drafted').length; };
+  // Display only: Ontario emails are sent (by the 7am check or from HQ), never left as drafts, so today's Ontario count is all sent
+  const rgSent = (D) => { const t = ymd(new Date()); return (D.rgout || []).filter((o) => o.drafted_at && ymd(new Date(o.drafted_at)) === t).length; };
   const rgWaiting = (m, D) => m.total - rgSent(D);
   function rgDrafted(m, D) {
     const p = el('p', 'small'); const b = (n, w) => { const x = el('b', '', String(n)); p.append(x, document.createTextNode(' ' + w)); };
@@ -308,12 +308,12 @@
   async function zSend(ctx, d) {
     const r = await zcall(ctx, {action: 'send', id: d.id, thread: d.thread});
     ZD.drafts = ZD.drafts.filter((x) => x.id !== d.id);
-    if (ONT(d)) { const e = (d.to.match(/[^<\s,]+@[^>\s,]+/) || [''])[0].toLowerCase(); (ctx.D.rgout || []).forEach((o) => { if (o.status === 'drafted' && String(o.email || '').toLowerCase() === e) o.status = 'emailed'; }); }
+    if (ONT(d)) { const e = emailOf(d.to); (ctx.D.rgout || []).forEach((o) => { if (String(o.email || '').toLowerCase() === e) o.drafted_at = new Date().toISOString(); }); }
     return r;
   }
   // Two taps to send: the first arms the button, the second sends (same pattern as Settings → Reset)
   // Plain-English name for a draft: what kind it is and who it's for (the real subject stays underneath)
-  const emailOf = (to) => (String(to || '').match(/[^<\s,]+@[^>\s,]+/) || [''])[0].toLowerCase();
+  const emailOf = (to) => (String(to || '').match(/[^<>\s,"']+@[^<>\s,"']+/) || [''])[0].toLowerCase();
   function zName(d, D) {
     const email = emailOf(d.to), s = d.subject || '';
     const lead = (D.rgout || []).find((o) => String(o.email || '').toLowerCase() === email);
@@ -411,7 +411,7 @@
     const parts = [header(B, 'rebateguard', [ext('Zoho Mail', RG.zoho), ext('Stripe', 'https://dashboard.stripe.com/')])];
     const m = rgDay(D);
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
-    k.append(kpi('Made this month', s.made, null, '$25 a claim'), kpi('Done today', m.total, (x) => String(Math.round(x)), rgSent(D) + ' sent · ' + rgWaiting(m, D) + ' in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
+    k.append(kpi('Made this month', s.made, null, '$149/mo per shop'), kpi('Done today', m.total, (x) => String(Math.round(x)), rgSent(D) + ' sent · ' + rgWaiting(m, D) + ' in Zoho drafts'), kpi('Leads replied', m.replied, (x) => String(Math.round(x)), m.emailed + ' Ontario shops emailed'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
     parts.push(k);
     // The 7am cloud check
     const mc = [m.late ? rgLate() : rgDrafted(m, D)];
@@ -477,7 +477,7 @@
       const nums = el('div', 'bz-card-n');
       const n = (lbl, v, fmt) => { const d = el('div'); const b = el('b'); countUp(b, v, fmt || ((x) => money(x))); d.append(b, el('span', '', lbl)); return d; };
       nums.append(n('made', s.made), n('costs', s.cost, (x) => money(x, 2)), n('profit', s.profit, (x) => money(x, 2)));
-      const extra = k === 'rebateguard' ? (() => { const m = rgDay(D); return m.total + ' done today · ' + m.replied + ' replied · ' + (D.rgclaims || []).length + ' claim' + ((D.rgclaims || []).length === 1 ? '' : 's') + ' · $25 a claim'; })() : k === 'studio'
+      const extra = k === 'rebateguard' ? (() => { const m = rgDay(D); return m.total + ' done today · ' + m.replied + ' replied · ' + (D.rgclaims || []).length + ' claim' + ((D.rgclaims || []).length === 1 ? '' : 's') + ' · $149/mo'; })() : k === 'studio'
         ? (() => { const L = (D.leads || []).filter((l) => (l.biz || 'studio') === 'studio'); const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return L.filter((l) => l.stage === 'new').length + ' to call · ' + pl(L.filter((l) => l.preview_url).length, 'preview') + ' · ' + pl((D.clients || []).length, 'client'); })()
         : (() => { const e = (D.etsy || [])[0]; return e ? (e.orders_month ?? 0) + ' orders · ' + (e.visits_month ?? '—') + ' visits this month' : 'Shop numbers arrive after the daily check'; })();
       const nxt = (D.todos || []).filter((t) => t.biz === k && t.status === 'open').sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100))[0];

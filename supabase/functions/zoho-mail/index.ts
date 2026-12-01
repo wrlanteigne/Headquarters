@@ -121,12 +121,17 @@ Deno.serve(async (req) => {
       // Sent. Move the draft to Trash (not a permanent delete) so it can't go out twice.
       let trashed = true;
       try { await z(conn, `/folders/${DRAFTS}/messages/${id}`, { method: 'DELETE' }); } catch { trashed = false; }
-      // Ontario cold email: mark the lead emailed so HQ and the 7am check agree (his login can only read this table).
-      if (/^30 days after install$/i.test(subject)) {
-        const email = (msg.toAddress.match(/[^<\s,]+@[^>\s,]+/) || [''])[0].toLowerCase();
-        if (email) await db.from('rebateguard_outreach').update({ status: 'emailed' }).eq('status', 'drafted').ilike('email', email);
+      // Ontario cold email: record the send time on the lead so HQ and the 7am check agree (his login can only read this table).
+      let marked: number | string = 0;
+      if (/^30 days after install$/i.test(subject.trim())) {
+        const email = (msg.toAddress.match(/[^<>\s,"']+@[^<>\s,"']+/) || [''])[0].toLowerCase();
+        if (email) {
+          // Status stays 'drafted' (the table allows queued/drafted/replied/unsubscribed/bounced); drafted_at becomes the send time.
+          const { data, error } = await db.from('rebateguard_outreach').update({ drafted_at: new Date().toISOString() }).eq('status', 'drafted').eq('email', email).select('id');
+          marked = error ? 'error: ' + error.message : (data || []).length;
+        }
       }
-      return json({ sent: true, trashed });
+      return json({ sent: true, trashed, marked });
     }
     return json({ error: 'Unknown action' }, 400);
   } catch (e) {
