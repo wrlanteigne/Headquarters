@@ -60,6 +60,82 @@
     return {made, cost, profit: made - cost, costs, months, allTime, needs};
   }
 
+  // ---------- To-dos: auto-updated ----------
+  // Metrics HQ can measure itself; a to-do with a metric ticks off on its own when (now - base) >= target.
+  function metric(D, m) {
+    const L = (b) => (D.leads || []).filter((l) => (l.biz || 'studio') === b);
+    const C = (b) => (D.clients || []).filter((c) => (c.biz || 'studio') === b && !/cancel|lost|ended/i.test(c.status || ''));
+    switch (m) {
+      case 'studio_contacted': return L('studio').filter((l) => l.stage && l.stage !== 'new').length;
+      case 'studio_interested': return L('studio').filter((l) => ['replied', 'preview', 'signed'].includes(l.stage)).length;
+      case 'studio_previews_sent': return L('studio').filter((l) => ['preview', 'signed'].includes(l.stage)).length;
+      case 'studio_clients': return C('studio').length;
+      case 'rg_contacted': return L('rebateguard').filter((l) => l.stage && l.stage !== 'new').length;
+      case 'rg_requests': return (D.rgreq || []).length;
+      case 'rg_paying': return C('rebateguard').length;
+      case 'sheets_orders': { const e = (D.etsy || [])[0]; return e && e.orders_month != null ? +e.orders_month : 0; }
+      default: return null;
+    }
+  }
+  const ageDays = (t) => Math.floor((Date.now() - new Date(t.created_at)) / 864e5);
+  async function setTodo(ctx, t, patch, msg, undo) {
+    Object.assign(t, patch); render(ctx);
+    const {error} = await ctx.sb.from('biz_todos').update(patch).eq('id', t.id);
+    if (error) { ctx.toast('Not saved: ' + error.message); return; }
+    if (msg && window.HQ_UI.undoable) window.HQ_UI.undoable(msg, () => setTodo(ctx, t, undo));
+  }
+  function autoTick(ctx) {
+    (ctx.D.todos || []).forEach((t) => {
+      if (t.status !== 'open' || !t.metric || !t.target || t._auto) return;
+      const now = metric(ctx.D, t.metric); if (now == null) return;
+      if (now - (+t.base || 0) >= t.target) { t._auto = 1; setTodo(ctx, t, {status: 'done', done_at: new Date().toISOString(), evidence: 'Reached ' + t.target + ' (ticked by HQ)'}); if (ctx.toast) ctx.toast('✓ Done: ' + t.text); }
+    });
+  }
+  function todoPanel(ctx, k) {
+    const D = ctx.D, all = (D.todos || []).filter((t) => t.biz === k);
+    const open = all.filter((t) => t.status === 'open').sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100) || (a.created_at < b.created_at ? -1 : 1));
+    const recent = all.filter((t) => t.status === 'done' && t.done_at && Date.now() - new Date(t.done_at) < 14 * 864e5).sort((a, b) => (a.done_at < b.done_at ? 1 : -1));
+    const ul = el('ul', 'td-list');
+    open.forEach((t, i) => {
+      const li = el('li', 'td' + (i === 0 ? ' first' : '')); li.style.setProperty('--i', i);
+      const cb = el('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', 'Done: ' + t.text);
+      cb.addEventListener('change', () => setTodo(ctx, t, {status: 'done', done_at: new Date().toISOString(), evidence: 'Ticked by you'}, 'Done: ' + t.text.slice(0, 40), {status: 'open', done_at: null, evidence: null}));
+      const body = el('div', 'td-b');
+      const top = el('div', 'td-t'); top.append(el('b', '', t.text));
+      const age = ageDays(t);
+      if (t.source === 'auto') top.append(el('span', 'td-ai', '✦'));
+      if (age >= 4) top.append(el('span', 'td-stuck', age + ' days · stuck? break it down or skip'));
+      body.append(top);
+      if (t.why) body.append(el('span', 'muted small', t.why));
+      if (t.metric && t.target) {
+        const now = metric(D, t.metric); const got = Math.max(0, Math.min(t.target, (now ?? 0) - (+t.base || 0)));
+        const bar = el('div', 'td-bar'); const f = el('i'); f.style.width = Math.round(got / t.target * 100) + '%'; bar.append(f);
+        const p = el('div', 'td-prog'); p.append(bar, el('span', 'small', got + '/' + t.target)); body.append(p);
+      }
+      const skip = el('button', 'td-x', '×'); skip.type = 'button'; skip.title = 'Skip this (it won’t come back)';
+      skip.addEventListener('click', () => setTodo(ctx, t, {status: 'skipped', done_at: new Date().toISOString(), evidence: 'Skipped by you'}, 'Skipped: ' + t.text.slice(0, 40), {status: 'open', done_at: null, evidence: null}));
+      li.append(cb, body, skip); ul.append(li);
+    });
+    if (!open.length) ul.append(el('li', 'td-empty muted small', 'All clear. Tomorrow morning’s refresh adds the next step.'));
+    // Add your own
+    const add = el('form', 'td-add'); const inp = el('input'); inp.placeholder = 'Add a to-do for ' + BIZ[k].name; inp.setAttribute('aria-label', 'New to-do');
+    add.append(inp, (() => { const b = el('button', 'btn mini', 'Add'); b.type = 'submit'; return b; })());
+    add.addEventListener('submit', async (e) => {
+      e.preventDefault(); const text = inp.value.trim(); if (!text) return; inp.value = '';
+      const row = {user_id: ctx.user.id, biz: k, text, source: 'me', sort: 50};
+      const {data, error} = await ctx.sb.from('biz_todos').insert(row).select().single();
+      if (error) { ctx.toast('Not saved: ' + error.message); return; }
+      D.todos = (D.todos || []).concat(data); render(ctx);
+    });
+    const kids = [ul, add];
+    if (recent.length) {
+      const d = el('details', 'td-done'); d.append(el('summary', '', 'Done lately · ' + recent.length));
+      const dl = el('ul', 'bz-list'); recent.slice(0, 8).forEach((t) => dl.append(row(t.text, [t.evidence, nice(t.done_at)].filter(Boolean).join(' · '), '✓'))); d.append(dl); kids.push(d);
+    }
+    const p = panel('To-do · updates itself', open.length + ' open', ...kids); p.classList.add('td-panel'); p.style.setProperty('--bz', BIZ[k].color);
+    return p;
+  }
+
   // ---------- Small building blocks ----------
   const kpi = (k, v, fmt, sub, hot) => { const c = el('div', 'bz-kpi' + (hot ? ' hot' : '')); const b = el('b', '', '—'); c.append(el('span', 'bz-k', k), b, el('span', 'bz-s', sub || '')); if (v == null) b.textContent = '—'; else countUp(b, v, fmt || ((x) => money(x))); return c; };
   function bars(months, color) {
@@ -100,7 +176,7 @@
     const parts = [header(B, 'studio', [btn('Clients & leads', 'mini', () => setSub('people', ctx)), btn('Website', 'mini', () => go('website'))])];
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
     k.append(kpi('Made this month', s.made, null, 'builds + care plans'), kpi('Monthly recurring', mrr, null, clients.length + (clients.length === 1 ? ' client' : ' clients')), kpi('Costs', s.cost, (x) => money(x, 2), 'this business only'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
-    parts.push(k);
+    parts.push(k, todoPanel(ctx, 'studio'));
     // Funnel
     const max = Math.max(1, ...counts.map((c) => c[1]));
     const fun = el('div', 'bz-funnel'); fun.style.setProperty('--bz', B.color);
@@ -127,7 +203,7 @@
       kpi('Orders', e && e.orders_month != null ? +e.orders_month : null, (x) => String(Math.round(x)), 'this month'),
       kpi('Shop visits', e && e.visits_month != null ? +e.visits_month : null, (x) => Math.round(x).toLocaleString('en-CA'), conv != null ? conv + '% buy' : 'this month'),
       kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
-    parts.push(k);
+    parts.push(k, todoPanel(ctx, 'sheets'));
     const L = e && Array.isArray(e.listings) ? e.listings.slice().sort((a, b) => (+b.sales || 0) - (+a.sales || 0) || (+b.views || 0) - (+a.views || 0)) : [];
     parts.push(panel('Listings', e ? 'as of ' + nice(e.date) : 'waiting for shop numbers',
       list(L.slice(0, 8).map((x) => row(x.title || x.name || 'Listing', [x.views != null ? x.views + ' views' : '', x.price != null ? money(x.price, 2) : ''].filter(Boolean).join(' · '), (x.sales != null ? x.sales : 0) + ' sold')), 'Shop numbers land here after the daily shop check writes them (it needs your Mac awake with the Claude app open).')));
@@ -165,7 +241,7 @@
     const paying = reqs.filter((r) => /paying|customer|signed/i.test(r.status || '')).length;
     const k = el('div', 'bz-kpis'); k.style.setProperty('--bz', B.color);
     k.append(kpi('Made this month', s.made, null, 'Starter $79 · Pro $199'), kpi('Free-check requests', reqs.length, (x) => String(Math.round(x)), 'from the website form'), kpi('Paying shops', paying, (x) => String(Math.round(x)), 'goal: first one'), kpi('Profit', s.profit, (x) => money(x, 2), 'before shared costs', s.profit < 0));
-    parts.push(k);
+    parts.push(k, todoPanel(ctx, 'rebateguard'));
     // Go / stop rule from the council
     const need = 3, got = Math.min(need, reqs.length);
     const gate = el('div', 'rg-gate'); gate.style.setProperty('--bz', B.color);
@@ -181,11 +257,6 @@
       const right = el('div', 'rg-right'); if (r.email) { const a = el('a', 'btn mini', 'Email'); a.href = 'mailto:' + r.email + '?subject=' + encodeURIComponent('Your free RebateGuard check'); right.append(a); } right.append(sel);
       return row(r.company || r.name || 'Request', [r.name, r.rebate_jobs_per_month ? r.rebate_jobs_per_month + ' rebate jobs/mo' : '', r.programs, r.province, r.created_at ? nice(r.created_at) : ''].filter(Boolean).join(' · ') + (r.note ? ' — ' + r.note : ''), right);
     }), 'When a contractor asks for a free check on the website, it shows up here. To run a check, paste their invoices into Claude and say “RebateGuard check”.')));
-    // Launch checklist
-    const done = rgChecks(ctx);
-    const cl = el('ul', 'rg-check');
-    RG.checklist.forEach(([id, t]) => { const li = el('li', done[id] ? 'done' : ''); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!done[id]; cb.id = 'rg-' + id; cb.addEventListener('change', () => rgToggle(ctx, id, cb.checked)); const lb = el('label', '', t); lb.htmlFor = cb.id; li.append(cb, lb); if (done[id]) li.append(el('span', 'muted small', 'done ' + nice(done[id]))); cl.append(li); });
-    parts.push(panel('Launch checklist', RG.checklist.filter(([id]) => done[id]).length + ' of ' + RG.checklist.length + ' done', cl));
     // Offer + how it works
     const plans = el('div', 'rg-plans'); RG.plans.forEach(([n, p, d]) => { const c = el('div', 'rg-plan'); c.append(el('b', '', n), el('span', 'rg-price', p), el('p', 'muted small', d)); plans.append(c); });
     const how = el('ol', 'rg-how'); RG.how.forEach((t) => how.append(el('li', '', t)));
@@ -231,11 +302,12 @@
       const top = el('div', 'bz-card-top'); top.append(el('span', 'bz-glyph', B.glyph), (() => { const d = el('div'); d.append(el('b', '', B.name), el('span', 'muted small', B.what)); return d; })());
       const nums = el('div', 'bz-card-n');
       const n = (lbl, v, fmt) => { const d = el('div'); const b = el('b'); countUp(b, v, fmt || ((x) => money(x))); d.append(b, el('span', '', lbl)); return d; };
-      nums.append(n('made this month', s.made), n('costs', s.cost, (x) => money(x, 2)), n('profit', s.profit, (x) => money(x, 2)));
-      const extra = k === 'rebateguard' ? (D.rgreq || []).length + ' free-check requests · Starter $79 / Pro $199' : k === 'studio'
+      nums.append(n('made', s.made), n('costs', s.cost, (x) => money(x, 2)), n('profit', s.profit, (x) => money(x, 2)));
+      const extra = k === 'rebateguard' ? (D.rgreq || []).length + ' free-check request' + ((D.rgreq || []).length === 1 ? '' : 's') + ' · Starter $79 / Pro $199' : k === 'studio'
         ? (() => { const L = (D.leads || []).filter((l) => (l.biz || 'studio') === 'studio'); const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'); return L.filter((l) => l.stage === 'new').length + ' to call · ' + pl(L.filter((l) => l.preview_url).length, 'preview') + ' · ' + pl((D.clients || []).length, 'client'); })()
         : (() => { const e = (D.etsy || [])[0]; return e ? (e.orders_month ?? 0) + ' orders · ' + (e.visits_month ?? '—') + ' visits this month' : 'Shop numbers arrive after the daily check'; })();
-      c.append(top, bars(s.months, B.color), nums, el('p', 'bz-card-x', extra + (s.needs.length ? ' · ' + s.needs.length + ' need you' : '')), el('span', 'bz-open', 'Open →'));
+      const nxt = (D.todos || []).filter((t) => t.biz === k && t.status === 'open').sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100))[0];
+      c.append(top, bars(s.months, B.color), nums, nxt ? (() => { const n2 = el('p', 'bz-next'); n2.append(el('span', '', 'Next'), document.createTextNode(nxt.text)); return n2; })() : el('span'), el('p', 'bz-card-x', extra + (s.needs.length ? ' · ' + s.needs.length + ' need you' : '')), el('span', 'bz-open', 'Open →'));
       grid.append(c);
     });
     parts.push(grid);
@@ -251,6 +323,7 @@
 
   function render(ctx) {
     const box = $('biz-root'); if (!box || !ctx || !ctx.D) return;
+    try { autoTick(ctx); } catch (e) { console.error(e); }
     const seg = el('div', 'bz-seg');
     [['all', 'Overview'], ['studio', 'Clearform Studio'], ['sheets', 'ClearformSheets'], ['rebateguard', 'RebateGuard']].forEach(([k, n]) => {
       const b = el('button', view === k ? 'on' : '', n); b.type = 'button'; if (BIZ[k]) b.style.setProperty('--bz', BIZ[k].color);

@@ -27,7 +27,7 @@
   // ---------- Supabase ----------
   const sb = window.supabase.createClient(C.url, C.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
   let user = null;
-  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: [], rgreq: []};
+  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: [], rgreq: [], todos: []};
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -76,14 +76,15 @@
       q('briefs', (x) => x.order('date', {ascending: false}).order('created_at', {ascending: false}).limit(3)),
       q('etsy_stats', (x) => x.order('date', {ascending: false}).limit(2)),
       q('overnight_runs', (x) => x.order('date', {ascending: false}).order('id', {ascending: false}).limit(3)),
-      q('rebateguard_requests', (x) => x.order('created_at', {ascending: false}).limit(100))
+      q('rebateguard_requests', (x) => x.order('created_at', {ascending: false}).limit(100)),
+      q('biz_todos', (x) => x.order('sort').order('created_at'))
     ]);
     const err = res.find((r) => r.error);
     if (err) toast('Could not load: ' + err.error.message);
     const v = res.map((r) => r.data || []);
     Object.assign(data, {shifts: v[0], tasks: v[1], ticks: v[2], countdowns: v[3], accounts: v[4], paycheques: v[5], income: v[6], costs: v[7], expenses: v[8],
       attention: v[9], outreach: v[10], clients: v[11], log: v[12], invest: v[13][0] || null,
-      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22], rgreq: v[23]});
+      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22], rgreq: v[23], todos: v[24]});
     render();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user) load(); });
