@@ -83,6 +83,54 @@
   }
   const encWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : '=?UTF-8?B?' + btoa(String.fromCharCode(...new TextEncoder().encode(s))) + '?=');
 
+  // ---------- Translate to English ----------
+  // Uses the browser's built-in translator, which runs on this device, so mail is never sent anywhere new.
+  // shortcut: only Chrome on a computer has it (138+); Safari and phones show the original. Add a server translator if that's needed.
+  const canTranslate = () => 'Translator' in window && 'LanguageDetector' in window;
+  let detector = null; const translators = {};
+  // Started from the click that opens an email: Chrome needs that tap to download the detector the first time.
+  const detect = () => (detector = detector || window.LanguageDetector.availability()
+    .then((a) => { if (a === 'unavailable') throw new Error('unavailable'); return window.LanguageDetector.create(); })
+    .catch((e) => { detector = null; throw e; }));
+  async function langOf(text) {
+    if (!canTranslate() || !String(text).trim()) return 'en';
+    const top = (await (await detect()).detect(String(text).slice(0, 1500)))[0];
+    return top && top.confidence > 0.6 ? top.detectedLanguage.split('-')[0] : 'en';
+  }
+  function translator(lang) {
+    if (!translators[lang]) translators[lang] = window.Translator.create({sourceLanguage: lang, targetLanguage: 'en'}).catch((e) => { delete translators[lang]; throw e; });
+    return translators[lang];
+  }
+  // Plain text is translated whole; HTML is translated text node by text node so the layout stays.
+  async function toEnglish(b, lang) {
+    const t = await translator(lang);
+    if (!b.html) return {text: await t.translate(b.text)};
+    const doc = new DOMParser().parseFromString(b.html, 'text/html');
+    const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, {acceptNode: (n) => (/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName) || !/\p{L}{2}/u.test(n.nodeValue) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)});
+    const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+    for (const n of nodes) { const v = n.nodeValue; n.nodeValue = v.match(/^\s*/)[0] + await t.translate(v.trim()) + v.match(/\s*$/)[0]; }
+    return {html: doc.documentElement.outerHTML};
+  }
+  // If a message isn't in English, show it in English with a button back to the original.
+  async function autoTranslate(x, b, d, paint) {
+    let lang; try { lang = await langOf(x.snippet || b.text); } catch (e) { return; }
+    if (lang === 'en') return;
+    let name = lang; try { name = new Intl.DisplayNames(['en'], {type: 'language'}).of(lang); } catch (e) { /* keep the code */ }
+    const note = el('span'), tog = el('button', 'link'); tog.type = 'button';
+    const bar = el('p', 'muted small translate-bar'); bar.append(note, ' ', tog);
+    d.querySelector('summary').after(bar);
+    let en = null, showing = 'orig';
+    const set = (which) => { showing = which; paint(which === 'en' ? en : b); note.textContent = which === 'en' ? 'Translated from ' + name + '.' : 'Original (' + name + ').'; tog.textContent = which === 'en' ? 'Show original' : 'Show English'; };
+    const go = async () => {
+      tog.hidden = true; note.textContent = 'Translating from ' + name + '…';
+      try { en = en || await toEnglish(b, lang); set('en'); } catch (e) { note.textContent = 'This email is in ' + name + '.'; tog.textContent = 'Translate to English'; }
+      tog.hidden = false;
+    };
+    // The first time a language is used, Chrome downloads it and may want a tap, so a failure leaves a button.
+    tog.addEventListener('click', () => (showing === 'en' ? set('orig') : go()));
+    go();
+  }
+
   // ---------- Priority ----------
   // High: clients, leads, the auto shops, school, work, money and account problems.
   // Low: promotions, social, newsletters and no-reply senders.
@@ -155,6 +203,7 @@
 
   // ---------- Reader ----------
   async function openMsg(m) {
+    if (canTranslate()) detect().catch(() => {});
     const wrap = el('div', 'reader');
     wrap.append(el('p', 'muted', 'Opening…'));
     const pane = wide() && $('mail-pane');
@@ -180,14 +229,19 @@
         s.append(el('b', '', w.email === M.me ? 'You' : w.name), el('span', 'muted small', ' · ' + new Date(+x.internalDate).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})));
         if (!last) s.append(el('div', 'muted small snip', x.snippet || ''));
         d.append(s);
-        const b = bodyOf(x.payload);
-        if (b.html) {
-          const f = el('iframe', 'mail-frame'); f.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('title', 'Email from ' + w.name);
-          f.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><base target="_blank"><style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:12px;color:#111;word-wrap:break-word}img{max-width:100%;height:auto}</style>' + b.html;
-          f.addEventListener('load', () => { try { f.style.height = Math.min(2400, f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch (e) { f.style.height = '520px'; } });
-          d.append(f);
-        } else d.append(el('pre', 'mail-text', b.text || x.snippet || ''));
+        const b = bodyOf(x.payload), view = el('div');
+        const paint = (v) => {
+          if (v.html) {
+            const f = el('iframe', 'mail-frame'); f.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('title', 'Email from ' + w.name);
+            f.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><base target="_blank"><style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:12px;color:#111;word-wrap:break-word}img{max-width:100%;height:auto}</style>' + v.html;
+            f.addEventListener('load', () => { try { f.style.height = Math.min(2400, f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch (e) { f.style.height = '520px'; } });
+            view.replaceChildren(f);
+          } else view.replaceChildren(el('pre', 'mail-text', v.text || x.snippet || ''));
+        };
+        paint(b);
+        d.append(view);
         wrap.append(d);
+        autoTranslate(x, b, d, paint);
       });
       const lastMsg = msgs[msgs.length - 1] || {};
       const lw = who(hdr(lastMsg.payload, 'From'));

@@ -438,6 +438,7 @@ details.msg summary::-webkit-details-marker { display: none; }
 .snip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mail-frame { width: 100%; border: 0; border-radius: 6px; background: #fff; margin-top: 10px; min-height: 200px; }
 .mail-text { white-space: pre-wrap; word-wrap: break-word; font: 15px/1.55 var(--sans); margin: 10px 0; color: var(--fg); }
+.translate-bar { margin: 8px 0 0; }
 .reader-acts { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; bottom: -14px; background: var(--panel); padding: 12px 0; margin-top: 8px; border-top: 1px solid var(--line); }
 .mail-pane .reader-acts { background: var(--panel); bottom: -18px; }
 .compose .chips { margin: -4px 0 12px; }
