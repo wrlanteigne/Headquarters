@@ -538,3 +538,6 @@ body.no-motion .gl-fx, body.no-motion .gl-wx-top .dk-wx-ic, body.no-motion .gl-s
 .gl-sheet-per { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .gl-sp { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .gl-sp p { margin: 4px 0 0; font-size: 13px; } .gl-sp .gl-p-h .dk-wx-ic { width: 30px; height: 30px; margin-left: auto; }
+/* The countdown tile repeated "Good to know" at the top of Today, so it's gone; mission status takes the full row */
+#deck .dk-side.one { display: none; }
+#deck > .dk-tile:first-child { grid-column: 1 / -1; }

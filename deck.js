@@ -301,7 +301,8 @@
     if (np && np.date) { const pd = new Date(np.date + 'T09:00'); const dw = dayWord(pd); row('Payday', dw === 'Today' ? 'Today' : dw, [np.est ? '~' + money(np.est) : '', C.payDeduct ? money(C.payDeduct) + ' to ' + (C.payOff.length === 1 ? C.payOff[0].item.replace(/^Send to /, '').replace(/ \(.*\)$/, '') : 'planned costs') + ' first' : '', dw === 'Today' ? 'lands today' : ''].filter(Boolean).join(' · '), dw === 'Today' ? 'good' : '', () => openPay(C)); }
     const m = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     const due = (D.expenses || []).filter((e) => e.type === 'planned' && e.month === m);
-    if (due.length) row('This month', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0)), due.map((e) => e.item.replace(/ \(.*\)$/, '')).join(' · '), '', () => openMonth(due));
+    const dueAmt = due.reduce((a, e) => a + (+e.amount_cad || 0), 0);
+    if (due.length && !(C.payDeduct && Math.abs(C.payDeduct - dueAmt) < 1)) row('This month', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0)), due.map((e) => e.item.replace(/ \(.*\)$/, '')).join(' · '), '', () => openMonth(due));
     const cds = (D.countdowns || []).map((c) => ({...c, d: new Date(c.at)})).filter((c) => c.d > now).sort((a, b) => a.d - b.d).slice(0, 2);
     cds.forEach((c) => row(c.title.length > 28 ? c.title.slice(0, 27) + '…' : c.title, dayWord(c.d) + (c.d - now < 7 * 864e5 ? ' · ' + hm(c.d) : ''), 'in ' + short(c.d - now), c.d - now < 3 * 864e5 ? 'soon' : '', () => openCountdown(c)));
     const g = el('div', 'gl-know'); g.append(el('p', 'gl-k', 'Good to know'), ...rows);
