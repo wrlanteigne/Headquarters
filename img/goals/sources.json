@@ -616,5 +616,27 @@
     "https://assets.savills.com/properties/GBSSDASDA240015/SDA240015_01_l_gal.jpg"
    ]
   ]
+ },
+ {
+  "id": "pick-pista",
+  "all": 16,
+  "from": [
+   [
+    "search",
+    "Ferrari 488 Pista"
+   ],
+   [
+    "search",
+    "Ferrari 488 Pista red"
+   ],
+   [
+    "search",
+    "Ferrari 488 Pista interior"
+   ],
+   [
+    "search",
+    "488 Pista Rosso Corsa"
+   ]
+  ]
  }
 ]
