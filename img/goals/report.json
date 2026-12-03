@@ -56,21 +56,9 @@
  "boat-18": "kept",
  "boat-19": "kept",
  "boat-20": "kept",
- "pick-cd-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/2002_Land_Rover_Defender_110_TD5_Double_Cab.jpg/1280px-2002_Land_Rover_Defender_110_TD5_Double_Cab.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/2000_Land_Rover_Defender_110_TD5_Fire_Vehicle.jpg/1280px-2000_Land_Rover_Defender_110_TD5_Fire_Vehicle.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "pick-cd-1": "https://fourbieexchange.com/images/Fourbie-Exchange-2025.png",
+ "pick-cd-2": "https://fourbieexchange.com/storage/uploads/home/1795696799_LarryHomepageHero25.jpg",
  "pick-cd:errors": [
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/2002_Land_Rover_Defender_110_TD5_Country_G4_Challenge.jpg/1280p: HTTP Error 503: Service Unavailable",
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Defender_110_HCPU_TUNISIA.jpg/1280px-Defender_110_HCPU_TUNISIA.: HTTP Error 503: Service Unavailable",
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Land_Rover_Defender_110_Puma_2008_%2815822968515%29.jpg/1280px-: HTTP Error 503: Service Unavailable",
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Land_Rover_Defender_110_Puma_2009_%2815088394566%29.jpg/1280px-: HTTP Error 503: Service Unavailable",
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Land_Rover_Defender_110_Station_Wagon_2016_-_left_side.jpg/1280: HTTP Error 503: Service Unavailable"
- ],
- "pick-cd-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/1991_Land_Rover_Defender_110_Tdi_5-door_wagon_%282015-11-13%29_01.jpg/1280px-1991_Land_Rover_Defender_110_Tdi_5-door_wagon_%282015-11-13%29_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-4": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/1991_Land_Rover_Defender_110_Tdi_5-door_wagon_%282015-11-13%29_02.jpg/1280px-1991_Land_Rover_Defender_110_Tdi_5-door_wagon_%282015-11-13%29_02.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-5": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/2009_Land_Rover_Defender_110_Pickup.jpg/1280px-2009_Land_Rover_Defender_110_Pickup.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-6": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Land_Rover_Defender_110_Station_Wagon_2016_-_rear.jpg/1280px-Land_Rover_Defender_110_Station_Wagon_2016_-_rear.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-7": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Land_Rover_Defender_110_Station_Wagon_2016_-_front.jpg/1280px-Land_Rover_Defender_110_Station_Wagon_2016_-_front.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-8": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Land_Rover_Defender_110_%28L316%29%2C_interior_and_driver%27s_seat_photographed_through_right_side_window.jpg/1280px-Land_Rover_Defender_110_%28L316%29%2C_interior_and_driver%27s_seat_photographed_through_right_side_window.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-9": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Land_Rover_DEFENDER_110_S_ADVENTURE_PACK_%283BA-LE72XAA%29_interior.jpg/1280px-Land_Rover_DEFENDER_110_S_ADVENTURE_PACK_%283BA-LE72XAA%29_interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-10": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Land_Rover_DEFENDER_110_SE_EXPLORER_PACK_%28L663%29_interior.jpg/1280px-Land_Rover_DEFENDER_110_SE_EXPLORER_PACK_%28L663%29_interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  "https://www.carandclassic.com/l/C2245490: HTTP Error 403: Forbidden"
+ ]
 }
