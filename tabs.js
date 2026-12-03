@@ -343,6 +343,11 @@
     const cad = (x) => x.cad || (x.eur ? x.eur * R.eur : x.chf ? x.chf * R.chf : x.usd ? x.usd * R.usd : 0);
     const avg = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
     const gAvg = (g) => avg((g.picks || []).map(cad).filter((v) => v > 0));
+    const isVeh = (s) => s.id === 'cars' || s.id === 'boat';
+    // Value of one place/car: a car counts fully specced (base + its build options); a place is its average listing
+    const gVal = (g, s) => gAvg(g) + (isVeh(s) ? ((g.spec && g.spec.items) || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0) : 0);
+    const taxed = (v) => v + v * 0.25 + Math.max(0, Math.min(v * 0.10, (v - 100000) * 0.20));
+    const spotTotal = (s) => { const vals = (s.groups || []).map((g) => gVal(g, s)).filter((v) => v > 0); return {n: vals.length, total: vals.reduce((a, v) => a + v, 0), taxed: vals.reduce((a, v) => a + taxed(v), 0)}; };
     const spots = (L.spots || []).map((s) => ({...s, items: items.filter((g) => (s.goals || []).includes(g.what))}));
     const left = items.filter((g) => !spots.some((s) => s.items.includes(g)));
     if (left.length) spots.push({id: 'other', name: 'Other', sub: '', items: left});
@@ -351,8 +356,13 @@
       const w = el('div', 'spot-sheet');
       // One average for the whole spot (average of each place's or car's average), not one per group
       const vehicle = s.id === 'cars' || s.id === 'boat';
-      const avgs = (s.groups || []).map(gAvg).filter((v) => v > 0);
-      if (avgs.length && !vehicle) { const top = el('div', 'spot-one'); top.append(el('span', '', 'Average ' + (s.unit || 'pick')), el('b', '', big(avg(avgs)))); w.append(top); }
+      const T = spotTotal(s);
+      if (T.n) {
+        // Total for everything in this spot (e.g. 4 places at ~$7.3M = ~$29M)
+        const top = el('div', 'spot-one');
+        const l = el('div'); l.append(el('span', '', 'Total · ' + T.n + ' ' + (s.unit || 'pick') + (T.n === 1 ? '' : 's')), el('small', '', 'avg ' + big(T.total / T.n) + (vehicle ? ' · ≈ ' + big(T.taxed) + ' with BC taxes' : '')));
+        top.append(l, el('b', '', big(T.total))); w.append(top);
+      }
       (s.groups || []).forEach((g) => {
         const h = el('div', 'spot-gh' + (vehicle ? ' car-h' : ''));
         const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', vehicle ? '' : (g.note || '')));
@@ -412,10 +422,10 @@
     const grid = el('div', 'spots');
     spots.forEach((s) => {
       const b = el('button', 'spot'); b.type = 'button';
-      const n = (s.groups || []).length, avgs = (s.groups || []).map(gAvg).filter((v) => v > 0);
+      const T = spotTotal(s);
       b.append(el('span', 'spot-k', s.name));
-      if (avgs.length) {
-        b.append(el('span', 'spot-v', big(avg(avgs))), el('span', 'spot-n', 'avg a ' + (s.unit || 'pick') + ' · ' + n + ' ' + (s.unit || 'pick') + (n === 1 ? '' : 's')));
+      if (T.n) {
+        b.append(el('span', 'spot-v', big(T.total)), el('span', 'spot-n', T.n + ' ' + (s.unit || 'pick') + (T.n === 1 ? '' : 's') + ' · avg ' + big(T.total / T.n)));
       } else {
         b.append(el('span', 'spot-v', costOf(s.items)), el('span', 'spot-n', s.sub || (s.items.length + ' goals')));
       }
