@@ -1281,6 +1281,25 @@ a.btn.pl-call { text-decoration: none; }
 .ws-links li, .ws-req li { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .ws-links li:last-child, .ws-req li:last-child { border-bottom: 0; }
 
-/* Life goals levels: room for the "what it takes" line */
-.life-levels { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)) !important; }
-@media (max-width: 760px) { .life-levels { grid-template-columns: minmax(0, 1fr) !important; } .life-tbl th:nth-child(4), .life-tbl td:nth-child(4) { display: none; } }
+/* Life goals: two big numbers, a tile per goal (tap for the why), level bars */
+.lg-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.lg-stat { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.lg-k { font-size: 13px; color: var(--muted); }
+.lg-big { font-size: clamp(30px, 6vw, 44px); font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 2px 0 8px; }
+.lg-n { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.lg-item { border: 1px solid var(--line); border-radius: 10px; }
+.lg-item summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 13px; cursor: pointer; }
+.lg-item summary::-webkit-details-marker { display: none; }
+.lg-item summary b { display: block; font-size: 14.5px; }
+.lg-item summary span { display: block; font-size: 12px; color: var(--muted); }
+.lg-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-item[open] { border-color: var(--line2); }
+.lg-item p { margin: 0; padding: 0 13px 12px; font-size: 13px; color: var(--muted); }
+.lg-levels { list-style: none; counter-reset: lv; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lg-levels li { counter-increment: lv; }
+.lg-lt { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; margin-bottom: 5px; }
+.lg-lt span::before { content: counter(lv) "  "; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lg-lt b { font-variant-numeric: tabular-nums; }
+.lg-foot { font-size: 12px; color: var(--muted); margin: 14px 0 0; }
+@media (max-width: 760px) { .lg-hero { grid-template-columns: 1fr 1fr; gap: 8px; } .lg-stat { padding: 12px; } }
