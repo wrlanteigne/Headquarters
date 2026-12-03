@@ -354,8 +354,8 @@
       const avgs = (s.groups || []).map(gAvg).filter((v) => v > 0);
       if (avgs.length && !vehicle) { const top = el('div', 'spot-one'); top.append(el('span', '', 'Average ' + (s.unit || 'pick')), el('b', '', big(avg(avgs)))); w.append(top); }
       (s.groups || []).forEach((g) => {
-        const h = el('div', 'spot-gh');
-        const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
+        const h = el('div', 'spot-gh' + (vehicle ? ' car-h' : ''));
+        const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', vehicle ? '' : (g.note || '')));
         h.append(hl); w.append(h);
         // Vehicles: one card per car = photo with the price printed right under it
         const mine = vehicle ? (s.items.find((it) => it.what === g.name) || (s.groups.length === 1 ? s.items[0] : null)) : null;
@@ -370,6 +370,18 @@
           const pr = el('div', 'spot-cap');
           pr.append(el('b', '', gAvg(g) ? big(gAvg(g)) : '—'), el('span', '', 'before tax' + (mine ? ' · ' + big(mine.cost) + ' all in with BC tax' : '')));
           f.append(pr);
+          const sp = g.spec;
+          if (sp) {
+            // Spec sheet: colour, three headline numbers, then the full list
+            const card = el('div', 'car-spec');
+            const top = el('div', 'car-top');
+            if (sp.colour) { const c = el('span', 'car-col'); const dot = el('i'); dot.style.background = sp.colour.hex; c.append(dot, document.createTextNode(sp.colour.name)); top.append(c); }
+            if (sp.tag) top.append(el('span', 'car-tag', sp.tag));
+            card.append(top);
+            if (sp.hero) { const h = el('div', 'car-hero'); sp.hero.forEach(([v, k]) => { const d = el('div'); d.append(el('b', '', v), el('span', '', k)); h.append(d); }); card.append(h); }
+            if (sp.rows) { const dl = el('dl', 'car-rows'); sp.rows.forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', '', v))); card.append(dl); }
+            f.append(card);
+          }
         }
         if (g.photo && (g.photo.file || g.photo.url)) {
           const cap = el('figcaption'); const a = el('a', '', g.photo.file ? 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons' : 'Photo'); a.href = g.photo.file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file) : g.photo.url; a.target = '_blank'; a.rel = 'noopener';

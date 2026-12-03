@@ -1438,3 +1438,24 @@ a.btn.pl-call { text-decoration: none; }
 .spot-cap b { font-size: 24px; font-variant-numeric: tabular-nums; }
 .spot-cap span { font-size: 13px; color: var(--muted); }
 .spot-sheet .spot-photo { margin-bottom: 22px; }
+
+/* Car spec sheets */
+.spot-sheet .spot-photo { border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.25)); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.spot-photo img { transition: transform .6s cubic-bezier(.22,1,.36,1); }
+.spot-photo:hover img { transform: scale(1.03); }
+.car-spec { padding: 4px 14px 12px; }
+.car-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 2px 0 12px; }
+.car-col { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.car-col i { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.15), inset 0 -3px 6px rgba(0,0,0,.35), inset 0 2px 4px rgba(255,255,255,.25); }
+.car-tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.car-hero { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+.car-hero div { padding: 12px 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; background: rgba(var(--acc-rgb), .05); }
+.car-hero div + div { border-left: 1px solid var(--line); }
+.car-hero b { font-size: 24px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.car-hero span { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.car-rows { display: grid; grid-template-columns: max-content 1fr; margin: 0; font-size: 13.5px; }
+.car-rows dt, .car-rows dd { padding: 7px 0; border-top: 1px solid var(--line); margin: 0; }
+.car-rows dt { color: var(--muted); padding-right: 16px; }
+.car-rows dd { text-align: right; font-weight: 550; }
+.car-rows dt:first-of-type, .car-rows dt:first-of-type + dd { border-top: 0; }
+.spot-gh.car-h { border-bottom: 0; margin-bottom: 8px; } .spot-gh.car-h h4 { font-size: 21px; letter-spacing: -.01em; } .spot-gh.car-h span:empty { display: none; }
