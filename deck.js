@@ -241,7 +241,7 @@
     const J = C.job || {}, np = J.nextPay || {}, lp = J.lastPay;
     const ul = el('ul', 'gl-list');
     (C.paySplit || []).forEach((x) => { const li = el('li'); li.append(el('b', '', x.bucket), el('span', '', money(x.next) + ' · ' + x.share)); ul.append(li); });
-    detail('Payday', [['Date', np.date ? fullDay(new Date(np.date + 'T12:00')) : '—'], ['Estimate', np.est ? '~' + money(np.est) + ' after tax' : '—'], ['Shifts in it', String(np.shifts ?? '—')],
+    detail('Payday', [['Date', np.date ? fullDay(new Date(np.date + 'T12:00')) : '—'], ['Estimate', np.est ? '~' + money(np.est) + ' after tax' : '—'], C.payDeduct ? ['Off the top', money(C.payDeduct) + ' · ' + C.payOff.map((e) => e.item.replace(/ \(.*\)$/, '')).join(', ')] : null, ['Shifts in it', String(np.shifts ?? '—')],
       lp ? ['Last cheque', money(lp.net_cad) + ' on ' + fullDay(new Date(lp.paid + 'T12:00'))] : null],
       [el('h4', 'gl-h4', 'How it splits'), ul], [['Open Money', () => goTab('money')]]);
   }
@@ -298,7 +298,7 @@
     else if (sh) row('Next shift', dayWord(sh.a) + ' · ' + hm(sh.a), 'in ' + short(sh.a - now) + ' · until ' + hm(sh.b), sh.a - now < 18 * 36e5 ? 'soon' : '', shGo);
     else row('Next shift', 'None booked', 'Tell Claude your next shifts', '', shGo);
     const np = C.job && C.job.nextPay;
-    if (np && np.date) { const pd = new Date(np.date + 'T09:00'); const dw = dayWord(pd); row('Payday', dw === 'Today' ? 'Today' : dw, (np.est ? '~' + money(np.est) : '') + (dw === 'Today' ? ' · should land today' : ''), dw === 'Today' ? 'good' : '', () => openPay(C)); }
+    if (np && np.date) { const pd = new Date(np.date + 'T09:00'); const dw = dayWord(pd); row('Payday', dw === 'Today' ? 'Today' : dw, [np.est ? '~' + money(np.est) : '', C.payDeduct ? money(C.payDeduct) + ' to ' + (C.payOff.length === 1 ? C.payOff[0].item.replace(/^Send to /, '').replace(/ \(.*\)$/, '') : 'planned costs') + ' first' : '', dw === 'Today' ? 'lands today' : ''].filter(Boolean).join(' · '), dw === 'Today' ? 'good' : '', () => openPay(C)); }
     const m = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     const due = (D.expenses || []).filter((e) => e.type === 'planned' && e.month === m);
     if (due.length) row('This month', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0)), due.map((e) => e.item.replace(/ \(.*\)$/, '')).join(' · '), '', () => openMonth(due));

@@ -11,8 +11,8 @@
   const SCOPE = 'https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 
   let ctx = null, client = null, gisLoading = null;
-  const M = {status: 'idle', list: [], drafts: [], err: '', q: '', view: (window.HQ_PREFS && window.HQ_PREFS.get('mailView')) || 'important', folder: 'inbox', me: null, loadedAt: 0, sel: new Set(), openId: null};
-  const FOLDERS = {inbox: ['Inbox', 'in:inbox newer_than:30d'], starred: ['Starred', 'is:starred'], sent: ['Sent', 'in:sent newer_than:30d']};
+  const M = {status: 'idle', list: [], drafts: [], err: '', q: '', view: (window.HQ_PREFS && window.HQ_PREFS.get('mailView')) || 'important', folder: 'inbox', me: null, loadedAt: 0, sel: new Set(), dsel: new Set(), openId: null};
+  const FOLDERS = {inbox: ['Received', 'in:inbox newer_than:30d'], drafts: ['Drafts', ''], starred: ['Starred', 'is:starred'], sent: ['Sent', 'in:sent newer_than:30d']};
   const wide = () => window.matchMedia('(min-width: 900px)').matches;
 
   // ---------- Token (lasts about an hour, kept on this device only) ----------
@@ -170,11 +170,12 @@
     draw();
     try {
       if (!M.me) M.me = (await api('profile')).emailAddress.toLowerCase();
+      const isDrafts = M.folder === 'drafts' && !M.q;
       const q = M.q ? M.q : FOLDERS[M.folder][1];
-      const list = await api('messages?maxResults=60&q=' + encodeURIComponent(q));
+      const list = isDrafts ? {messages: []} : await api('messages?maxResults=60&q=' + encodeURIComponent(q));
       const ids = (list.messages || []).map((x) => x.id);
       const meta = await pool(ids, 8, (id) => api('messages/' + id + '?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=List-Unsubscribe'));
-      M.list = meta.filter(Boolean).map((r) => {
+      if (!isDrafts) M.list = meta.filter(Boolean).map((r) => {
         const m = {id: r.id, threadId: r.threadId, labels: r.labelIds || [], snippet: (r.snippet || '').replace(/&#39;/g, '’').replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
           subject: hdr(r.payload, 'Subject') || '(no subject)', from: hdr(r.payload, 'From'), date: +r.internalDate, unsub: !!hdr(r.payload, 'List-Unsubscribe')};
         m.who = who(m.from); m.unread = m.labels.includes('UNREAD'); m.starred = m.labels.includes('STARRED');
@@ -182,7 +183,7 @@
         Object.assign(m, score(m));
         return m;
       });
-      const dr = await api('drafts?maxResults=15');
+      const dr = await api('drafts?maxResults=30');
       const dm = await pool((dr.drafts || []).map((d) => d.id), 6, (id) => api('drafts/' + id + '?format=metadata'));
       M.drafts = dm.filter(Boolean).map((d) => ({id: d.id, threadId: d.message.threadId, to: hdr(d.message.payload, 'To'), subject: hdr(d.message.payload, 'Subject') || '(no subject)', snippet: d.message.snippet || '', date: +d.message.internalDate}));
       M.status = 'ok';
@@ -385,6 +386,27 @@
       catch (e) { busy(false); ctx.toast(e.message); }
     });
   }
+  // Send every ticked draft, after a confirm sheet that lists who gets what. Sent mail can't be unsent.
+  function sendDrafts() {
+    const list = M.drafts.filter((d) => M.dsel.has(d.id)); if (!list.length) return;
+    const w = el('div', 'form');
+    w.append(el('p', '', 'These go out exactly as written. Sent email can’t be unsent, so open any you haven’t read first.'));
+    const ul = el('ul', 'gl-list');
+    list.forEach((d) => { const li = el('li'); li.append(el('b', '', who(d.to).name || d.to || '—'), el('span', '', d.subject)); ul.append(li); });
+    w.append(ul);
+    const go = btn('Send ' + list.length + (list.length === 1 ? ' email' : ' emails'), 'primary');
+    const sh = U.sheet('Send ' + list.length + ' drafts?', w, {noFocus: true, actions: [go, btn('Cancel', 'ghost', () => sh.close())]});
+    go.addEventListener('click', async () => {
+      go.disabled = true; let ok = 0; const bad = [];
+      for (const d of list) {
+        go.textContent = 'Sending ' + (ok + bad.length + 1) + ' of ' + list.length + '…';
+        try { await api('drafts/send', {method: 'POST', body: JSON.stringify({id: d.id})}); ok++; M.drafts = M.drafts.filter((x) => x.id !== d.id); M.dsel.delete(d.id); }
+        catch (e) { bad.push(d.subject); }
+      }
+      sh.close(); draw();
+      ctx.toast(ok + (ok === 1 ? ' email sent.' : ' emails sent.') + (bad.length ? ' ' + bad.length + ' failed: ' + bad.join(', ') : ''));
+    });
+  }
   async function openDraft(d) {
     try {
       const full = await api('drafts/' + d.id + '?format=full');
@@ -481,11 +503,11 @@
     // Phones hide the tick boxes until you tap Select
     const selc = el('button', 'chip mail-selchip' + (M.selMode ? ' on' : ''), M.selMode ? 'Done' : 'Select'); selc.type = 'button';
     selc.addEventListener('click', () => { M.selMode = !M.selMode; if (!M.selMode) M.sel.clear(); draw(); }); chips.append(selc);
-    out.push(chips);
+    if (!(M.folder === 'drafts' && !M.q)) out.push(chips);
     // Folders + search
     const bar = el('div', 'mail-bar');
     const folds = el('div', 'seg');
-    Object.entries(FOLDERS).forEach(([k, [label]]) => { const f = el('button', M.folder === k && !M.q ? 'on' : '', label); f.type = 'button'; f.addEventListener('click', () => { M.folder = k; M.q = ''; M.sel.clear(); M.view = k === 'inbox' ? 'important' : 'all'; load(); }); folds.append(f); });
+    Object.entries(FOLDERS).forEach(([k, [label]]) => { const f = el('button', M.folder === k && !M.q ? 'on' : '', label + (k === 'drafts' && M.drafts.length ? ' · ' + M.drafts.length : '')); f.type = 'button'; f.addEventListener('click', () => { M.folder = k; M.q = ''; M.sel.clear(); M.view = k === 'inbox' ? 'important' : 'all'; load(); }); folds.append(f); });
     const search = el('input', 'mail-search'); search.type = 'search'; search.placeholder = 'Search mail'; search.title = 'Gmail search terms work too: from:, has:attachment, newer_than:7d'; search.value = M.q; search.setAttribute('aria-label', 'Search mail');
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { M.q = search.value.trim(); M.view = 'all'; load(); } });
     bar.append(folds, search); out.push(bar);
@@ -504,24 +526,43 @@
       else sb.append(el('span', 'muted small selhint', 'Shift-click ticks a range'));
     };
     M.fillBar();
-    listCol.append(sb);
-    if (M.drafts.length && M.folder === 'inbox' && !M.q && M.view === 'important') {
-      listCol.append(el('p', 'mgroup', 'Drafts Claude wrote · check and send'));
-      const ul = el('ul', 'mlist');
+    const inDrafts = M.folder === 'drafts' && !M.q;
+    if (!inDrafts) listCol.append(sb);
+    if (!inDrafts && M.folder === 'inbox' && !M.q && M.drafts.length) {
+      const hint = btn('✎ ' + M.drafts.length + (M.drafts.length === 1 ? ' draft' : ' drafts') + ' waiting in Drafts →', 'ghost mini draft-hint', () => { M.folder = 'drafts'; M.sel.clear(); draw(); });
+      listCol.append(hint);
+    }
+    if (inDrafts) {
+      listCol.append(el('p', 'mgroup', M.drafts.length ? 'Drafts · tick the ones to send, or tap one to read and edit' : 'No drafts right now.'));
+      // Tick drafts, then send them together (you confirm the list first)
+      [...M.dsel].forEach((id) => { if (!M.drafts.some((d) => d.id === id)) M.dsel.delete(id); });
+      const dbar = el('div', 'selbar dbar');
+      const fillD = () => {
+        const all = el('input'); all.type = 'checkbox'; all.checked = M.dsel.size === M.drafts.length; all.setAttribute('aria-label', 'Select all drafts');
+        all.addEventListener('change', () => { M.drafts.forEach((d) => (all.checked ? M.dsel.add(d.id) : M.dsel.delete(d.id))); syncD(); });
+        const sl = el('label', 'selall'); sl.append(all, document.createTextNode(M.dsel.size ? M.dsel.size + ' selected' : 'Select all drafts'));
+        dbar.replaceChildren(sl);
+        if (M.dsel.size) dbar.append(btn('➤ Send ' + M.dsel.size, 'mini primary', sendDrafts), btn('Clear', 'mini ghost', () => { M.dsel.clear(); syncD(); }));
+      };
+      const dul = el('ul', 'mlist drafts');
+      const syncD = () => { dul.querySelectorAll('.mrow[data-did]').forEach((li) => { const on = M.dsel.has(li.dataset.did); li.classList.toggle('picked', on); li.querySelector('.dsel').checked = on; }); fillD(); };
       M.drafts.forEach((d) => {
-        const li = el('li', 'mrow'); const b = el('button', 'mrow-b'); b.type = 'button';
+        const li = el('li', 'mrow' + (M.dsel.has(d.id) ? ' picked' : '')); li.dataset.did = d.id;
+        const cb = el('input'); cb.type = 'checkbox'; cb.className = 'msel dsel'; cb.checked = M.dsel.has(d.id); cb.setAttribute('aria-label', 'Select draft: ' + d.subject);
+        cb.addEventListener('click', () => { cb.checked ? M.dsel.add(d.id) : M.dsel.delete(d.id); syncD(); });
+        const b = el('button', 'mrow-b'); b.type = 'button';
         const top = el('div', 'mrow-top'); top.append(el('span', 'tag draft', 'Draft'), el('span', 'mfrom', 'To ' + (who(d.to).name || '—')), el('span', 'mtime', U.ago(d.date)));
         b.append(top, el('div', 'msub', d.subject), el('div', 'msnip', d.snippet));
-        b.addEventListener('click', () => openDraft(d)); li.append(b); ul.append(li);
+        b.addEventListener('click', () => openDraft(d)); li.append(cb, b); dul.append(li);
       });
-      listCol.append(ul);
-      listCol.append(el('p', 'mgroup', 'Important'));
+      fillD();
+      listCol.append(dbar, dul);
     }
-    const ul = el('ul', 'mlist');
+    const ul = el('ul', 'mlist'); if (inDrafts) ul.hidden = true;
     if (!shown.length) ul.append(el('li', 'muted empty', M.status === 'ok' && !M.busy ? (M.view === 'important' ? 'Nothing important right now. Nice.' : 'Nothing here.') : 'Loading your mail…'));
     shown.forEach((m, i) => ul.append(row(m, i, shown)));
     listCol.append(ul);
-    if (M.view === 'important' && M.list.length > hi.length) { const more = btn('See the other ' + (M.list.length - hi.length) + ' emails', 'ghost', () => { M.view = 'all'; draw(); }); more.classList.add('wide-btn'); listCol.append(more); }
+    if (!inDrafts && M.view === 'important' && M.list.length > hi.length) { const more = btn('See the other ' + (M.list.length - hi.length) + ' emails', 'ghost', () => { M.view = 'all'; draw(); }); more.classList.add('wide-btn'); listCol.append(more); }
 
     const split = el('div', 'mail-split');
     const pane = el('div', 'mail-pane'); pane.id = 'mail-pane';

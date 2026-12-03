@@ -154,7 +154,7 @@
       card('Projected take-home', money(J.projected), J.upcoming + ' shifts still to go'),
       card('Last paycheque', J.lastPay ? money(J.lastPay.net_cad, 2) : '—', [J.lastPay ? 'Landed ' + day(J.lastPay.paid) + ' · ' + J.lastPay.hours + ' hours' : '', 'Next: ~' + money(J.nextPay.est) + ' on ' + day(J.nextPay.date)]));
     $('job-note').textContent = J.nph ? 'Your paycheques work out to ' + money(J.nph, 2) + ' take-home per hour. Shifts not paid yet are estimated at that rate.' : '';
-    $('split-when').textContent = 'Next payday ' + day(J.nextPay.date);
+    $('split-when').textContent = 'Next payday ' + day(J.nextPay.date) + (C.payDeduct ? ' · ' + money(C.payDeduct) + ' comes off the top first' : '');
     fill('split', table([['Where', (r) => r.bucket], ['Share', (r) => r.share, 1], ['Next cheque', (r) => money(r.next), 1], ['Last cheque', (r) => money(r.last), 1]], C.paySplit));
     $('bal-asof').textContent = C.balancesAsOf ? 'Balances as of ' + day(C.balancesAsOf) + ' · tell Claude new ones' : 'Tell Claude new balances';
     const g = C.goals[0];
@@ -175,7 +175,7 @@
       if (error) { Object.assign(r, prev); ctx.rerender(); ctx.toast('Could not save.'); return; }
       window.HQ_UI.undoable(r.item + ' marked paid. It is under Bought now.', async () => { Object.assign(r, prev); ctx.rerender(); await ctx.sb.from('expenses').update(prev).eq('id', r.id); });
     }); return b; };
-    fill('pers-planned', table([['When', (r) => mon(r.month)], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => money(C.funded[r.id] || 0), 1], ['', (r) => markPaid(r)]], unpaid));
+    fill('pers-planned', table([['When', (r) => mon(r.month)], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => (r.from_pay ? 'From ' + day(r.from_pay) + ' cheque' : money(C.funded[r.id] || 0)), 1], ['', (r) => markPaid(r)]], unpaid));
     renderBought(ctx);
     $('inv-asof').textContent = inv ? 'Questrade TFSA · ' + new Date(inv.as_of).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Updated each morning';
     fill('inv-cards', card('Invested', inv ? money(inv.market_value_cad, 2) : '—'), card('Cash', inv ? money(inv.cash_cad, 2) : '—'), card('Gain / loss', inv ? money(inv.open_pnl_cad, 2) : '—', null, {hot: inv && inv.open_pnl_cad < 0}));

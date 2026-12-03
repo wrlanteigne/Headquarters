@@ -1390,3 +1390,8 @@ a.btn.pl-call { text-decoration: none; }
 /* Money → Bought */
 .subs.bought li.b-month { border: 0; padding: 12px 0 2px; font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .subs.bought li.b-month:first-child { padding-top: 0; }
+
+/* Mail: draft ticks always visible, even on phones */
+#mail-root .mrow .msel.dsel { display: inline-block; }
+#mail-root .mail-list .selbar.dbar { display: flex; }
+.draft-hint { margin: 6px 0 4px; }

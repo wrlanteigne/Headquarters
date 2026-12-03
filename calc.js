@@ -111,13 +111,17 @@
     // Savings + sweep
     const acc = D.accounts;
     const typical = nph ? pace(shifts) * 2 * 9 * nph : G.SHIFT_GROSS * netRate(shifts) * pace(shifts) * 2;
+    // One-time costs set to come off the top of the next cheque (e.g. sending Léa money), before the usual split
+    const payOff = exp.filter((e) => e.type === 'planned' && e.from_pay && String(e.from_pay).slice(0, 10) === nextPay.date);
+    const payDeduct = sum(payOff, (e) => e.amount_cad);
+    const afterOff = Math.max(0, nextPay.est - payDeduct);
     const goals = G.SAVE_GOALS.map((g) => {
       const saved = sum(acc.filter((a) => a.goal === g.id), (a) => a.balance_cad);
       const left = Math.max(0, g.target - saved);
       const planned = typical * G.SPLIT.save / 100;
       const need = planned > 0 ? Math.ceil(left / planned) : null;
       let eta = null; if (need != null) { const e = parse(per.pay); e.setDate(e.getDate() + 14 * Math.max(0, need - 1)); eta = ymd(e); }
-      return {...g, saved, left, pct: Math.round(saved / g.target * 100), eta, perPay: Math.round(planned), nextSave: Math.round(nextPay.est * G.SPLIT.save / 100), paydays: paydaysUntil(g.by)};
+      return {...g, saved, left, pct: Math.round(saved / g.target * 100), eta, perPay: Math.round(planned), nextSave: Math.round(afterOff * G.SPLIT.save / 100), paydays: paydaysUntil(g.by)};
     });
     const checking = sum(acc.filter((a) => a.type === 'checking'), (a) => a.balance_cad);
     const funded = {}; acc.filter((a) => a.type === 'trip').forEach((a) => { funded[a.expense] = (funded[a.expense] || 0) + (+a.balance_cad || 0); });
@@ -130,8 +134,9 @@
     // Paycheque split
     const claude = Math.ceil(G.SPLIT.claudeMonthly * 12 / 26);
     const split = (c) => { const save = Math.round(c * G.SPLIT.save / 100), tfsa = Math.round(c * G.SPLIT.tfsa / 100); return {save, tfsa, claude, spend: Math.round(c - save - tfsa - claude)}; };
-    const sNext = split(nextPay.est), sLast = split(lastPay ? +lastPay.net_cad : 0);
+    const sNext = split(afterOff), sLast = split(lastPay ? +lastPay.net_cad : 0);
     const paySplit = [
+      ...payOff.map((e) => ({bucket: e.item.replace(/ \(.*\)$/, '') + ' · one time', share: 'Off the top', next: +e.amount_cad || 0, last: 0})),
       {bucket: 'Switzerland or school fund', share: G.SPLIT.save + '%', next: sNext.save, last: sLast.save},
       {bucket: 'TFSA investing', share: G.SPLIT.tfsa + '%', next: sNext.tfsa, last: sLast.tfsa},
       {bucket: 'Claude Max', share: '$' + claude + ' flat', next: claude, last: claude},
@@ -173,7 +178,7 @@
     return {
       G, t, m, allIncome, thisMonthIncome, projectedMonth, incomeBySource, incomeMonthly: Object.values(monthly).sort((a, b) => (a.month < b.month ? -1 : 1)),
       businessMonth, monthlySpend, businessNet, bizCosts, job, personalRecurring, personalMonth, plannedUpcoming, leftOver,
-      goals, sweep, savingsTotal, balancesAsOf, inv, paySplit, week, weeks: Object.values(weeks).sort((a, b) => (a.week < b.week ? 1 : -1)).slice(0, 8),
+      goals, sweep, payOff, payDeduct, savingsTotal, balancesAsOf, inv, paySplit, week, weeks: Object.values(weeks).sort((a, b) => (a.week < b.week ? 1 : -1)).slice(0, 8),
       todayOut, mrr, active, mission, goalProgress, school, open, pinned: open.filter((r) => r.priority === 'high').slice(0, 2),
       swissPct: Math.round(businessNet / G.SWISS_TARGET_CAD * 100), funded
     };
