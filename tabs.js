@@ -242,6 +242,36 @@
     }));
   }
 
+  // Life goals: the things William wants, what they cost, and the levels to get there (settings key 'life_goals', priced by Claude)
+  const big = (v) => (v >= 1e6 ? '$' + (Math.round(v / 1e5) / 10).toLocaleString('en-CA') + 'M' : money(v));
+  function renderLife(ctx) {
+    const row = (ctx.D.settings || []).find((x) => x.key === 'life_goals'), L = row && row.value;
+    const box = $('life-goals'); if (!box) return;
+    if (!L || !L.buy) { box.replaceChildren(); return; }
+    const C = ctx.C, rate = +L.rate || 0.035;
+    const once = L.buy.reduce((a, g) => a + g.cost, 0);
+    const yearly = L.buy.reduce((a, g) => a + (g.yearly || 0), 0) + (L.yearly || []).reduce((a, g) => a + g.cost, 0);
+    const number = once + yearly / rate, have = C.savingsTotal || 0;
+    const p = el('div', 'panel');
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Life goals'), el('span', 'muted small', 'Prices checked ' + day(L.checked) + ' · ' + L.fx)); p.append(h);
+    const top = el('div', 'cards');
+    top.append(
+      card('Your number', big(number), ['Buy everything once: ' + big(once), 'Plus ' + big(yearly / rate) + ' invested to pay ' + big(yearly) + ' a year forever (at ' + Math.round(rate * 1000) / 10 + '% a year)'], {bar: have / number * 100}),
+      card('You have', money(have), 'Savings and investments in HQ'),
+      card('Yearly cost of the life', big(yearly), 'Upkeep, boat, flying and spending'));
+    p.append(top);
+    const items = [...L.buy.map((g) => ({...g, kind: 'Buy'})), ...(L.yearly || []).map((g) => ({what: g.what, cost: 0, yearly: g.cost, note: g.note}))];
+    const tw = table([['Goal', (r) => r.what], ['Price', (r) => (r.cost ? big(r.cost) : '—'), 1], ['A year', (r) => (r.yearly ? big(r.yearly) : '—'), 1], ['Why that number', (r) => r.note || '']], items); tw.classList.add('life-tbl'); p.append(tw);
+    const lv = el('div', 'cards life-levels');
+    L.levels.forEach((x, i) => {
+      const cur = x.kind === 'profit' ? C.businessNet : have;
+      lv.append(card('Level ' + (i + 1) + ' · ' + x.name, x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount), [(x.kind === 'profit' ? money(cur) + ' this month · ' : money(cur) + ' saved · ') + Math.min(100, Math.round(cur / x.amount * 100)) + '%', x.takes], {bar: cur / x.amount * 100}));
+    });
+    const lh = el('div', 'panel-h'); lh.append(el('h2', '', 'How you get there'), el('span', 'muted small', 'Rough rule of thumb, not financial advice'));
+    p.append(lh, lv);
+    box.replaceChildren(p);
+  }
+
   window.HQ_TABS = {
     render(ctx) {
       try { renderToday(ctx); } catch (e) { console.error(e); }
@@ -249,6 +279,7 @@
       try { renderMoney(ctx); } catch (e) { console.error(e); }
       try { renderSales(ctx); } catch (e) { console.error(e); }
       try { renderGoals(ctx); renderMission(ctx); } catch (e) { console.error(e); }
+      try { renderLife(ctx); } catch (e) { console.error(e); }
     }
   };
 })();

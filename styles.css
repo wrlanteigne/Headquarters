@@ -1280,3 +1280,7 @@ a.btn.pl-call { text-decoration: none; }
 #website-root .cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .ws-links li, .ws-req li { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .ws-links li:last-child, .ws-req li:last-child { border-bottom: 0; }
+
+/* Life goals levels: room for the "what it takes" line */
+.life-levels { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)) !important; }
+@media (max-width: 760px) { .life-levels { grid-template-columns: minmax(0, 1fr) !important; } .life-tbl th:nth-child(4), .life-tbl td:nth-child(4) { display: none; } }
