@@ -56,7 +56,7 @@ def page_images(url, n):
         # Next.js image proxies: use the original picture inside them
         if '/_next/image' in u and 'url=' in u:
             u = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('url', [u])[0])
-        if any(k in u.lower() for k in ('logo', 'icon', 'avatar', 'sprite', 'favicon')):
+        if any(k in u.lower() for k in ('logo', 'icon', 'avatar', 'sprite', 'favicon', 'shop_profile', 'advisor', 'agent', 'placeholder')):
             continue
         if u not in out:
             out.append(urllib.parse.urljoin(url, u))
@@ -78,6 +78,24 @@ def main():
     src = json.load(open(os.path.join(DIR, 'sources.json')))
     report = {}
     for item in src:
+        # Candidates: save several photos from each page as <id>-1.webp… so the best one can be picked by eye
+        if item.get('all'):
+            n = 0
+            for kind, val in item['from']:
+                try:
+                    urls = page_images(val, item['all'] * 3)
+                except Exception as e:
+                    report.setdefault(item['id'] + ':errors', []).append('%s: %s' % (val[:80], e)); continue
+                for u in urls:
+                    if n >= item['all']:
+                        break
+                    try:
+                        save(get(u, 'image/avif,image/webp,image/*,*/*'), os.path.join(DIR, '%s-%d.webp' % (item['id'], n + 1)), item.get('width', 1000))
+                        n += 1
+                        report['%s-%d' % (item['id'], n)] = u
+                    except Exception as e:
+                        report.setdefault(item['id'] + ':errors', []).append('%s: %s' % (u[:120], e))
+            continue
         out = os.path.join(DIR, item['id'] + '.webp')
         width = item.get('width', 1000)
         if os.path.exists(out) and not item.get('refresh'):

@@ -1,7 +1,7 @@
 [
  {
-  "id": "como-house",
-  "width": 1000,
+  "id": "pick-como",
+  "all": 10,
   "from": [
    [
     "page",
@@ -10,16 +10,12 @@
    [
     "page",
     "https://engelvoelkers.com/it/en/exposes/24589bba-6765-5148-b59d-7677a79a60e2"
-   ],
-   [
-    "search",
-    "modern villa Lake Como"
    ]
   ]
  },
  {
-  "id": "geneva-house",
-  "width": 1000,
+  "id": "pick-geneva",
+  "all": 12,
   "from": [
    [
     "page",
@@ -32,10 +28,6 @@
    [
     "page",
     "https://www.engelvoelkers.com/ch/en/exposes/fb75d01d-46c9-56a4-9ebe-d97ebdfb6cf9"
-   ],
-   [
-    "search",
-    "modern house Lavaux"
    ]
   ]
  },
