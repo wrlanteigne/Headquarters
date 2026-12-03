@@ -589,5 +589,23 @@
     "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-31-780x470.jpg"
    ]
   ]
+ },
+ {
+  "id": "pick-sar",
+  "all": 24,
+  "from": [
+   [
+    "page",
+    "https://search.savills.com/property-detail/gbssdasda230006"
+   ],
+   [
+    "page",
+    "https://www.engelvoelkers.com/it/en/exposes/63e0a725-3d95-52a2-8d89-ebd3f4622aaa"
+   ],
+   [
+    "page",
+    "https://www.engelvoelkers.com/it/en/exposes/283f3186-2d51-54e3-8b88-0a1917c94ead"
+   ]
+  ]
  }
 ]

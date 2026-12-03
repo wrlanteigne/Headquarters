@@ -50,6 +50,11 @@ def page_images(url, n):
     found = re.findall(r'<meta[^>]+property=["\']og:image(?::url)?["\'][^>]+content=["\']([^"\']+)', html, re.I)
     found += re.findall(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image', html, re.I)
     found += re.findall(r'https?://[^"\'\s>]+?\.(?:jpe?g|webp)(?:\?[^"\'\s>]*)?', html, re.I)
+    # Engel & Völkers serves listing photos from uploadcare by id, with no file extension
+    skip = {'20367ee3-b0ec-4b47-a7a4-a9f6fe0f23e9', '11642d33-556d-40ea-91fd-bb8e9a93f200', '4af56219-669f-4b35-9760-d11efef10cb7', '9b1114be-3ea4-4421-8130-4d6ce3035728'}
+    for uid in dict.fromkeys(re.findall(r'uploadcare\.engelvoelkers\.com/([0-9a-f-]{36})/', html)):
+        if uid not in skip:
+            found.append('https://uploadcare.engelvoelkers.com/%s/-/format/jpeg/-/resize/1000x/' % uid)
     out = []
     for u in found:
         u = u.replace('&amp;', '&')
