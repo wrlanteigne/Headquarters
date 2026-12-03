@@ -1223,6 +1223,17 @@ a.btn.pl-call { text-decoration: none; }
 .cs-say { margin: 6px 0; padding: 8px 12px; border-left: 3px solid var(--cyan); background: rgba(var(--acc-rgb), .05); font-size: 14px; }
 .cs-acts { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 700px) { .pl-top { flex-direction: column; align-items: stretch; } .cs { padding: 10px; } }
+/* Phone: the number is the big button, the two outcome buttons share the row under it */
+@media (max-width: 700px) {
+  #pipeline { padding: 12px; }
+  .pl-row { padding: 10px 2px; }
+  .pl-row:not(.open) .pl-study { display: none; } /* tapping the company opens the cheat sheet */
+  .pl-top { gap: 8px; }
+  .pl-info > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl-acts { flex-wrap: wrap; gap: 6px; }
+  .pl-acts .btn { flex: 1; min-height: 42px; padding: 8px 10px; font-size: 15px; }
+  .pl-acts .pl-call { flex-basis: 100%; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
 
 /* v24 Ideas */
 .idea-add { display: flex; gap: 8px; margin-bottom: 12px; }

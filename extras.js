@@ -229,7 +229,7 @@
     const hay = (l) => [l.business, l.contact, l.town, l.trade, l.phone, l.email, l.website].join(' ').toLowerCase();
     // Header: big search + add
     const head = el('div', 'pl-head');
-    const s = el('input', 'pl-search'); s.type = 'search'; s.placeholder = 'Search ' + leads.length + ' companies by name, trade, town or phone'; s.value = box.dataset.q || ''; s.setAttribute('aria-label', 'Search companies');
+    const s = el('input', 'pl-search'); s.type = 'search'; s.placeholder = 'Search ' + leads.length.toLocaleString() + ' companies or numbers'; s.value = box.dataset.q || ''; s.setAttribute('aria-label', 'Search companies');
     s.addEventListener('input', () => { box.dataset.q = s.value; delete box.dataset.show; pipeline(); const n = box.querySelector('.pl-search'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
     head.append(s);
     const script = (ctx.D.docs || []).find((d) => /call script/i.test(d.title || '') && !d.archived);
@@ -267,7 +267,7 @@
       if (l.next_step || l.next_date) info.append(el('span', 'small' + (due ? ' due' : ' muted'), '→ ' + (l.next_date ? dayName(l.next_date) + ': ' : '') + (l.next_step || 'follow up')));
       const acts = el('div', 'pl-acts');
       const ph = (l.phone || '').split('/')[0].replace(/[^\d+]/g, '');
-      if (ph) { const a = el('a', 'btn pl-call', '☎ Call'); a.href = 'tel:' + ph; a.title = l.phone; a.addEventListener('click', (e) => e.stopPropagation()); acts.append(a); }
+      if (ph) { const a = el('a', 'btn pl-call', '☎ ' + l.phone.split('/')[0].trim()); a.href = 'tel:' + ph; a.title = l.phone; a.addEventListener('click', (e) => e.stopPropagation()); acts.append(a); }
       else if (l.email && window.HQ_MAIL) acts.append(btn('✉ Email', 'pl-call', (e) => { e.stopPropagation(); window.HQ_MAIL.compose({to: l.email}); }));
       st.acts.forEach(([label, to, cls]) => acts.append(btn(label, cls, (e) => { e.stopPropagation(); moveLead(l, to); })));
       const top = el('div', 'pl-top'); top.append(info, acts);
@@ -285,7 +285,7 @@
     if (!list.length) parts.push(el('p', 'pl-empty', q ? 'No company matches that. Try part of the name, the trade or the town.' : stepOf(cur).empty));
     else parts.push(ul);
     if (list.length > cap) parts.push(btn('Show more (' + (list.length - cap) + ' left)', 'ghost pl-more', () => { box.dataset.show = cap + 30; pipeline(); }));
-    parts.push(el('p', 'muted small', 'Hot ones are at the top. Tap a company to open its cheat sheet and study it before you call. After the call, tap what happened and it moves to the next tab by itself.'));
+    parts.push(el('p', 'muted small', 'Hot ones are at the top. Tap a company’s name to open its cheat sheet and study it before you call. After the call, tap what happened and it moves to the next tab by itself.'));
     box.replaceChildren(...parts);
   }
   function leadForm(l) {

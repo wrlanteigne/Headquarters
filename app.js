@@ -58,6 +58,16 @@
   // ---------- Data ----------
   async function load() {
     const q = (t, f) => (f ? f(sb.from(t).select('*')) : sb.from(t).select('*'));
+    // Supabase returns at most 1,000 rows per request, so big tables are fetched page by page
+    const all = async (t, f) => {
+      let rows = [];
+      for (let i = 0; ; i += 1000) {
+        const r = await q(t, (x) => f(x).range(i, i + 999));
+        if (r.error) return r;
+        rows = rows.concat(r.data || []);
+        if (!r.data || r.data.length < 1000) return {data: rows, error: null};
+      }
+    };
     const res = await Promise.all([
       q('shifts', (x) => x.order('date')),
       q('school_tasks', (x) => x.order('date').order('seq', {nullsFirst: false})),
@@ -67,7 +77,7 @@
       q('attention'), q('outreach'), q('clients'),
       q('activity_log', (x) => x.order('date', {ascending: false}).limit(30)),
       q('invest_snapshot'),
-      q('leads', (x) => x.order('updated_at', {ascending: false})),
+      all('leads', (x) => x.order('updated_at', {ascending: false}).order('id')),
       q('docs', (x) => x.order('updated_at', {ascending: false})),
       q('notes', (x) => x.order('created_at', {ascending: false})),
       q('settings'),
@@ -79,7 +89,7 @@
       q('rebateguard_requests', (x) => x.order('created_at', {ascending: false}).limit(100)),
       q('biz_todos', (x) => x.order('sort').order('created_at')),
       q('rebateguard_claims', (x) => x.order('created_at', {ascending: false}).limit(500)),
-      q('rebateguard_outreach', (x) => x.limit(5000)),
+      all('rebateguard_outreach', (x) => x.order('id')),
       q('day_ticks', (x) => x.eq('done', true).gte('date', addDays(today(), -45)).lt('date', today()))
     ]);
     const err = res.find((r) => r.error);
