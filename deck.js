@@ -219,7 +219,7 @@
       if (++frame % 60 === 0) rgb = acc();
       const dark = document.body.classList.contains('dark'), a = document.body.classList.contains('theme-mission') ? 1 : .6;
       ctx.clearRect(0, 0, W, H);
-      if (!dark) return;
+      if (!dark || document.body.classList.contains('theme-trail')) return; // Night ski has its contour lines instead
       const live = moving();
       for (const p of pts) {
         if (live) { p.x += p.vx; p.y += p.vy; if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10; }
