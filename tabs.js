@@ -349,10 +349,21 @@
     const costOf = (list) => { const o = list.reduce((a, g) => a + g.cost, 0), y = list.filter((g) => !g.cost).reduce((a, g) => a + (g.yearly || 0), 0); return [o ? big(o) : '', y ? big(y) + '/yr' : ''].filter(Boolean).join(' + '); };
     const openSpot = (s) => {
       const w = el('div', 'spot-sheet');
+      // One average for the whole spot (average of each place's or car's average), not one per group
+      const avgs = (s.groups || []).map(gAvg).filter((v) => v > 0);
+      if (avgs.length) { const top = el('div', 'spot-one'); top.append(el('span', '', 'Average ' + (s.unit || 'pick')), el('b', '', big(avg(avgs)))); w.append(top); }
       (s.groups || []).forEach((g) => {
-        const h = el('div', 'spot-gh'); const a = gAvg(g);
+        const h = el('div', 'spot-gh');
         const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
-        h.append(hl, el('div', 'spot-avg', a ? 'avg ' + big(a) : '')); w.append(h);
+        h.append(hl); w.append(h);
+        if (g.photo && g.photo.file) {
+          const f = el('figure', 'spot-photo'); const img = el('img'); img.loading = 'lazy'; img.alt = g.name;
+          img.src = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(g.photo.file) + '?width=900';
+          img.addEventListener('error', () => f.remove());
+          const cap = el('figcaption'); const a = el('a', '', 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons'); a.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file); a.target = '_blank'; a.rel = 'noopener';
+          if (g.photo.note) cap.append(g.photo.note + ' · '); cap.append(a);
+          f.append(img, cap); w.append(f);
+        }
         const ul = el('ul', 'spot-picks');
         (g.picks || []).forEach((x) => {
           const li = el('li'); const l = el('div');

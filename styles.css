@@ -1414,3 +1414,11 @@ a.btn.pl-call { text-decoration: none; }
 
 .reader-back { display: none; }
 @media (max-width: 899px) { .reader-back { display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 12px 0 8px; margin-left: -6px; border: 0; border-radius: 10px; background: rgba(var(--acc-rgb), .12); color: var(--fg); font: 600 15px var(--sans, inherit); cursor: pointer; } }
+
+/* Life goal sheet: one average, car photos */
+.spot-one { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(var(--acc-rgb), .06); }
+.spot-one span { font-size: 13px; color: var(--muted); } .spot-one b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.spot-photo { margin: 0 0 10px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: rgba(0, 0, 0, .2); }
+.spot-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.spot-photo figcaption { padding: 6px 10px; font-size: 11px; color: var(--muted); }
+.spot-photo figcaption a { color: inherit; }
