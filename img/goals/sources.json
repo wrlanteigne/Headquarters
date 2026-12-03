@@ -586,92 +586,28 @@
   ]
  },
  {
-  "id": "pick-cd-1",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://prod.pictures.autoscout24.net/listing-images/c172f3ac-0f45-42df-b8cb-ee29779dff25_8f4a765f-50c6-4c87-8e59-ade7ec0ebf32.jpg/1920x1080.webp"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-2",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://prod.pictures.autoscout24.net/listing-images/c172f3ac-0f45-42df-b8cb-ee29779dff25_a0ba9f51-c179-4992-bb7a-79644e47b459.jpg/1920x1080.webp"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-3",
-  "width": 1000,
+  "id": "pick-cd",
+  "all": 18,
   "from": [
    [
     "search",
-    "Land Rover Defender 110 blue white roof"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-4",
-  "width": 1000,
-  "from": [
+    "Defender 110 Td5"
+   ],
    [
     "search",
-    "Land Rover Defender 110 Td5 station wagon blue"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-5",
-  "width": 1000,
-  "from": [
+    "Defender 110 Tdi"
+   ],
    [
     "search",
-    "Land Rover Defender 110 Tdi blue"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-6",
-  "width": 1000,
-  "from": [
+    "Defender 110 Puma"
+   ],
    [
     "search",
-    "Land Rover Defender 110 Puma blue"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-7",
-  "width": 1000,
-  "from": [
+    "Defender 110 Station Wagon"
+   ],
    [
     "search",
-    "Land Rover Defender 110 station wagon white roof"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-8",
-  "width": 1000,
-  "from": [
-   [
-    "search",
-    "Land Rover Defender Td5 interior"
-   ]
-  ]
- },
- {
-  "id": "pick-cd-9",
-  "width": 1000,
-  "from": [
-   [
-    "search",
-    "Land Rover Defender 110 Tdi dashboard"
+    "Defender 110 interior"
    ]
   ]
  }

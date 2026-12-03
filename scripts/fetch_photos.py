@@ -95,7 +95,7 @@ def main():
             n = 0
             for kind, val in item['from']:
                 try:
-                    urls = page_images(val, item['all'] * 3)
+                    urls = [commons_thumb(f, item.get('width', 1000)) for f in commons_search(val, max(2, item['all'] // len(item['from'])))] if kind == 'search' else page_images(val, item['all'] * 3)
                 except Exception as e:
                     report.setdefault(item['id'] + ':errors', []).append('%s: %s' % (val[:80], e)); continue
                 for u in urls:
