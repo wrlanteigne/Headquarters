@@ -1576,3 +1576,5 @@ body.no-motion .reel-card img { animation: none; }
 .spot.hot { border-color: var(--accent); }
 .spot-goal .pl-act { margin-top: 8px; display: flex; justify-content: flex-end; }
 .spot-goal .bar { margin-top: 6px; }
+.course.tappable, .bz-panel.tappable, .lg-stat.tappable { cursor: pointer; }
+.course.tappable:hover, .lg-stat.tappable:hover { border-color: var(--accent); }

@@ -509,23 +509,35 @@
   }
   function subscriptions() {
     const box = $('subs-root'); if (!box) return;
-    const D = ctx.D, m = today().slice(0, 7);
+    const D = ctx.D;
+    const BN = {studio: 'Clearform Studio', sheets: 'ClearformSheets', rebateguard: 'RebateGuard', shared: 'Shared by all'};
     const biz = (D.costs || []).filter((c) => c.kind === 'business' && !c.once_month);
     const pers = (D.expenses || []).filter((e) => e.type === 'recurring');
-    const bt = biz.reduce((s, c) => s + (+c.monthly || 0), 0), pt = pers.reduce((s, e) => s + (+e.amount_cad || 0), 0);
-    const card = (k, v, n) => { const c = el('div', 'card'); c.append(el('div', 'k', k), el('div', 'v', v)); if (n) c.append(el('div', 'n', n)); return c; };
-    const cards = el('div', 'cards'); cards.append(card('Every month', money(bt + pt, 2), 'Business + personal'), card('Every year', money((bt + pt) * 12), 'If nothing changes'), card('Business', money(bt, 2) + '/mo', biz.length + ' tools'), card('Personal', money(pt, 2) + '/mo', pers.length + ' bills'));
-    const list = (title, rows, name, amt, note) => {
-      const p = el('div', 'panel'); const h = el('div', 'panel-h'); h.append(el('h2', '', title)); p.append(h);
-      const ul = el('ul', 'subs');
-      if (!rows.length) ul.append(el('li', 'muted', 'None.'));
-      rows.sort((a, b) => amt(b) - amt(a)).forEach((r) => { const li = el('li'); const l = el('div', 'grow'); l.append(el('b', '', name(r))); if (note(r)) l.append(el('span', 'muted small', note(r))); li.append(l, el('span', 'num', money(amt(r), 2))); ul.append(li); });
-      p.append(ul); return p;
+    const all = [
+      ...biz.map((c) => ({name: c.item, group: BN[c.business || 'shared'] || 'Business', mo: +c.monthly || 0, note: c.note || '', kind: 'biz'})),
+      ...pers.map((e) => ({name: e.item, group: 'Personal', mo: +e.amount_cad || 0, note: [e.category, e.note].filter(Boolean).join(' · '), kind: 'pers'}))
+    ].sort((a, b) => b.mo - a.mo);
+    const tot = all.reduce((s, r) => s + r.mo, 0);
+    const groups = {}; all.forEach((r) => { (groups[r.group] = groups[r.group] || []).push(r); });
+    const order = ['Personal', 'Shared by all', 'Clearform Studio', 'ClearformSheets', 'RebateGuard', 'Business'].filter((g) => groups[g]);
+    const sumOf = (rows) => rows.reduce((s, r) => s + r.mo, 0);
+    const sheetFor = (title, rows) => {
+      const w = el('div', 'spot-sheet');
+      const one = el('div', 'spot-one'); const l = el('div'); l.append(el('span', '', 'Every month'), el('small', '', money(sumOf(rows) * 12) + ' a year · ' + rows.length + ' charge' + (rows.length === 1 ? '' : 's'))); one.append(l, el('b', '', money(sumOf(rows), 2))); w.append(one);
+      rows.forEach((r) => { const d = el('div', 'spot-goal'); const t = el('div', 'spot-row'); const a = el('div'); a.append(el('b', '', r.name), el('span', '', r.note || r.group)); const b = el('div', 'lg-r'); b.append(el('b', '', money(r.mo, 2) + '/mo'), el('span', '', money(r.mo * 12) + '/yr')); t.append(a, b); d.append(t); w.append(d); });
+      w.append(el('p', 'lg-foot', 'Tell Claude to cancel or change one and it updates here.'));
+      U.sheet(title, w, {noFocus: true, wide: true});
     };
-    box.replaceChildren((() => { const h = el('div', 'page-h'); h.append(el('h2', 'big', 'Subscriptions')); return h; })(), cards,
-      list('Business tools', biz, (r) => r.item, (r) => +r.monthly || 0, (r) => [({studio: 'Clearform Studio', sheets: 'ClearformSheets', rebateguard: 'RebateGuard', shared: 'Shared by all'})[r.business || 'shared'], r.note].filter(Boolean).join(' · ')),
-      list('Personal bills', pers, (r) => r.item, (r) => +r.amount_cad || 0, (r) => r.category || r.note),
-      el('p', 'muted small', 'Only things that charge you again and again are here. One-time buys are on Money → Bought. The morning refresh adds new business charges it finds in Gmail or Stripe. Tell Claude to cancel or change one and it updates here.'));
+    const p = el('div', 'panel lg');
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Subscriptions'), el('span', 'muted small', all.length + ' charges')); p.append(h);
+    const hero = el('div', 'lg-hero'); const st = el('div', 'lg-stat tappable');
+    st.append(el('div', 'lg-k', 'Every month'), el('div', 'lg-big', money(tot, 2)), el('div', 'lg-n', money(tot * 12) + ' a year if nothing changes · tap for all'));
+    st.addEventListener('click', () => sheetFor('All subscriptions', all)); hero.append(st); p.append(hero);
+    const grid = el('div', 'spots');
+    order.forEach((g) => { const rows = groups[g]; const b = el('button', 'spot'); b.type = 'button'; b.append(el('span', 'spot-k', g), el('span', 'spot-v', money(sumOf(rows), 2) + '/mo'), el('span', 'spot-n', rows.length + ' · biggest: ' + rows[0].name)); b.addEventListener('click', () => sheetFor(g, rows)); grid.append(b); });
+    const yb = el('button', 'spot'); yb.type = 'button'; yb.append(el('span', 'spot-k', 'Biggest'), el('span', 'spot-v', all[0] ? money(all[0].mo, 2) : '—'), el('span', 'spot-n', all[0] ? all[0].name + ' · ' + Math.round(all[0].mo / (tot || 1) * 100) + '% of the total' : '')); yb.addEventListener('click', () => sheetFor('Biggest first', all.slice(0, 8))); grid.append(yb);
+    p.append(grid);
+    box.replaceChildren(p, el('p', 'muted small', 'Only things that charge you again and again are here. One-time buys are on Money → Spent. The morning refresh adds new business charges it finds in Gmail or Stripe.'));
   }
   function settings() {
     const box = $('settings-root'); if (!box) return;

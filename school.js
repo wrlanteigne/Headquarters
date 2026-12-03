@@ -103,6 +103,34 @@
     return li;
   }
 
+  function openCourse(c, mine, t) {
+    const w = el('div', 'spot-sheet');
+    const done = mine.filter((r) => r.done).length, total = mine.length, left = total - done;
+    const pct = total ? Math.round(done / total * 100) : 0;
+    const last = mine.reduce((m, r) => (r.date > m ? r.date : m), '');
+    const late = mine.filter((r) => !r.done && r.date < t);
+    const bar = (p) => { const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, p)) + '%'; b.append(i); return b; };
+    const row = (a, sub, v, vsub, extra) => { const d = el('div', 'spot-goal'); const r = el('div', 'spot-row'); const l = el('div'); l.append(el('b', '', a)); if (sub) l.append(el('span', '', sub)); const rr = el('div', 'lg-r'); rr.append(el('b', '', v)); if (vsub) rr.append(el('span', '', vsub)); r.append(l, rr); d.append(r); if (extra) d.append(extra); return d; };
+    const head = (a, sub) => { const h = el('div', 'spot-gh'); const l = el('div'); l.append(el('h4', '', a)); if (sub) l.append(el('span', '', sub)); h.append(l); return h; };
+    const one = el('div', 'spot-one'); const ol = el('div'); ol.append(el('span', '', done + ' of ' + total + ' tasks done'), el('small', '', last ? 'plan finishes ' + dayName(last, true) : '')); one.append(ol, el('b', '', pct + '%')); w.append(one);
+    // Pace: school days left (weekdays, skipping the winter break) vs tasks left
+    let days = 0; if (last) { for (let d = t; d <= last; d = addDays(d, 1)) { const wd = parse(d).getDay(); if (wd && wd < 6 && !(d >= '2026-12-19' && d <= '2027-01-03')) days++; } }
+    w.append(head('Pace'));
+    w.append(row(left + ' tasks left', days ? days + ' school days to go' : '', days ? (Math.round(left / days * 10) / 10) + '/day' : '—', 'needed'));
+    if (late.length) w.append(row(late.length + ' late', late.slice(0, 3).map((r) => r.task).join(' · '), 'catch up', ''));
+    const units = {}; mine.forEach((r) => { const k = r.unit || c.name; (units[k] = units[k] || []).push(r); });
+    const uk = Object.keys(units).sort((a, b) => { const fa = units[a].reduce((m, r) => (r.date < m ? r.date : m), '9'), fb = units[b].reduce((m, r) => (r.date < m ? r.date : m), '9'); return fa < fb ? -1 : 1; });
+    w.append(head('By unit', uk.length + ' units'));
+    uk.forEach((k) => { const L = units[k], dn = L.filter((r) => r.done).length, p = Math.round(dn / L.length * 100); const end = L.reduce((m, r) => (r.date > m ? r.date : m), ''); w.append(row(k, dn + ' of ' + L.length + ' done' + (end ? ' · ends ' + dayName(end) : ''), p + '%', '', bar(p))); });
+    const tests = mine.filter((r) => isTest(r)).sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (tests.length) { w.append(head('Tests and exams', tests.filter((r) => !r.done).length + ' to go')); tests.forEach((r) => { const n = daysTo(r.date, t); w.append(row(r.task.replace(/\s*\(.*?\)\s*$/, ''), dayName(r.date, true), r.done ? 'Done' : n <= 0 ? 'Today' : n + ' days', '')); }); }
+    const todo = mine.filter((r) => !r.done).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.seq || 0) - (b.seq || 0)));
+    w.append(head('Everything left', todo.length + ' tasks'));
+    const ul = el('ul', 'stlist small'); todo.slice(0, 60).forEach((r) => ul.append(taskRow(r, t, {showDay: true}))); w.append(ul);
+    const l = linkFor(c.k); if (l) w.append(U.btn('Open ' + c.name + ' ↗', 'mini', () => go(l)));
+    U.sheet(c.name, w, {noFocus: true, wide: true});
+  }
+
   function courseCard(c, tasks, t) {
     const mine = tasks.filter((r) => courseOf(r).k === c.k);
     const done = mine.filter((r) => r.done).length, total = mine.length;
@@ -110,8 +138,11 @@
     const next = mine.filter((r) => !r.done && isTest(r)).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
     const last = mine.reduce((m, r) => (r.date > m ? r.date : m), '');
     const pct = total ? Math.round(done / total * 100) : 0;
-    const card = el('div', 'course');
+    const card = el('div', 'course tappable');
     card.style.setProperty('--cc', c.color);
+    card.setAttribute('role', 'button'); card.tabIndex = 0; card.title = 'Tap for the full breakdown';
+    card.addEventListener('click', (e) => { if (e.target.closest('button')) return; openCourse(c, mine, t); });
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') openCourse(c, mine, t); });
     const h = el('div', 'course-h'); h.append(el('b', '', c.name), el('span', 'course-p', pct + '%'));
     const bar = el('div', 'pbar'); const i = el('i'); i.style.width = pct + '%'; bar.append(i);
     const stats = el('div', 'course-s');

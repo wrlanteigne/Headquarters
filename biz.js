@@ -485,6 +485,31 @@
     const D = ctx.D, parts = [];
     const S = Object.fromEntries(ORDER.map((k) => [k, stats(D, k)]));
     const shared = costsFor(D, 'shared'), sharedCost = shared.reduce((t, c) => t + (+c.monthly || 0), 0);
+    // Top: one big number for all businesses, tap for every dollar in and out
+    const madeAll = ORDER.reduce((t, k) => t + S[k].made, 0), ownAll = ORDER.reduce((t, k) => t + S[k].cost, 0), netAll = madeAll - ownAll - sharedCost;
+    const openAll = () => {
+      const w = el('div', 'spot-sheet');
+      const row = (a, sub, v, vsub) => { const d = el('div', 'spot-goal'); const r = el('div', 'spot-row'); const l = el('div'); l.append(el('b', '', a)); if (sub) l.append(el('span', '', sub)); const rr = el('div', 'lg-r'); rr.append(el('b', '', v)); if (vsub) rr.append(el('span', '', vsub)); r.append(l, rr); d.append(r); return d; };
+      const head = (a, sub) => { const h = el('div', 'spot-gh'); const l = el('div'); l.append(el('h4', '', a)); if (sub) l.append(el('span', '', sub)); h.append(l); return h; };
+      const one = el('div', 'spot-one'); const ol = el('div'); ol.append(el('span', '', 'Net after everything'), el('small', '', money(madeAll) + ' made · ' + money(ownAll + sharedCost, 2) + ' costs')); one.append(ol, el('b', '', money(netAll, 2))); w.append(one);
+      ORDER.forEach((k) => {
+        const B = BIZ[k], st = S[k], m = thisMonth();
+        w.append(head(B.name, money(st.made) + ' made · ' + money(st.cost, 2) + ' costs · ' + money(st.profit, 2) + ' profit'));
+        const inc = (D.income || []).filter(B.income).filter((r) => r.month === m);
+        inc.forEach((r) => w.append(row(r.source, r.note || 'income', '+' + money(r.amount_cad, 2))));
+        st.costs.slice().sort((a, b) => b.monthly - a.monthly).forEach((c) => w.append(row(c.item, c.once_month ? 'one time' : 'every month', '−' + money(c.monthly, 2))));
+        if (!inc.length && !st.costs.length) w.append(el('p', 'muted small', 'Nothing in or out this month.'));
+        w.append(row('Last 6 months', st.months.map((x) => x.label + ' ' + money(x.v)).join(' · '), money(st.allTime), 'all time'));
+      });
+      if (shared.length) { w.append(head('Shared by all', money(sharedCost, 2) + ' a month')); shared.forEach((c) => w.append(row(c.item, 'shared tool', '−' + money(c.monthly, 2)))); }
+      w.append(el('p', 'lg-foot', 'Meadow Park pay isn’t counted here; it lives on the Money tab.'));
+      window.HQ_UI.sheet('All businesses · this month', w, {noFocus: true, wide: true});
+    };
+    const top = el('div', 'panel lg'); const hero = el('div', 'lg-hero'); const stt = el('div', 'lg-stat tappable');
+    const bigN = el('div', 'lg-big', money(netAll, 2));
+    stt.append(el('div', 'lg-k', 'All businesses · net this month'), bigN, el('div', 'lg-n', money(madeAll) + ' made · ' + money(ownAll + sharedCost, 2) + ' costs · tap for every dollar'));
+    stt.addEventListener('click', openAll); hero.append(stt); top.append(hero); parts.push(top);
+    countUp(bigN, netAll, (x) => money(x, 2));
     const grid = el('div', 'bz-cards');
     ORDER.forEach((k) => {
       const B = BIZ[k], s = S[k];
@@ -506,7 +531,8 @@
     const made = ORDER.reduce((t, k) => t + S[k].made, 0), own = ORDER.reduce((t, k) => t + S[k].cost, 0);
     const k = el('div', 'bz-kpis');
     k.append(kpi('All made', made, null, 'this month'), kpi('Their own costs', own, (x) => money(x, 2), 'each business’s own'), kpi('Shared costs', sharedCost, (x) => money(x, 2), shared.map((c) => c.item).join(', ') || 'none'), kpi('Net after everything', made - own - sharedCost, (x) => money(x, 2), 'all businesses', made - own - sharedCost < 0));
-    parts.push(panel('All businesses together', 'shared costs aren’t split between them', k));
+    const together = panel('All businesses together', 'tap for every dollar', k); together.classList.add('tappable'); together.addEventListener('click', openAll);
+    parts.push(together);
     const goal = ((ctx.C && ctx.C.goalProgress) || [])[0];
     if (goal) parts.push(el('p', 'muted small bz-note', 'Goal: $5,000/month by Jan 1 · ' + goal.daysLeft + ' days left. Meadow Park pay isn’t counted here; it lives on the Money tab.'));
     return parts;
