@@ -367,28 +367,13 @@
           f.append(img);
         }
         if (vehicle) {
+          // One number: the car fully specced (base + the options in its build), and roughly what that is with BC taxes
+          const extra = ((g.spec && g.spec.items) || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0);
+          const full = (gAvg(g) || 0) + extra;
+          const withTax = full + full * 0.25 + Math.max(0, Math.min(full * 0.10, (full - 100000) * 0.20)); // 20% BC PST + 5% GST + federal luxury tax
           const pr = el('div', 'spot-cap');
-          pr.append(el('b', '', gAvg(g) ? big(gAvg(g)) : '—'), el('span', '', 'before tax' + (mine ? ' · ' + big(mine.cost) + ' all in with BC tax' : '')));
+          pr.append(el('b', '', big(full)), el('span', '', 'fully specced · ≈ ' + big(withTax) + ' with BC taxes'));
           f.append(pr);
-          const sp = g.spec;
-          if (sp) {
-            // Build sheet: colour, interior, each option with its price, then the total
-            const card = el('div', 'car-spec');
-            if (sp.colour) { const c = el('div', 'car-col'); const dot = el('i'); dot.style.background = sp.colour.hex; c.append(dot, document.createTextNode(sp.colour.name)); card.append(c); }
-            if (sp.interior) card.append(el('p', 'car-int', sp.interior));
-            const extra = (sp.items || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0);
-            if (sp.items) {
-              const dl = el('dl', 'car-rows');
-              sp.items.forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', typeof v === 'number' ? '' : 'inc', typeof v === 'number' ? '+' + big(v) : 'Included')));
-              card.append(dl);
-            }
-            const tot = el('div', 'car-tot');
-            const t1 = el('div'); t1.append(el('span', '', 'Options'), el('b', '', '+' + big(extra)));
-            const t2 = el('div'); t2.append(el('span', '', 'Car built like this'), el('b', '', big((gAvg(g) || 0) + extra)), el('small', '', 'before tax'));
-            tot.append(t1, t2); card.append(tot);
-            if (sp.src) card.append(el('p', 'car-src', sp.src));
-            f.append(card);
-          }
         }
         if (g.photo && (g.photo.file || g.photo.url)) {
           const cap = el('figcaption'); const a = el('a', '', g.photo.file ? 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons' : 'Photo'); a.href = g.photo.file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file) : g.photo.url; a.target = '_blank'; a.rel = 'noopener';
