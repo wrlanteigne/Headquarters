@@ -551,5 +551,25 @@
   "id": "classic-def-4",
   "note": "Classic Defender 110 photo from Wikimedia Commons, picked by hand",
   "from": []
+ },
+ {
+  "id": "pick-hag",
+  "all": 14,
+  "from": [
+   [
+    "page",
+    "https://www.hagerty.com/marketplace/auction/2000-land-rover-defender/5c75f002-0099-4e8d-942a-9f21836907fa"
+   ]
+  ]
+ },
+ {
+  "id": "pick-ecd",
+  "all": 10,
+  "from": [
+   [
+    "page",
+    "https://theshopmag.com/features/new-e-c-d-automotive-design-custom-keeps-it-classic/"
+   ]
+  ]
  }
 ]
