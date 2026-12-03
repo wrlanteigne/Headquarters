@@ -34,6 +34,9 @@
     b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-trail', trail);
     const acc = get('accent'), useAcc = trail ? '#E8590C' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
     root.style.setProperty('--cyan', useAcc); root.style.setProperty('--acc-rgb', hexRgb(useAcc));
+    // Trail map prints the countdowns on the day-pass header; other themes keep them under it
+    const st = $('status'), top = document.querySelector('.top');
+    if (st && top) { if (trail) top.firstElementChild.append(st); else if (st.parentNode !== top.parentNode) top.after(st); }
     b.dataset.size = get('textSize');
     b.classList.toggle('compact', !!get('compact'));
     b.classList.toggle('no-motion', !get('motion'));

@@ -90,3 +90,71 @@ body.theme-trail .bz-k, body.theme-trail .rg-o, body.theme-trail .rg-day, body.t
   letter-spacing: .01em !important; font-family: var(--sign) !important; font-weight: 600;
 }
 body.theme-trail .bz-k { font-size: 14px; }
+
+/* ===== The day pass: Today's header is a lift ticket =====
+   Orange product band + lanyard hole on the left, your day printed on the pass,
+   a perforated tear-off stub on the right with the clock and a barcode.
+   prefs.js moves #status inside the header while this theme is on. */
+body.theme-trail[data-view="today"] .top, body.theme-trail:not([data-view]) .top {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 0;
+}
+body.theme-trail .top {
+  position: relative; margin: 4px 0 22px; background: #fff; border-radius: 14px;
+  border-left: 12px solid var(--lift);
+  box-shadow: 0 1px 0 var(--line2), 0 18px 34px -22px rgba(19, 36, 59, .55);
+}
+body.theme-trail .top > div:first-child { padding: 20px 24px 18px 30px; min-width: 0; }
+body.theme-trail .top::before { /* lanyard hole */
+  content: ""; position: absolute; left: 10px; top: 18px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--bg); box-shadow: inset 0 1px 2px rgba(19, 36, 59, .35);
+}
+body.theme-trail .top .eyebrow::after { content: "  ·  Day pass"; color: var(--lift); font-weight: 600; }
+
+/* The stub */
+body.theme-trail .top .clock {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-end;
+  margin: 0; padding: 18px 24px 64px 28px; min-width: 190px;
+  border-left: 2px dashed var(--line2);
+  background: repeating-linear-gradient(90deg, var(--fg) 0 2px, transparent 2px 4px, var(--fg) 4px 5px, transparent 5px 9px, var(--fg) 9px 12px, transparent 12px 14px) right 24px bottom 18px / 128px 30px no-repeat;
+}
+body.theme-trail .top .clock::before, body.theme-trail .top .clock::after { /* perforation notches */
+  content: ""; position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--bg);
+}
+body.theme-trail .top .clock::before { top: -10px; box-shadow: inset 0 -1px 0 var(--line2); }
+body.theme-trail .top .clock::after { bottom: -10px; box-shadow: inset 0 1px 0 var(--line2); }
+
+/* Countdowns printed on the pass: fields split by thin rules, no boxes */
+body.theme-trail .top .status {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; gap: 0;
+  margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); overflow: visible;
+}
+body.theme-trail .top .stat { background: none !important; border: 0 !important; border-left: 1px solid var(--line) !important; border-radius: 0 !important; padding: 0 14px !important; }
+body.theme-trail .top .stat:first-child { border-left: 0 !important; padding-left: 0 !important; }
+body.theme-trail .top .stat .v { font-size: 22px; }
+
+@media (max-width: 760px) {
+  body.theme-trail .top { border-left-width: 8px; border-radius: 12px; }
+  body.theme-trail .top > div:first-child { padding: 16px 14px 14px 22px; }
+  body.theme-trail .top::before { left: 7px; top: 14px; width: 9px; height: 9px; }
+  /* Phone: the stub tears off along the bottom instead of the side */
+  body.theme-trail[data-view="today"] .top, body.theme-trail:not([data-view]) .top { grid-template-columns: minmax(0, 1fr); }
+  body.theme-trail .top .clock {
+    min-width: 0; flex-direction: row; align-items: center; justify-content: flex-start; font-size: 24px;
+    padding: 12px 14px 12px 22px; border-left: 0; border-top: 2px dashed var(--line2);
+    background-position: right 14px center; background-size: 96px 24px;
+  }
+  body.theme-trail .top .clock::before { left: -19px; top: -11px; }
+  body.theme-trail .top .clock::after { left: auto; right: -10px; top: -11px; bottom: auto; box-shadow: inset 0 -1px 0 var(--line2); }
+  body.theme-trail .top .status { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.theme-trail .top .stat { padding: 0 8px !important; }
+  body.theme-trail .top .stat .v { font-size: 17px; }
+}
+
+/* Rings, countdown and weather sit on one board (like the lift-status board at the base), not three loose cards */
+body.theme-trail .deck { gap: 0; background: rgba(255, 255, 255, .94); border: 1px solid var(--line); border-radius: 6px; }
+body.theme-trail .deck .dk-side { gap: 0; border-left: 1px solid var(--line); }
+body.theme-trail .deck .dk-tile { border: 0 !important; border-radius: 0 !important; background: none !important; }
+body.theme-trail .deck .dk-side .dk-tile + .dk-tile { border-top: 1px solid var(--line) !important; }
+@media (max-width: 760px) {
+  body.theme-trail .deck .dk-side { border-left: 0; border-top: 1px solid var(--line); }
+}
