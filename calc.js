@@ -132,14 +132,15 @@
     const balancesAsOf = acc.map((a) => a.as_of).filter(Boolean).sort().pop() || null;
 
     // Paycheque split
-    const claude = Math.ceil(G.SPLIT.claudeMonthly * 12 / 26);
-    const split = (c) => { const save = Math.round(c * G.SPLIT.save / 100), tfsa = Math.round(c * G.SPLIT.tfsa / 100); return {save, tfsa, claude, spend: Math.round(c - save - tfsa - claude)}; };
-    const sNext = split(afterOff), sLast = split(lastPay ? +lastPay.net_cad : 0);
+    // Claude Max is paid in full from the first paycheque of each month (payday on the 1st–14th); the second cheque pays none
+    const claudeFor = (date) => (date && +String(date).slice(8, 10) <= 14 ? G.SPLIT.claudeMonthly : 0);
+    const split = (c, date) => { const claude = claudeFor(date), save = Math.round(c * G.SPLIT.save / 100), tfsa = Math.round(c * G.SPLIT.tfsa / 100); return {save, tfsa, claude, spend: Math.round(c - save - tfsa - claude)}; };
+    const sNext = split(afterOff, nextPay.date), sLast = split(lastPay ? +lastPay.net_cad : 0, lastPay && lastPay.paid);
     const paySplit = [
       ...payOff.map((e) => ({bucket: e.item.replace(/ \(.*\)$/, '') + ' · one time', share: 'Off the top', next: +e.amount_cad || 0, last: 0})),
       {bucket: 'Switzerland or school fund', share: G.SPLIT.save + '%', next: sNext.save, last: sLast.save},
       {bucket: 'TFSA investing', share: G.SPLIT.tfsa + '%', next: sNext.tfsa, last: sLast.tfsa},
-      {bucket: 'Claude Max', share: '$' + claude + ' flat', next: claude, last: claude},
+      {bucket: 'Claude Max', share: 'Full month, 1st cheque', next: sNext.claude, last: sLast.claude},
       {bucket: 'Spending (buffer included)', share: 'The rest', next: sNext.spend, last: sLast.spend}
     ];
 
