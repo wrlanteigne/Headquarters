@@ -283,12 +283,56 @@
     hero.append(stat('Your number', big(number), saved), stat('Make a month', big(needMo / keep), el('div', 'lg-n', 'Before tax · invested ' + yrs + ' years at ' + Math.round(growth * 100) + '%')));
     p.append(hero);
 
-    const grid = el('div', 'lg-grid');
-    items.forEach((g) => {
-      const d = el('details', 'lg-item'); const sm = el('summary');
-      const l = el('div'); l.append(el('b', '', g.what), el('span', '', g.sub || ''));
-      const r = el('div', 'lg-r'); r.append(el('b', '', g.cost ? big(g.cost) : big(g.yearly) + '/yr'), el('span', '', big(mo(g)) + '/mo'));
-      sm.append(l, r); d.append(sm, el('p', '', g.note || '')); grid.append(d);
+    // Spots: one small tile per kind of goal (Houses, Cars, Boat…). Tap one to see every goal in it and real listings with average prices.
+    const R = Object.assign({usd: 1.4, eur: 1.6, chf: 1.75}, L.rates || {});
+    const cad = (x) => x.cad || (x.eur ? x.eur * R.eur : x.chf ? x.chf * R.chf : x.usd ? x.usd * R.usd : 0);
+    const avg = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
+    const gAvg = (g) => avg((g.picks || []).map(cad).filter((v) => v > 0));
+    const spots = (L.spots || []).map((s) => ({...s, items: items.filter((g) => (s.goals || []).includes(g.what))}));
+    const left = items.filter((g) => !spots.some((s) => s.items.includes(g)));
+    if (left.length) spots.push({id: 'other', name: 'Other', sub: '', items: left});
+    const costOf = (list) => { const o = list.reduce((a, g) => a + g.cost, 0), y = list.filter((g) => !g.cost).reduce((a, g) => a + (g.yearly || 0), 0); return [o ? big(o) : '', y ? big(y) + '/yr' : ''].filter(Boolean).join(' + '); };
+    const openSpot = (s) => {
+      const w = el('div', 'spot-sheet');
+      (s.groups || []).forEach((g) => {
+        const h = el('div', 'spot-gh'); const a = gAvg(g);
+        const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
+        h.append(hl, el('div', 'spot-avg', a ? 'avg ' + big(a) : '')); w.append(h);
+        const ul = el('ul', 'spot-picks');
+        (g.picks || []).forEach((x) => {
+          const li = el('li'); const l = el('div');
+          const nm = x.url ? el('a', '', x.name) : el('b', '', x.name);
+          if (x.url) { nm.href = x.url; nm.target = '_blank'; nm.rel = 'noopener'; }
+          l.append(nm); if (x.note) l.append(el('span', '', x.note));
+          const v = cad(x), orig = x.eur ? '€' + (x.eur / 1e6).toFixed(2) + 'M' : x.chf ? 'CHF ' + (x.chf / 1e6).toFixed(2) + 'M' : '';
+          const r = el('div', 'lg-r'); r.append(el('b', '', x.ask ? 'On request' : big(v))); if (orig) r.append(el('span', '', orig));
+          li.append(l, r); ul.append(li);
+        });
+        w.append(ul);
+      });
+      if (s.items.length) {
+        w.append(el('h4', 'spot-plan', 'In your plan'));
+        s.items.forEach((g) => {
+          const d = el('div', 'spot-goal'); const t = el('div', 'spot-row');
+          const l = el('div'); l.append(el('b', '', g.what), el('span', '', g.sub || ''));
+          const r = el('div', 'lg-r'); r.append(el('b', '', g.cost ? big(g.cost) : big(g.yearly) + '/yr'), el('span', '', big(mo(g)) + '/mo to save'));
+          t.append(l, r); d.append(t); if (g.note) d.append(el('p', '', g.note)); w.append(d);
+        });
+      }
+      if (s.groups) w.append(el('p', 'lg-foot', 'Asking prices from listings on ' + day(L.checked) + ', in CAD (' + (L.fx || '') + '). Cars before tax. Tap a name to open the listing.'));
+      window.HQ_UI.sheet(s.name, w, {noFocus: true, wide: true});
+    };
+    const grid = el('div', 'spots');
+    spots.forEach((s) => {
+      const b = el('button', 'spot'); b.type = 'button';
+      const n = (s.groups || []).length, avgs = (s.groups || []).map(gAvg).filter((v) => v > 0);
+      b.append(el('span', 'spot-k', s.name));
+      if (avgs.length) {
+        b.append(el('span', 'spot-v', big(avg(avgs))), el('span', 'spot-n', 'avg a ' + (s.unit || 'pick') + ' · ' + n + ' ' + (s.unit || 'pick') + (n === 1 ? '' : 's')));
+      } else {
+        b.append(el('span', 'spot-v', costOf(s.items)), el('span', 'spot-n', s.sub || (s.items.length + ' goals')));
+      }
+      b.addEventListener('click', () => openSpot(s)); grid.append(b);
     });
     p.append(grid);
 
@@ -299,7 +343,7 @@
       const top = el('div', 'lg-lt'); top.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
       li.append(top, bar(pct)); lv.append(li);
     });
-    p.append(lv, el('p', 'lg-foot', 'Tap a goal to see where the price comes from. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
+    p.append(lv, el('p', 'lg-foot', 'Tap a spot to see your goals and real listings. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
     box.replaceChildren(p);
   }
 
