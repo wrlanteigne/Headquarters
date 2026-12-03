@@ -124,6 +124,7 @@
       let bumped = null;
       if (!silent && order.indexOf(stage) > order.indexOf(was) && stage !== 'lost') { bumped = await bumpOutreach(stage); ctx.rerender(); }
       if (!silent) window.HQ_UI.undoable(l.business + ' → ' + stepOf(stage).tab + (bumped ? ' (counted in outreach)' : '') + '.', async () => { await moveLead(l, was, true); await unbump(bumped); ctx.rerender(); });
+      if (!silent && stage === 'signed') addClient(l);
     }
   }
   const PRI = {A: 'Hot', B: '', C: 'Check first'};
@@ -288,6 +289,31 @@
     parts.push(el('p', 'muted small', 'Hot ones are at the top. Tap a company’s name to open its cheat sheet and study it before you call. After the call, tap what happened and it moves to the next tab by itself.'));
     box.replaceChildren(...parts);
   }
+  // Signed → also a row in Website clients (plan, price, payments). Skips if that business is already a client.
+  const CLIENT_PLANS = {studio: [['Launch', 300], ['Grow', 500]], rebateguard: [['Monthly', 149], ['Founding', 99]]};
+  function addClient(l) {
+    const biz = l.biz || 'studio', plans = CLIENT_PLANS[biz] || CLIENT_PLANS.studio;
+    const same = (ctx.D.clients || []).find((c) => (c.biz || 'studio') === biz && c.business.trim().toLowerCase() === l.business.trim().toLowerCase());
+    if (same) return;
+    const f = el('div', 'form');
+    f.append(el('p', 'small', 'Add ' + l.business + ' to your clients so their plan and payments are tracked.'),
+      U.field('Plan', 'plan', 'select', null, {options: plans.map(([n, m]) => [n, n + ' · $' + m + '/mo'])}),
+      U.field('Starts', 'started', 'date', today()));
+    f.querySelector('[name=plan]').value = biz === 'studio' ? 'Grow' : plans[0][0];
+    const ok = btn('Add client', 'primary'), skip = btn('Skip', 'ghost');
+    const sh = U.sheet('New client 🎉', f, {actions: [ok, skip]});
+    skip.addEventListener('click', () => sh.close());
+    ok.addEventListener('click', async () => {
+      const v = U.values(f), plan = plans.find(([n]) => n === v.plan) || plans[0], started = v.started || today();
+      const row = {id: 'c-' + Date.now().toString(36), user_id: ctx.user.id, biz, business: l.business, contact: l.contact || null, email: l.email || null,
+        plan: plan[0], monthly: plan[1], status: 'active', started, next_due: started, note: 'Signed from the call list'};
+      ok.disabled = true;
+      const {data, error} = await ctx.sb.from('clients').insert(row).select().single();
+      if (error) { ok.disabled = false; ctx.toast('Not saved: ' + error.message); return; }
+      ctx.D.clients = (ctx.D.clients || []).concat(data); sh.close(); ctx.rerender();
+      window.HQ_UI.undoable(l.business + ' added to clients.', async () => { const {error: e2} = await ctx.sb.from('clients').delete().eq('id', data.id); if (e2) throw e2; ctx.D.clients = ctx.D.clients.filter((c) => c.id !== data.id); ctx.rerender(); });
+    });
+  }
   function leadForm(l) {
     const isNew = !l || !l.id; l = l || {};
     const f = el('div', 'form');
@@ -311,7 +337,7 @@
     if (del) acts.push(del);
     const sh = U.sheet(isNew ? 'New lead' : l.business, f, {actions: acts});
     ok.addEventListener('click', async () => {
-      const v = U.values(f);
+      const v = U.values(f), wasStage = l.stage;
       if (!v.business) { ctx.toast('Add the business name.'); return; }
       const row = {business: v.business, contact: v.contact || null, town: v.town || null, email: v.email || null, phone: v.phone || null, stage: v.stage, trade: v.trade || null, priority: v.priority || null, website: v.website || null, preview_url: v.preview_url || null, next_step: v.next_step || null, next_date: v.next_date || null, note: v.note || null, updated_at: new Date().toISOString()};
       ok.disabled = true;
@@ -329,6 +355,7 @@
         if (order.indexOf(v.stage) > order.indexOf(prev) && v.stage !== 'lost') await bumpOutreach(v.stage);
       }
       sh.close(); ctx.toast('Saved.'); ctx.rerender();
+      if (v.stage === 'signed' && wasStage !== 'signed') addClient(isNew ? ctx.D.leads[ctx.D.leads.length - 1] : l);
     });
     if (del) del.addEventListener('click', async () => {
       if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Tap again to delete'; return; }
