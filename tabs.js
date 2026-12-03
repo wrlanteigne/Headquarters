@@ -162,11 +162,11 @@
       card('Saved long-term', money(C.savingsTotal), 'Savings accounts + TFSA'),
       card(g.name, money(g.saved) + ' / ' + money(g.target), ['At ' + C.G.SPLIT.save + '% a paycheque you hit it around ' + day(g.eta), '~' + money(g.nextSave) + ' from your ' + day(C.job.nextPay.date) + ' cheque'], {bar: g.pct}),
       card('Checking', money(C.sweep.checking), ['Cap $750 + ' + money(C.sweep.reserved) + ' set aside (trips, Léa)', 'Move to savings: ' + money(C.sweep.move)]));
-    fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend, 2)), card('Profit', money(C.businessNet, 2), null, {hot: C.businessNet < 0}));
+    fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend, 2), 'Itemized on Subscriptions'), card('Profit', money(C.businessNet, 2), null, {hot: C.businessNet < 0}));
     // Monthly costs only here; anything one-time lives under Bought
-    fill('biz-costs', table([['Cost', (r) => r.item], ['Per month', (r) => money(r.monthly, 2), 1], ['Note', (r) => r.note || '']], C.bizCosts.filter((r) => !r.once_month)));
+    fill('biz-costs');
     const unpaid = C.plannedUpcoming.filter((r) => r.type === 'planned');
-    fill('pers-cards', card('Monthly bills', money(C.personalRecurring), 'Every month · see Subscriptions'), card('Planned, not paid yet', money(unpaid.reduce((a, r) => a + (+r.amount_cad || 0), 0)), unpaid.length + (unpaid.length === 1 ? ' thing' : ' things') + ' coming up'));
+    fill('pers-cards', card('Planned, not paid yet', money(unpaid.reduce((a, r) => a + (+r.amount_cad || 0), 0)), unpaid.length + (unpaid.length === 1 ? ' thing' : ' things') + ' coming up'));
     const mon = (s) => window.HQ_CALC.parse(String(s).slice(0, 7) + '-01').toLocaleDateString('en-CA', {month: 'short', year: 'numeric'});
     const markPaid = (r) => { const b = el('button', 'btn mini', 'Mark paid'); b.type = 'button'; b.addEventListener('click', async () => {
       const prev = {type: r.type, paid_on: r.paid_on || null}, now = ymdLocal(new Date());
