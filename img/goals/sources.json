@@ -1,5 +1,25 @@
 [
  {
+  "id": "como-house",
+  "note": "Concrete and glass villa on Lake Como (Engel & V\u00f6lkers listing photo)",
+  "from": [
+   [
+    "url",
+    "https://uploadcare.engelvoelkers.com/d721fc27-023c-4fb2-9506-f3f4e36eb6d1/-/format/jpeg/-/resize/1000x/"
+   ]
+  ]
+ },
+ {
+  "id": "geneva-house",
+  "note": "Villa with pool and garden by Lake Geneva (Engel & V\u00f6lkers listing photo)",
+  "from": [
+   [
+    "url",
+    "https://uploadcare.engelvoelkers.com/9a36ab6f-37ce-4dd0-a75c-92d6666e984a/-/format/jpeg/-/resize/1000x/"
+   ]
+  ]
+ },
+ {
   "id": "puro-1",
   "width": 1000,
   "from": [
@@ -356,16 +376,6 @@
   ]
  },
  {
-  "id": "sl43-4",
-  "width": 1000,
-  "from": [
-   [
-    "search",
-    "Mercedes-AMG SL R232 rear"
-   ]
-  ]
- },
- {
   "id": "boat",
   "width": 1000,
   "from": [
@@ -572,276 +582,6 @@
    [
     "url",
     "https://images.boatsgroup.com/resize/1/49/40/2021-azimut-s8-power-10404940-20261125014008236-20.jpg?w=1280"
-   ]
-  ]
- },
- {
-  "id": "pick-como-1",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/7e4b6e01-0951-4b0e-828b-3ffca24aa605/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-2",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/d25beed1-852b-4f02-81e0-e366b37235fb/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-3",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/96331a66-7767-472d-9a64-19eb17d4e1fe/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-4",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/e2269c3b-3a08-4edf-a274-3acfd2aabede/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-5",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/88459644-e9f0-4762-a1ee-775892c1070b/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-6",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/d721fc27-023c-4fb2-9506-f3f4e36eb6d1/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-7",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/bdf90249-a572-435d-9a4c-e6f41e6b5558/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-8",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/1bb693a0-df3b-47db-a32f-18e78ef66cf2/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-9",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/4e809d02-5f79-4add-861c-af1a74ce079b/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-como-10",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/21e5ae57-4a48-4c88-bf61-9ecb23c7d8c6/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-1",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/64abf87f-3563-4007-9b8c-26f18e1b1b2f/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-2",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/1de49abb-f659-4d22-8279-e22e6c80559c/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-3",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/d7507b77-b58e-43d2-aa94-c9d66140da62/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-4",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/1a2eb0f5-ac2a-4c24-8034-0a45e4bf4d24/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-5",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/76c560e3-409d-460a-8253-fcd4fd161ddd/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-6",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/268d1705-86c2-4459-b9a8-7a67814e9c9e/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-7",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/b0a118e0-1757-4dad-a93d-29585d040aa8/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-8",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/8655643d-eb69-48e5-bb52-427f5f73422f/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-9",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/efb9e6a4-e4d8-4233-8526-6d3c57a1e6fd/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-10",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/759a2aae-bc5f-4415-9290-61b479036716/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-11",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/cc4e21bb-385b-492d-a713-153ed7c16436/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva-12",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://uploadcare.engelvoelkers.com/9a36ab6f-37ce-4dd0-a75c-92d6666e984a/-/format/jpeg/-/resize/1000x/"
-   ]
-  ]
- },
- {
-  "id": "pick-corseaux-38",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_38_l_gal.jpg"
-   ]
-  ]
- },
- {
-  "id": "pick-corseaux-37",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_37_l_gal.jpg"
-   ]
-  ]
- },
- {
-  "id": "pick-corseaux-18",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_18_l_gal.jpg"
-   ]
-  ]
- },
- {
-  "id": "pick-corseaux-14",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_14_l_gal.jpg"
-   ]
-  ]
- },
- {
-  "id": "pick-corseaux-26",
-  "width": 1000,
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_26_l_gal.jpg"
    ]
   ]
  }
