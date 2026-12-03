@@ -1,149 +1,44 @@
 {
- "como-house": {
-  "ok": "https://storage.googleapis.com/profile-engine-public-prod/shop_profile_images/ccb6818c-85c8-4e75-ae3b-d684f0adf012_ingresso.jpg",
-  "bytes": 110912
- },
- "geneva-house": {
-  "ok": "https://storage.googleapis.com/profile-engine-public-prod/shop_profile_images/032e0c18-9ba6-40e3-b0b9-bec8875b5e25_backbone_512256-A_046_HD.jpg",
-  "bytes": 139276
- },
- "puro-1": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Ferrari_Purosangue_IMG_9554.jpg/1280px-Ferrari_Purosangue_IMG_9554.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 97046
- },
- "puro-2": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Ferrari_Purosangue_DSC_7775.jpg/1280px-Ferrari_Purosangue_DSC_7775.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 59562
- },
- "puro-3": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Ferrari_Purosangue_DSC_7776.jpg/1280px-Ferrari_Purosangue_DSC_7776.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 62846
- },
- "puro-4": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Ferrari_Purosangue_DSC_7777.jpg/1280px-Ferrari_Purosangue_DSC_7777.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 75748
- },
- "puro-5": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Ferrari_Purosangue_DSC_7778.jpg/1280px-Ferrari_Purosangue_DSC_7778.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 81474
- },
- "puro-6": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Ferrari_Purosangue_DSC_7783.jpg/1280px-Ferrari_Purosangue_DSC_7783.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 87084
- },
- "puro-7": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Ferrari_Purosangue_Auto_Zuerich_2025_DSC_3647.jpg/1280px-Ferrari_Purosangue_Auto_Zuerich_2025_DSC_3647.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 66514
- },
+ "pick-como-1": "https://a.storyblok.com/f/209096/900x900/27c18aaf01/interior-kitchen.jpg",
+ "pick-como-2": "https://a.storyblok.com/f/209096/900x900/27c18aaf01/interior-kitchen.jpg",
+ "pick-geneva-1": "https://a.storyblok.com/f/209096/900x900/27c18aaf01/interior-kitchen.jpg",
+ "pick-geneva-2": "https://a.storyblok.com/f/209096/900x900/27c18aaf01/interior-kitchen.jpg",
+ "pick-geneva-3": "https://a.storyblok.com/f/209096/900x900/27c18aaf01/interior-kitchen.jpg",
+ "puro-1": "kept",
+ "puro-2": "kept",
+ "puro-3": "kept",
+ "puro-4": "kept",
+ "puro-5": "kept",
+ "puro-6": "kept",
+ "puro-7": "kept",
  "rr": "kept",
- "rr-1": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2811%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2811%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 42460
- },
- "rr-2": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2812%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2812%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 57706
- },
- "rr-3": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/54/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2815%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2815%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 59394
- },
- "rr-4": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2816%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2816%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 69040
- },
- "rr-5": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2817%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2817%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 77590
- },
- "rr-6": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2821%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2821%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 51268
- },
- "rr-7": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2824%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2824%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 52698
- },
- "rr-8": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2825%29.jpg/1280px-Land_Rover_Range_Rover_P615_SV_LWB_L460_Ostuni_Pearl_White_%2825%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 71574
- },
- "rr-9": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Land_Rover_Range_Rover_SV_L_P615_SV_Serenity_Exterior_L460_Belgravia_Green_%281%29.jpg/1280px-Land_Rover_Range_Rover_SV_L_P615_SV_Serenity_Exterior_L460_Belgravia_Green_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 180274
- },
+ "rr-1": "kept",
+ "rr-2": "kept",
+ "rr-3": "kept",
+ "rr-4": "kept",
+ "rr-5": "kept",
+ "rr-6": "kept",
+ "rr-7": "kept",
+ "rr-8": "kept",
+ "rr-9": "kept",
  "p911": "kept",
- "p911-1": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/2023_Porsche_992_Turbo_S_in_Peridot_Metallic%2C_front_left.jpg/1280px-2023_Porsche_992_Turbo_S_in_Peridot_Metallic%2C_front_left.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 89098
- },
- "p911-2": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Porsche_992_Turbo_S_1X7A0411.jpg/1280px-Porsche_992_Turbo_S_1X7A0411.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 67958
- },
- "p911-3": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Porsche_992_Turbo_S_1X7A0413.jpg/1280px-Porsche_992_Turbo_S_1X7A0413.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 72884
- },
- "p911-4": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Porsche_992_Turbo_S_1X7A6046.jpg/1280px-Porsche_992_Turbo_S_1X7A6046.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 181968
- },
- "p911-5": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/2025_Porsche_992_Turbo_S_convertible_Auto_Zuerich_2025_DSC_3592.jpg/1280px-2025_Porsche_992_Turbo_S_convertible_Auto_Zuerich_2025_DSC_3592.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 96872
- },
- "p911-6": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/2025_Porsche_992_Turbo_S_convertible_Auto_Zuerich_2025_DSC_3268.jpg/1280px-2025_Porsche_992_Turbo_S_convertible_Auto_Zuerich_2025_DSC_3268.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 73200
- },
- "p911-7": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/2025_Porsche_992_Turbo_S_convertible_Auto_Zuerich_2025_DSC_3270.jpg/1280px-2025_Porsche_992_Turbo_S_convertible_Auto_Zuerich_2025_DSC_3270.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 86356
- },
- "defender": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/2021_Land_Rover_Defender_X-Dynamic_SE_PHEV_Automatic.jpg/1280px-2021_Land_Rover_Defender_X-Dynamic_SE_PHEV_Automatic.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 107528
- },
- "defender-1": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/Land_Rover_Defender_110_L663_Hakuba_Silver_%282%29.jpg/1280px-Land_Rover_Defender_110_L663_Hakuba_Silver_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 125478
- },
- "defender-2": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Land_Rover_Defender_110_L663_Hakuba_Silver_%286%29.jpg/1280px-Land_Rover_Defender_110_L663_Hakuba_Silver_%286%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 95928
- },
- "defender-3": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/2020_Land_Rover_Defender_X_MHEV.jpg/1280px-2020_Land_Rover_Defender_X_MHEV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 152970
- },
- "defender-4": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/2020_Land_Rover_Defender_S_Diesel_Automatic_2.0_Interior.jpg/1280px-2020_Land_Rover_Defender_S_Diesel_Automatic_2.0_Interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 68854
- },
- "sl43": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Mercedes-AMG_SL43_R232.jpg/1280px-Mercedes-AMG_SL43_R232.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 99284
- },
- "sl43-1": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/2022_Mercedes-AMG_SL_55_rear_white.jpg/1280px-2022_Mercedes-AMG_SL_55_rear_white.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 46034
- },
- "sl43-2": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Mercedes-AMG_SL_63_%28R232%29_1X7A7444.jpg/1280px-Mercedes-AMG_SL_63_%28R232%29_1X7A7444.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 87234
- },
- "sl43-3": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Mercedes-AMG_SL_63_4MATIC%2B_%28R232%29_interior.jpg/1280px-Mercedes-AMG_SL_63_4MATIC%2B_%28R232%29_interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 99756
- },
- "sl43-4:errors": [
-  "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Mercedes-AMG_SL43_R232_rear.jpg/1280px-Mercedes-AMG_SL43_R232_r: HTTP Error 503: Service Unavailable"
- ],
- "sl43-4": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/2022_Mercedes-AMG_SL_55_rear_white.jpg/1280px-2022_Mercedes-AMG_SL_55_rear_white.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 46034
- },
+ "p911-1": "kept",
+ "p911-2": "kept",
+ "p911-3": "kept",
+ "p911-4": "kept",
+ "p911-5": "kept",
+ "p911-6": "kept",
+ "p911-7": "kept",
+ "defender": "kept",
+ "defender-1": "kept",
+ "defender-2": "kept",
+ "defender-3": "kept",
+ "defender-4": "kept",
+ "sl43": "kept",
+ "sl43-1": "kept",
+ "sl43-2": "kept",
+ "sl43-3": "kept",
+ "sl43-4": "kept",
  "boat": "kept",
  "boat-1": "kept",
  "boat-2": "kept",
