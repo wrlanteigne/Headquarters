@@ -357,7 +357,7 @@
         const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
         h.append(hl); w.append(h);
         if (g.photo && (g.photo.file || g.photo.url)) {
-          const f = el('figure', 'spot-photo'); const img = el('img'); img.loading = 'lazy'; img.alt = g.name;
+          const f = el('figure', 'spot-photo'); const img = el('img'); img.loading = 'lazy'; img.alt = g.name; img.referrerPolicy = 'no-referrer';
           img.src = g.photo.url || 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(g.photo.file) + '?width=900';
           img.addEventListener('error', () => f.remove());
           const cap = el('figcaption'); const a = el('a', '', g.photo.file ? 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons' : 'Photo'); a.href = g.photo.file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file) : g.photo.url; a.target = '_blank'; a.rel = 'noopener';
