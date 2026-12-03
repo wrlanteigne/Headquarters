@@ -257,7 +257,7 @@
     st.append(el('div', 'lg-k', 'Everything you have'), bigN, el('div', 'lg-n', money(cash) + ' in the bank · ' + money(tfsa) + ' in your TFSA'));
     st.classList.add('tappable'); st.addEventListener('click', openAccounts); hero.append(st); p.append(hero);
     const grid = el('div', 'spots');
-    const tile = (k, v, n, fn, hot) => { const b = el('button', 'spot' + (hot ? ' hot' : '')); b.type = 'button'; b.append(el('span', 'spot-k', k), el('span', 'spot-v', v), el('span', 'spot-n', n)); b.addEventListener('click', fn); grid.append(b); };
+    const tile = (k, v, n, fn, hot) => { const b = el('button', 'spot' + (hot === true ? ' hot' : hot ? ' ' + hot : '')); b.type = 'button'; b.append(el('span', 'spot-k', k), el('span', 'spot-v', v), el('span', 'spot-n', n)); b.addEventListener('click', fn); grid.append(b); };
     tile('Income', kmoney(C.thisMonthIncome), 'this month · ~' + kmoney(C.projectedMonth) + ' by the end', openIncome);
     tile('Meadow Park', kmoney(J.net), 'paid in ' + new Date().toLocaleString('en-CA', {month: 'short'}) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' worked so far', openJob);
     tile('Checking', money(C.sweep.checking), C.sweep.move > 0 ? 'Move ' + money(C.sweep.move) + ' to savings' : 'Under the ' + money(C.G.CHECKING_CAP) + ' cap', openAccounts, C.sweep.move > 0);
@@ -265,7 +265,7 @@
     tile('TFSA', inv ? kmoney(tfsa) : '—', inv ? (inv.open_pnl_cad >= 0 ? '+' : '') + money(inv.open_pnl_cad) + ' gain' : 'updated each morning', openTfsa);
     tile('Coming up', kmoney(plannedTot), planned.length ? planned.length + ' planned cost' + (planned.length === 1 ? '' : 's') : 'nothing planned', openPlanned);
     tile('Spent', kmoney(spentMonth), 'this month · tap for categories', openSpent);
-    tile('Businesses', kmoney(C.businessNet), 'profit this month', openBiz, C.businessNet < 0);
+    tile('Businesses', kmoney(C.businessNet), 'profit this month', openBiz, C.businessNet < 0 ? 'hot' : C.businessNet > 0 ? 'good' : '');
     tile('Etsy', etsyNow ? money(etsyNow.revenue_month) : '—', etsyNow ? (etsyNow.orders_month || 0) + ' orders this month' : 'updated each morning', openEtsy);
     p.append(grid);
     box.replaceChildren(p);
