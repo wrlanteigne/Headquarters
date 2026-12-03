@@ -1422,3 +1422,8 @@ a.btn.pl-call { text-decoration: none; }
 .spot-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .spot-photo figcaption { padding: 6px 10px; font-size: 11px; color: var(--muted); }
 .spot-photo figcaption a { color: inherit; }
+/* Swipe between tabs (phone) */
+.view.swipe-l { animation: swipeL .28s cubic-bezier(.22, 1, .36, 1); }
+.view.swipe-r { animation: swipeR .28s cubic-bezier(.22, 1, .36, 1); }
+@keyframes swipeL { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
+@keyframes swipeR { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
