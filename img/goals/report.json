@@ -1,4 +1,6 @@
 {
+ "como-house": "kept",
+ "geneva-house": "kept",
  "puro-1": "kept",
  "puro-2": "kept",
  "puro-3": "kept",
@@ -33,7 +35,6 @@
  "sl43-1": "kept",
  "sl43-2": "kept",
  "sl43-3": "kept",
- "sl43-4": "kept",
  "boat": "kept",
  "boat-1": "kept",
  "boat-2": "kept",
@@ -54,113 +55,5 @@
  "boat-17": "kept",
  "boat-18": "kept",
  "boat-19": "kept",
- "boat-20": "kept",
- "pick-como-1": {
-  "ok": "https://uploadcare.engelvoelkers.com/7e4b6e01-0951-4b0e-828b-3ffca24aa605/-/format/jpeg/-/resize/1000x/",
-  "bytes": 78782
- },
- "pick-como-2": {
-  "ok": "https://uploadcare.engelvoelkers.com/d25beed1-852b-4f02-81e0-e366b37235fb/-/format/jpeg/-/resize/1000x/",
-  "bytes": 191216
- },
- "pick-como-3": {
-  "ok": "https://uploadcare.engelvoelkers.com/96331a66-7767-472d-9a64-19eb17d4e1fe/-/format/jpeg/-/resize/1000x/",
-  "bytes": 101924
- },
- "pick-como-4": {
-  "ok": "https://uploadcare.engelvoelkers.com/e2269c3b-3a08-4edf-a274-3acfd2aabede/-/format/jpeg/-/resize/1000x/",
-  "bytes": 96040
- },
- "pick-como-5": {
-  "ok": "https://uploadcare.engelvoelkers.com/88459644-e9f0-4762-a1ee-775892c1070b/-/format/jpeg/-/resize/1000x/",
-  "bytes": 28684
- },
- "pick-como-6": {
-  "ok": "https://uploadcare.engelvoelkers.com/d721fc27-023c-4fb2-9506-f3f4e36eb6d1/-/format/jpeg/-/resize/1000x/",
-  "bytes": 35976
- },
- "pick-como-7": {
-  "ok": "https://uploadcare.engelvoelkers.com/bdf90249-a572-435d-9a4c-e6f41e6b5558/-/format/jpeg/-/resize/1000x/",
-  "bytes": 148652
- },
- "pick-como-8": {
-  "ok": "https://uploadcare.engelvoelkers.com/1bb693a0-df3b-47db-a32f-18e78ef66cf2/-/format/jpeg/-/resize/1000x/",
-  "bytes": 197082
- },
- "pick-como-9": {
-  "ok": "https://uploadcare.engelvoelkers.com/4e809d02-5f79-4add-861c-af1a74ce079b/-/format/jpeg/-/resize/1000x/",
-  "bytes": 181676
- },
- "pick-como-10": {
-  "ok": "https://uploadcare.engelvoelkers.com/21e5ae57-4a48-4c88-bf61-9ecb23c7d8c6/-/format/jpeg/-/resize/1000x/",
-  "bytes": 171838
- },
- "pick-geneva-1": {
-  "ok": "https://uploadcare.engelvoelkers.com/64abf87f-3563-4007-9b8c-26f18e1b1b2f/-/format/jpeg/-/resize/1000x/",
-  "bytes": 83596
- },
- "pick-geneva-2": {
-  "ok": "https://uploadcare.engelvoelkers.com/1de49abb-f659-4d22-8279-e22e6c80559c/-/format/jpeg/-/resize/1000x/",
-  "bytes": 162784
- },
- "pick-geneva-3": {
-  "ok": "https://uploadcare.engelvoelkers.com/d7507b77-b58e-43d2-aa94-c9d66140da62/-/format/jpeg/-/resize/1000x/",
-  "bytes": 212930
- },
- "pick-geneva-4": {
-  "ok": "https://uploadcare.engelvoelkers.com/1a2eb0f5-ac2a-4c24-8034-0a45e4bf4d24/-/format/jpeg/-/resize/1000x/",
-  "bytes": 51962
- },
- "pick-geneva-5": {
-  "ok": "https://uploadcare.engelvoelkers.com/76c560e3-409d-460a-8253-fcd4fd161ddd/-/format/jpeg/-/resize/1000x/",
-  "bytes": 117234
- },
- "pick-geneva-6": {
-  "ok": "https://uploadcare.engelvoelkers.com/268d1705-86c2-4459-b9a8-7a67814e9c9e/-/format/jpeg/-/resize/1000x/",
-  "bytes": 97746
- },
- "pick-geneva-7": {
-  "ok": "https://uploadcare.engelvoelkers.com/b0a118e0-1757-4dad-a93d-29585d040aa8/-/format/jpeg/-/resize/1000x/",
-  "bytes": 106966
- },
- "pick-geneva-8": {
-  "ok": "https://uploadcare.engelvoelkers.com/8655643d-eb69-48e5-bb52-427f5f73422f/-/format/jpeg/-/resize/1000x/",
-  "bytes": 55708
- },
- "pick-geneva-9": {
-  "ok": "https://uploadcare.engelvoelkers.com/efb9e6a4-e4d8-4233-8526-6d3c57a1e6fd/-/format/jpeg/-/resize/1000x/",
-  "bytes": 143712
- },
- "pick-geneva-10": {
-  "ok": "https://uploadcare.engelvoelkers.com/759a2aae-bc5f-4415-9290-61b479036716/-/format/jpeg/-/resize/1000x/",
-  "bytes": 111562
- },
- "pick-geneva-11": {
-  "ok": "https://uploadcare.engelvoelkers.com/cc4e21bb-385b-492d-a713-153ed7c16436/-/format/jpeg/-/resize/1000x/",
-  "bytes": 61516
- },
- "pick-geneva-12": {
-  "ok": "https://uploadcare.engelvoelkers.com/9a36ab6f-37ce-4dd0-a75c-92d6666e984a/-/format/jpeg/-/resize/1000x/",
-  "bytes": 140594
- },
- "pick-corseaux-38": {
-  "ok": "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_38_l_gal.jpg",
-  "bytes": 91350
- },
- "pick-corseaux-37": {
-  "ok": "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_37_l_gal.jpg",
-  "bytes": 96886
- },
- "pick-corseaux-18": {
-  "ok": "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_18_l_gal.jpg",
-  "bytes": 126390
- },
- "pick-corseaux-14": {
-  "ok": "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_14_l_gal.jpg",
-  "bytes": 56916
- },
- "pick-corseaux-26": {
-  "ok": "https://assets.savills.com/properties/GBGSTDGSD250002/GSD250002_26_l_gal.jpg",
-  "bytes": 61870
- }
+ "boat-20": "kept"
 }
