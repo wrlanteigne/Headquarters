@@ -55,5 +55,37 @@
  "classic-def-1": "kept",
  "classic-def-2": "kept",
  "classic-def-3": "kept",
- "classic-def-4": "kept"
+ "classic-def-4": "kept",
+ "pick-hag-1": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg",
+ "pick-hag-2": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=640&q=70",
+ "pick-hag-3": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=750&q=70",
+ "pick-hag-4": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=828&q=70",
+ "pick-hag-5": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=1080&q=70",
+ "pick-hag-6": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=1200&q=70",
+ "pick-hag-7": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=1500&q=70",
+ "pick-hag-8": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=1920&q=70",
+ "pick-hag-9": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=2048&q=70",
+ "pick-hag-10": "https://hagerty-marketplace-prod.imgix.net/assets/dikmqJjAL8ppOChOYWG1jg.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=3840&q=70",
+ "pick-hag:errors": [
+  "https://hagerty-marketplace-prod.imgix.net/assets/iS7luQfA0OH9GJsl1c4nJA.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop: too small (384px)"
+ ],
+ "pick-hag-11": "https://hagerty-marketplace-prod.imgix.net/assets/iS7luQfA0OH9GJsl1c4nJA.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=500&q=35",
+ "pick-hag-12": "https://hagerty-marketplace-prod.imgix.net/assets/iS7luQfA0OH9GJsl1c4nJA.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=640&q=35",
+ "pick-hag-13": "https://hagerty-marketplace-prod.imgix.net/assets/iS7luQfA0OH9GJsl1c4nJA.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=750&q=35",
+ "pick-hag-14": "https://hagerty-marketplace-prod.imgix.net/assets/iS7luQfA0OH9GJsl1c4nJA.jpg?auto=compress%2Cformat&cs=tinysrgb&fit=crop&w=828&q=35",
+ "pick-ecd-1": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-04-1024x576.jpg",
+ "pick-ecd-2": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-04.jpg",
+ "pick-ecd:errors": [
+  "https://theshopmag.com/wp-content/uploads/2022/02/aj_hecht-96x96.jpeg: too small (96px)",
+  "https://theshopmag.com/wp-content/uploads/2026/01/The-Barrett-Jackson-Scottsdale-Auction-390x220.jpg: too small (390px)",
+  "https://theshopmag.com/wp-content/uploads/2026/01/The-Barrett-Jackson-Scottsdale-Auction-300x169.jpg: too small (300px)"
+ ],
+ "pick-ecd-3": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-04-780x470.jpg",
+ "pick-ecd-4": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky_Photos-8-780x470.jpg",
+ "pick-ecd-5": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-31-780x470.jpg",
+ "pick-ecd-6": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-43-780x470.jpg",
+ "pick-ecd-7": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-16-780x470.jpg",
+ "pick-ecd-8": "https://theshopmag.com/wp-content/uploads/2020/06/Project_BigSky-01-780x470.jpg",
+ "pick-ecd-9": "https://theshopmag.com/wp-content/uploads/2026/01/The-Barrett-Jackson-Scottsdale-Auction-768x432.jpg",
+ "pick-ecd-10": "https://theshopmag.com/wp-content/uploads/2026/01/The-Barrett-Jackson-Scottsdale-Auction.jpg"
 }
