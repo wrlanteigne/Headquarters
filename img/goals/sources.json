@@ -270,64 +270,6 @@
   ]
  },
  {
-  "id": "defender",
-  "width": 1000,
-  "from": [
-   [
-    "commons",
-    "2021 Land Rover Defender X-Dynamic SE PHEV Automatic.jpg"
-   ],
-   [
-    "url",
-    "https://prod.pictures.autoscout24.net/listing-images/fa966be8-515e-4e7d-b2fe-7716fc501c32_343184f2-882e-479a-8aac-16398a6fad8c.jpg/1920x1080.webp"
-   ],
-   [
-    "search",
-    "Land Rover Defender 110 L663"
-   ]
-  ]
- },
- {
-  "id": "defender-1",
-  "width": 1000,
-  "from": [
-   [
-    "commons",
-    "Land Rover Defender 110 L663 Hakuba Silver (2).jpg"
-   ]
-  ]
- },
- {
-  "id": "defender-2",
-  "width": 1000,
-  "from": [
-   [
-    "commons",
-    "Land Rover Defender 110 L663 Hakuba Silver (6).jpg"
-   ]
-  ]
- },
- {
-  "id": "defender-3",
-  "width": 1000,
-  "from": [
-   [
-    "commons",
-    "2020 Land Rover Defender X MHEV.jpg"
-   ]
-  ]
- },
- {
-  "id": "defender-4",
-  "width": 1000,
-  "from": [
-   [
-    "commons",
-    "2020 Land Rover Defender S Diesel Automatic 2.0 Interior.jpg"
-   ]
-  ]
- },
- {
   "id": "sl43",
   "width": 1000,
   "from": [
@@ -586,37 +528,28 @@
   ]
  },
  {
-  "id": "pick-cd",
-  "all": 20,
-  "from": [
-   [
-    "search",
-    "Defender Caledonian Blue"
-   ],
-   [
-    "search",
-    "Defender Monaco Blue"
-   ],
-   [
-    "search",
-    "Defender 110 County blue"
-   ],
-   [
-    "search",
-    "Land Rover 110 blue"
-   ],
-   [
-    "search",
-    "Defender Tdi blue"
-   ],
-   [
-    "search",
-    "Defender 110 white roof"
-   ],
-   [
-    "search",
-    "Defender 300Tdi interior"
-   ]
-  ]
+  "id": "classic-def",
+  "note": "Classic Defender 110 photo from Wikimedia Commons, picked by hand",
+  "from": []
+ },
+ {
+  "id": "classic-def-1",
+  "note": "Classic Defender 110 photo from Wikimedia Commons, picked by hand",
+  "from": []
+ },
+ {
+  "id": "classic-def-2",
+  "note": "Classic Defender 110 photo from Wikimedia Commons, picked by hand",
+  "from": []
+ },
+ {
+  "id": "classic-def-3",
+  "note": "Classic Defender 110 photo from Wikimedia Commons, picked by hand",
+  "from": []
+ },
+ {
+  "id": "classic-def-4",
+  "note": "Classic Defender 110 photo from Wikimedia Commons, picked by hand",
+  "from": []
  }
 ]
