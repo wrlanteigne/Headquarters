@@ -1,0 +1,92 @@
+/* ===== Trail map theme (default since v54) =====
+   A Whistler piste map: snow paper, navy map ink, faint contour lines, signage type.
+   Trail-difficulty symbols carry meaning: ● green = done, ■ blue = normal, ◆ ink = urgent, orange = lifts / do it now.
+   Builds on the light theme in styles.css; only colours, type and a few shapes change. */
+
+body.theme-trail {
+  --bg: #EEF3F6; --bg2: #EEF3F6; --panel: #FFFFFF; --panel2: #F2F6F9; --input: #FFFFFF;
+  --line: #D3DDE5; --line2: #B4C4D1; --fg: #13243B; --muted: #566E87;
+  --green: #17804A; --blue: #1D5FBF; --amber: #B4530A; --red: #C42B2B;
+  --lift: #E8590C;
+  --radius: 6px; --shadow: none;
+  --sans: "Barlow", -apple-system, system-ui, sans-serif;
+  --sign: "Barlow Condensed", "Barlow", -apple-system, system-ui, sans-serif;
+  --mono: var(--sign);
+  background: url(icons/contours.svg) center / cover fixed no-repeat, var(--bg) !important;
+}
+html:has(body.theme-trail) { background: #EEF3F6 !important; }
+body.theme-trail ::selection { background: rgba(232, 89, 12, .2); }
+body.theme-trail :focus-visible { outline-color: var(--lift); }
+
+/* Type: signage condensed for anything you scan, Barlow for reading */
+body.theme-trail .top h1 { font-family: var(--sign); font-weight: 700; font-size: clamp(32px, 6vw, 48px); line-height: 1; letter-spacing: -.005em; color: var(--fg); }
+body.theme-trail .clock { font-family: var(--sign) !important; font-weight: 600; font-size: clamp(26px, 5vw, 40px); color: var(--fg) !important; text-shadow: none !important; }
+body.theme-trail h2, body.theme-trail .panel-h h2 { font-family: var(--sign) !important; font-size: 19px !important; font-weight: 600 !important; color: var(--fg) !important; }
+body.theme-trail .dk-k, body.theme-trail .dk-mid-k, body.theme-trail .stat .k, body.theme-trail .nav-g {
+  font-family: var(--sign) !important; text-transform: none !important; letter-spacing: .01em !important; font-weight: 600;
+}
+body.theme-trail .dk-k { font-size: 16px; color: var(--fg); }
+body.theme-trail .stat .k { font-size: 13px; }
+body.theme-trail .stat .v, body.theme-trail .dk-mid-v, body.theme-trail .dk-legend b, body.theme-trail .big { font-family: var(--sign); font-weight: 700; }
+body.theme-trail .stat .v { font-size: 18px; }
+body.theme-trail .btn, body.theme-trail .chip, body.theme-trail .tag, body.theme-trail .pill { font-family: var(--sans) !important; }
+
+/* Panels: plain map paper, no glow, no hover light */
+body.theme-trail .panel, body.theme-trail .hero, body.theme-trail .dk-tile, body.theme-trail .card, body.theme-trail .wk, body.theme-trail .stat {
+  background: rgba(255, 255, 255, .94) !important; border: 1px solid var(--line) !important; border-radius: 6px !important; box-shadow: none !important;
+}
+body.theme-trail .dk-tile::after { display: none; }
+body.theme-trail .dk-tile:hover { transform: none !important; }
+
+/* Rings become three trails, flat colours; the radar sweep goes */
+body.theme-trail .dk-core, body.theme-trail .dk-sweep { display: none; }
+body.theme-trail .dk-track { stroke: #E3EAF0; }
+body.theme-trail .dk-ticks line { stroke: #C9D5DF; }
+body.theme-trail .dk-s0a, body.theme-trail .dk-s0b { stop-color: var(--lift); }
+body.theme-trail .dk-s1a, body.theme-trail .dk-s1b { stop-color: var(--green); }
+body.theme-trail .dk-s2a, body.theme-trail .dk-s2b { stop-color: var(--blue); }
+body.theme-trail .dk-legend i { box-shadow: none !important; }
+body.theme-trail .dk-la i { background: var(--lift); }
+body.theme-trail .dk-lb i { background: var(--green); }
+body.theme-trail .dk-lc i { background: var(--blue); border-radius: 1px; }
+
+/* Countdown digits on navy sign plates */
+body.theme-trail .dk-cd-n span { background: var(--fg); border-color: var(--fg); border-radius: 4px; }
+body.theme-trail .dk-cd-n b { font-family: var(--sign); color: #fff; }
+body.theme-trail .dk-cd-n i { color: #B7C6D6; letter-spacing: .04em; text-transform: none; font-size: 11px; }
+
+/* Urgent = black diamond, like an expert run */
+body.theme-trail .stat.hot { border-color: var(--fg) !important; }
+body.theme-trail .stat.hot .v { color: var(--fg) !important; }
+body.theme-trail .stat.hot .k::before { content: "◆ "; color: var(--fg); }
+body.theme-trail .card.hot { border-color: var(--fg) !important; }
+
+/* Next up = the orange lift line */
+body.theme-trail .plan li.next { background: rgba(232, 89, 12, .07) !important; box-shadow: inset 3px 0 0 var(--lift) !important; }
+body.theme-trail .bar, body.theme-trail .pbar { background: #E3EAF0 !important; }
+body.theme-trail .bar i, body.theme-trail .pbar i { background: var(--lift) !important; box-shadow: none !important; }
+
+/* Buttons: navy ink, the + button is the orange lift */
+body.theme-trail .btn { border-radius: 5px !important; }
+body.theme-trail .btn.primary { background: var(--fg) !important; border-color: var(--fg) !important; color: #fff !important; }
+body.theme-trail .btn.primary:hover { background: #22395A !important; }
+body.theme-trail .fab { background: var(--lift) !important; color: #fff !important; box-shadow: 0 4px 14px rgba(232, 89, 12, .35) !important; }
+body.theme-trail input[type=checkbox] { accent-color: var(--green) !important; }
+body.theme-trail .mini-search:focus, body.theme-trail .mail-search:focus, body.theme-trail .fld input:focus, body.theme-trail .fld textarea:focus, body.theme-trail .fld select:focus { border-color: var(--fg) !important; box-shadow: 0 0 0 3px rgba(19, 36, 59, .12); }
+
+/* Sidebar: the map legend, printed in navy */
+body.theme-trail .side { background: #13243B !important; border-color: #13243B !important; }
+body.theme-trail .side .tab { color: #B7C6D6 !important; }
+body.theme-trail .side .tab:hover { background: #1C3150 !important; color: #fff !important; }
+body.theme-trail .side .tab.on { background: #1C3150 !important; color: #fff !important; box-shadow: inset 3px 0 0 var(--lift) !important; }
+body.theme-trail .side-search { background: #1C3150 !important; border-color: #2A4366 !important; color: #B7C6D6 !important; }
+body.theme-trail .logo { background: var(--lift) !important; color: #fff !important; border-radius: 4px; font-family: var(--sign) !important; font-weight: 700; }
+body.theme-trail .nav-g { color: #7F97B0 !important; font-size: 13px !important; }
+body.theme-trail .side-foot { border-color: #2A4366 !important; }
+
+/* Labels in plain sentence case everywhere (the other themes keep their caps) */
+body.theme-trail * { text-transform: none !important; }
+body.theme-trail .bz-k, body.theme-trail .rg-o, body.theme-trail .rg-day, body.theme-trail .bz-bv, body.theme-trail .bz-bl, body.theme-trail .dk-mid-k, body.theme-trail .mgroup {
+  letter-spacing: .01em !important; font-family: var(--sign) !important; font-weight: 600;
+}
+body.theme-trail .bz-k { font-size: 14px; }
