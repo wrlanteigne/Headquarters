@@ -451,6 +451,9 @@ details.msg summary.mhead .snip { grid-column: 2 / -1; overflow: hidden; text-ov
   .mail-bar .seg button { padding: 8px 10px; }
   .mail-foot { font-size: 12px; }
   .reader-sheet { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0 !important; }
+  .reader-sheet .sheet-h { padding-top: calc(env(safe-area-inset-top) + 10px); gap: 6px; }
+  .reader-sheet .sheet-h h3 { flex: 1; min-width: 0; font-size: 16px; }
+  .reader-sheet .sheet-h > .link { display: none; }
   .reader-sheet .sheet-b { flex: 1; padding: 12px 14px 0; }
   .reader-main .btn { flex: 1; min-height: 44px; }
   .reader-main .reader-more { flex: 0 0 48px; }
@@ -1408,3 +1411,6 @@ a.btn.pl-call { text-decoration: none; }
 .b-tots div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; }
 .b-tots span { font-size: 12px; color: var(--muted); } .b-tots b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .money-more > summary { cursor: pointer; }
+
+.reader-back { display: none; }
+@media (max-width: 899px) { .reader-back { display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 12px 0 8px; margin-left: -6px; border: 0; border-radius: 10px; background: rgba(var(--acc-rgb), .12); color: var(--fg); font: 600 15px var(--sans, inherit); cursor: pointer; } }

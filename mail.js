@@ -242,7 +242,20 @@
       sh = {close: () => { M.openId = null; M.paneNodes = null; draw(); }};
       document.querySelectorAll('.mrow.open').forEach((x) => x.classList.remove('open'));
       const r = document.querySelector('.mrow[data-id="' + m.id + '"]'); if (r) r.classList.add('open');
-    } else { sh = U.sheet(m.subject, wrap, {wide: true, noFocus: true, onClose: () => { M.openId = null; }}); sh.box.classList.add('reader-sheet'); }
+    } else {
+      // Phone: full-screen reader. A big Back button sits below the status bar, and the phone's own back (swipe or button) closes it too.
+      let viaPop = false;
+      const onPop = () => { viaPop = true; sh.close(); };
+      sh = U.sheet(m.subject, wrap, {wide: true, noFocus: true, onClose: () => {
+        M.openId = null; window.removeEventListener('popstate', onPop);
+        if (!viaPop && history.state && history.state.hqReader) history.back();
+      }});
+      sh.box.classList.add('reader-sheet');
+      const bk = el('button', 'reader-back', '‹ Back'); bk.type = 'button'; bk.setAttribute('aria-label', 'Back to mail');
+      bk.addEventListener('click', () => sh.close());
+      sh.box.querySelector('.sheet-h').prepend(bk);
+      try { history.pushState({hqReader: 1}, ''); window.addEventListener('popstate', onPop); } catch (e) { /* history unavailable: Back button still works */ }
+    }
     try {
       const th = await api('threads/' + m.threadId + '?format=full');
       const msgs = th.messages || [];
