@@ -591,69 +591,29 @@
   ]
  },
  {
-  "id": "sardinia-house",
+  "id": "sard-main",
   "from": [
    [
     "url",
-    "https://assets.savills.com/properties/GBSSDASDA230006/SDA230006_04_l_lis.jpg"
+    "https://assets.savills.com/properties/GBSSDASDA210017/SDA210017_01_l_gal.jpg"
    ]
   ]
  },
  {
-  "id": "sardinia-1",
+  "id": "sard-1",
   "from": [
    [
     "url",
-    "https://assets.savills.com/properties/GBSSDASDA230006/SDA230006_03_l_lis.jpg"
+    "https://assets.savills.com/properties/GBSSDASDA220024/SDA220024_01_l_gal.jpg"
    ]
   ]
  },
  {
-  "id": "sardinia-2",
+  "id": "sard-2",
   "from": [
    [
     "url",
-    "https://assets.savills.com/properties/GBSSDASDA230006/SDA230006_09_l_lis.jpg"
-   ]
-  ]
- },
- {
-  "id": "sardinia-3",
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBSSDASDA230006/SDA230006_10_l_lis.jpg"
-   ]
-  ]
- },
- {
-  "id": "sardinia-4",
-  "from": [
-   [
-    "url",
-    "https://assets.savills.com/properties/GBSSDASDA230006/SDA230006_11_l_lis.jpg"
-   ]
-  ]
- },
- {
-  "id": "pick-sar",
-  "all": 28,
-  "from": [
-   [
-    "page",
-    "https://search.savills.com/property-detail/gbssdasda240017"
-   ],
-   [
-    "page",
-    "https://search.savills.com/property-detail/gbssdasda240015"
-   ],
-   [
-    "page",
-    "https://search.savills.com/property-detail/gbssdasda220024"
-   ],
-   [
-    "page",
-    "https://search.savills.com/property-detail/gbssdasda210017"
+    "https://assets.savills.com/properties/GBSSDASDA240015/SDA240015_01_l_gal.jpg"
    ]
   ]
  }
