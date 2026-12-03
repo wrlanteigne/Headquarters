@@ -161,7 +161,7 @@
     fill('save-cards',
       card('Saved long-term', money(C.savingsTotal), 'Savings accounts + TFSA'),
       card(g.name, money(g.saved) + ' / ' + money(g.target), ['At ' + C.G.SPLIT.save + '% a paycheque you hit it around ' + day(g.eta), '~' + money(g.nextSave) + ' from your ' + day(C.job.nextPay.date) + ' cheque'], {bar: g.pct}),
-      card('Checking', money(C.sweep.checking), ['Cap $750 + ' + money(C.sweep.reserved) + ' kept for trips', 'Move to savings: ' + money(C.sweep.move)]));
+      card('Checking', money(C.sweep.checking), ['Cap $750 + ' + money(C.sweep.reserved) + ' set aside (trips, Léa)', 'Move to savings: ' + money(C.sweep.move)]));
     fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend, 2)), card('Profit', money(C.businessNet, 2), null, {hot: C.businessNet < 0}));
     fill('biz-costs', table([['Cost', (r) => r.item], ['Per month', (r) => money(r.monthly, 2), 1], ['Note', (r) => (r.once_month ? 'One-time, ' + r.once_month + '. ' : '') + (r.note || '')]], C.bizCosts));
     fill('pers-cards', card('Spent this month', money(C.personalMonth)), card('Monthly bills', money(C.personalRecurring)));
