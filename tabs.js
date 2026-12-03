@@ -396,7 +396,14 @@
           l.append(nm); if (x.note) l.append(el('span', '', x.note));
           li.append(l); ul.append(li);
         });
-        if (s.id !== 'cars' && s.id !== 'boat') w.append(ul); // vehicles: just the photo, no list of places to buy
+        // Places: just the asking prices as chips, highest first (no house names or details)
+        if (!vehicle) {
+          const vals = (g.picks || []).map((x) => (x.ask ? null : cad(x))).filter((v) => v > 0).sort((a, b) => b - a);
+          const ch = el('div', 'price-chips');
+          vals.forEach((v) => ch.append(el('span', '', big(v))));
+          if ((g.picks || []).some((x) => x.ask)) ch.append(el('span', 'ask', 'On request'));
+          w.append(ch);
+        }
       });
       if (s.items.length && !vehicle) {
         w.append(el('h4', 'spot-plan', 'In your plan'));
@@ -407,7 +414,7 @@
           t.append(l, r); d.append(t); if (g.note) d.append(el('p', '', g.note)); w.append(d);
         });
       }
-      if (s.groups) w.append(el('p', 'lg-foot', 'The average is from real asking prices on ' + day(L.checked) + ', in CAD.' + (s.id === 'cars' ? ' Before tax: BC adds about 25–30% on cars this price.' : '') + (s.id === 'cars' || s.id === 'boat' ? '' : ' Tap an underlined name to open the listing.')));
+      if (s.groups) w.append(el('p', 'lg-foot', 'The average is from real asking prices on ' + day(L.checked) + ', in CAD.' + (s.id === 'cars' ? ' Before tax: BC adds about 25–30% on cars this price.' : '') + ''));
       window.HQ_UI.sheet(s.name, w, {noFocus: true, wide: true});
     };
     const grid = el('div', 'spots');

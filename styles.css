@@ -1459,3 +1459,7 @@ a.btn.pl-call { text-decoration: none; }
 .car-rows dd { text-align: right; font-weight: 550; }
 .car-rows dt:first-of-type, .car-rows dt:first-of-type + dd { border-top: 0; }
 .spot-gh.car-h { border-bottom: 0; margin-bottom: 8px; } .spot-gh.car-h h4 { font-size: 21px; letter-spacing: -.01em; } .spot-gh.car-h span:empty { display: none; }
+
+.price-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.price-chips span { padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; background: rgba(var(--acc-rgb), .05); }
+.price-chips span.ask { font-weight: 500; color: var(--muted); }
