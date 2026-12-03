@@ -64,9 +64,27 @@
  "sardinia-3": "kept",
  "sardinia-4": "kept",
  "pick-sar:errors": [
-  "https://www.engelvoelkers.com/it/en/exposes/63e0a725-3d95-52a2-8d89-ebd3f4622aaa: HTTP Error 403: Forbidden",
-  "https://www.engelvoelkers.com/it/en/exposes/283f3186-2d51-54e3-8b88-0a1917c94ead: HTTP Error 403: Forbidden",
-  "https://engelvoelkers.com/it/en/exposes/5bb0f24c-9834-571e-9bfa-1ecf0a966815: HTTP Error 403: Forbidden",
-  "https://www.engelvoelkers.com/it/en/exposes/74083af9-045d-5123-8ed5-f2a2f3f3f494: HTTP Error 403: Forbidden"
- ]
+  "https://search.savills.com/property-detail/gbssdasda240017: HTTP Error 404: Not Found",
+  "https://assets.savills.com/marketing/market-your-property.jpg: too small (480px)",
+  "https://assets.savills.com/marketing/SPF-CTA-Thumbnail.jpg: too small (480px)",
+  "https://assets.savills.com/awaiting/ENAwaitingImage_Card_S.jpg: too small (320px)",
+  "https://assets.savills.com/awaiting/ENAwaitingImage_Card_M.jpg: too small (480px)",
+  "https://assets.savills.com/marketing/market-your-property.jpg: too small (480px)",
+  "https://assets.savills.com/marketing/SPF-CTA-Thumbnail.jpg: too small (480px)",
+  "https://assets.savills.com/awaiting/ENAwaitingImage_Card_S.jpg: too small (320px)",
+  "https://assets.savills.com/awaiting/ENAwaitingImage_Card_M.jpg: too small (480px)",
+  "https://assets.savills.com/marketing/market-your-property.jpg: too small (480px)",
+  "https://assets.savills.com/marketing/SPF-CTA-Thumbnail.jpg: too small (480px)",
+  "https://assets.savills.com/awaiting/ENAwaitingImage_Card_S.jpg: too small (320px)",
+  "https://assets.savills.com/awaiting/ENAwaitingImage_Card_M.jpg: too small (480px)"
+ ],
+ "pick-sar-1": "https://assets.savills.com/properties/GBSSDASDA240015/SDA240015_01_l_gal.jpg",
+ "pick-sar-2": "https://assets.savills.com/properties/GBSSDASDA240015/SDA240015_01_m_gal.jpg",
+ "pick-sar-3": "https://assets.savills.com/awaiting/ENAwaitingImage_Card_L.jpg",
+ "pick-sar-4": "https://assets.savills.com/properties/GBSSDASDA220024/SDA220024_01_l_gal.jpg",
+ "pick-sar-5": "https://assets.savills.com/properties/GBSSDASDA220024/SDA220024_01_m_gal.jpg",
+ "pick-sar-6": "https://assets.savills.com/awaiting/ENAwaitingImage_Card_L.jpg",
+ "pick-sar-7": "https://assets.savills.com/properties/GBSSDASDA210017/SDA210017_01_l_gal.jpg",
+ "pick-sar-8": "https://assets.savills.com/properties/GBSSDASDA210017/SDA210017_01_m_gal.jpg",
+ "pick-sar-9": "https://assets.savills.com/awaiting/ENAwaitingImage_Card_L.jpg"
 }
