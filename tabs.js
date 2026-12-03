@@ -357,23 +357,25 @@
         const h = el('div', 'spot-gh');
         const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
         h.append(hl); w.append(h);
+        // Vehicles: one card per car = photo with the price printed right under it
+        const mine = vehicle ? (s.items.find((it) => it.what === g.name) || (s.groups.length === 1 ? s.items[0] : null)) : null;
+        const f = el('figure', 'spot-photo');
         if (g.photo && (g.photo.file || g.photo.url)) {
-          const f = el('figure', 'spot-photo'); const img = el('img'); img.loading = 'lazy'; img.alt = g.name; img.referrerPolicy = 'no-referrer';
+          const img = el('img'); img.loading = 'lazy'; img.alt = g.name; img.referrerPolicy = 'no-referrer';
           img.src = g.photo.url || 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(g.photo.file) + '?width=900';
-          img.addEventListener('error', () => f.remove());
-          const cap = el('figcaption'); const a = el('a', '', g.photo.file ? 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons' : 'Photo'); a.href = g.photo.file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file) : g.photo.url; a.target = '_blank'; a.rel = 'noopener';
-          if (g.photo.note) cap.append(g.photo.note + ' · '); cap.append(a);
-          f.append(img, cap); w.append(f);
+          img.addEventListener('error', () => img.remove());
+          f.append(img);
         }
         if (vehicle) {
-          // Price right under this car: what it sells for now, and your plan's all-in cost
-          const mine = s.items.find((it) => it.what === g.name) || (s.groups.length === 1 ? s.items[0] : null);
-          const pr = el('div', 'spot-price');
-          const a = el('div'); a.append(el('span', '', 'Sells for about'), el('b', '', gAvg(g) ? big(gAvg(g)) : '—'), el('small', '', 'before tax'));
-          pr.append(a);
-          if (mine) { const b = el('div'); b.append(el('span', '', 'Your plan, all in'), el('b', '', big(mine.cost)), el('small', '', big(mo(mine)) + '/mo to save' + (mine.yearly ? ' · ' + big(mine.yearly) + '/yr to run' : ''))); pr.append(b); }
-          w.append(pr);
+          const pr = el('div', 'spot-cap');
+          pr.append(el('b', '', gAvg(g) ? big(gAvg(g)) : '—'), el('span', '', 'before tax' + (mine ? ' · ' + big(mine.cost) + ' all in with BC tax' : '')));
+          f.append(pr);
         }
+        if (g.photo && (g.photo.file || g.photo.url)) {
+          const cap = el('figcaption'); const a = el('a', '', g.photo.file ? 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons' : 'Photo'); a.href = g.photo.file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file) : g.photo.url; a.target = '_blank'; a.rel = 'noopener';
+          if (g.photo.note) cap.append(g.photo.note + ' · '); cap.append(a); f.append(cap);
+        }
+        if (f.childNodes.length) w.append(f);
         const ul = el('ul', 'spot-picks');
         (g.picks || []).forEach((x) => {
           const li = el('li'); const l = el('div');
