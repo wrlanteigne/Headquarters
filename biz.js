@@ -29,7 +29,7 @@
       autos: [['ClearformSheets shop check', 'Every day · 9:47 am', 'Etsy + Pinterest stats, fixes, new pins. Needs your Mac awake'], ['Morning HQ refresh', 'Every day · 5:37 am', 'Copies shop numbers into HQ']]
     },
     rebateguard: {
-      name: 'RebateGuard', what: 'Checks BC and Ontario heat pump rebate claims before contractors submit them', color: '#F59E0B', glyph: '✓',
+      name: 'RebateGuard', what: 'Checks BC and Ontario heat pump rebate claims before contractors submit them', color: '#38BDF8', glyph: '✓',
       link: ['rebateguard.ca', 'https://rebateguard.ca'],
       income: (r) => /rebate/i.test(r.source || ''),
       area: (a) => /rebate/i.test(a || ''),

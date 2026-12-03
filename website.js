@@ -96,7 +96,7 @@
       siteCard({biz: 'Clearform Studio', domain: 'clearformstudio.ca', url: SITE + '/', color: '#22D3EE', up: S.up, ms: S.ms, fix: 'Check Cloudflare.',
         facts: [['preview sites', String(previews)], ['form requests (90 days)', S.req ? String(S.req.length) : '—'], ['from', '$300/mo']],
         extra: [btn('Check again', 'mini', () => { S.up = null; S.rg = {up: null, ms: 0}; draw(); ping(true); })]}),
-      siteCard({biz: 'RebateGuard', domain: 'rebateguard.ca', url: RG_SITE, color: '#F59E0B', up: S.rg.up, ms: S.rg.ms, fix: 'Check Vercel.',
+      siteCard({biz: 'RebateGuard', domain: 'rebateguard.ca', url: RG_SITE, color: '#38BDF8', up: S.rg.up, ms: S.rg.ms, fix: 'Check Vercel.',
         facts: [['website sign-ups', String((D.rgreq || []).length)], ['claims checked', String((D.rgclaims || []).length)], ['per month', '$149']],
         extra: [link('Vercel ↗', 'https://vercel.com/wrlanteigne', 'btn mini')]})
     );

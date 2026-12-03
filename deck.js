@@ -330,7 +330,7 @@
     const cv = el('canvas', 'fx-confetti'); cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
     const c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = ['#22D3EE', '#3B82F6', '#10B981', '#F59E0B', '#F43F5E', '#E0F2FE'];
+    const cols = ['#22D3EE', '#3B82F6', '#10B981', '#38BDF8', '#F43F5E', '#E0F2FE'];
     const P = Array.from({length: 160}, (_, i) => { const side = i % 2, a = (side ? -1 : 1) * (Math.PI / 4 + Math.random() * .5), v = 9 + Math.random() * 9;
       return {x: side ? W : 0, y: H * .75, vx: Math.sin(a) * v, vy: -Math.cos(Math.abs(a)) * v * 1.4, w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .4, col: cols[i % cols.length]}; });
     const t0 = performance.now();

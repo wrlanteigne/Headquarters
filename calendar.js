@@ -21,7 +21,7 @@
   const setting = (k) => { const r = ctx && (ctx.D.settings || []).find((s) => s.key === k); return r ? r.value : null; };
 
   // Layers that come from HQ itself (always available, even without Google)
-  const LAYERS = [['shifts', 'Meadow Park', '#D97706'], ['school', 'School', '#3B82F6'], ['follow', 'Follow-ups', '#059669'], ['dates', 'Countdowns', '#DC2626']];
+  const LAYERS = [['shifts', 'Meadow Park', '#14B8A6'], ['school', 'School', '#3B82F6'], ['follow', 'Follow-ups', '#059669'], ['dates', 'Countdowns', '#DC2626']];
   function layerOn(k) { const v = setting('cal_layers_off') || []; return !v.includes(k); }
 
   async function saveSetting(key, value) {
