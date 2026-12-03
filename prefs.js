@@ -8,7 +8,7 @@
 
   const DEFAULTS = {
     name: 'William', place: 'Whistler, BC',
-    theme: 'trail', accent: '#2563EB', textSize: 'm', compact: false, boot: true, motion: true,
+    theme: 'mission', accent: '#2563EB', textSize: 'm', compact: false, boot: true, motion: true,
     startTab: 'last', hiddenTabs: [],
     todayPanels: {brief: true, tonight: true, learn: true, quote: true, status: true, week: true, inbox: true, calendar: true, follow: true, needs: true, outreach: true},
     goalFocusHours: 10, goalGym: 5, goalSchool: 10,
