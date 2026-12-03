@@ -455,3 +455,86 @@ body.no-motion .fab { transition: none; }
 .trip-tick input { width: 17px; height: 17px; accent-color: var(--green, #10B981); cursor: pointer; }
 .card.booked .trip-tick { color: var(--green, #10B981); }
 .card.booked .bar i { background: var(--green, #10B981) !important; box-shadow: none !important; }
+
+/* Today glance: big weather + good-to-knows, top of Today */
+.glance { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
+.glance[hidden] { display: none; }
+.dk-side.one { grid-template-rows: 1fr; }
+.gl-wx, .gl-know { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 12px); padding: 16px 18px; box-shadow: var(--shadow); }
+.gl-wx { all: unset; box-sizing: border-box; display: flex; flex-direction: column; cursor: pointer; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 12px); padding: 16px 18px; box-shadow: var(--shadow); transition: border-color .2s; }
+.gl-wx:hover, .gl-wx:focus-visible { border-color: rgba(var(--acc-rgb), .5); }
+.gl-k { margin: 0 0 8px; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.gl-wx-top { display: flex; align-items: center; gap: 14px; }
+.gl-wx-top .dk-wx-ic { width: 72px; height: 72px; flex: none; }
+.gl-t { font-size: clamp(54px, 7vw, 76px); font-weight: 700; line-height: .95; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--fg); }
+.gl-wx-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gl-wx-info b { font-size: 19px; font-weight: 650; color: var(--fg); }
+.gl-wx-info span { font-size: 14px; color: var(--muted); }
+.gl-warn { margin: 10px 0 0; font-size: 14px; font-weight: 650; color: var(--amber, #F59E0B); }
+.gl-per { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: auto; padding-top: 16px; }
+.gl-p { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: rgba(var(--acc-rgb), .04); min-width: 0; }
+.gl-p-h { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.gl-p-h .dk-wx-ic { width: 30px; height: 30px; }
+.gl-p-h .dk-wx-ic { margin-left: auto; }
+.gl-p-t { display: block; margin-top: 4px; font-size: 20px; font-weight: 700; color: var(--fg); font-variant-numeric: tabular-nums; }
+.gl-p p { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--fg); }
+.gl-p .gl-acc { font-weight: 650; color: rgb(var(--acc-rgb)); }
+.gl-src { margin: 10px 0 0; font-size: 11px; color: var(--muted); opacity: .75; }
+.gl-know { display: flex; flex-direction: column; }
+.gl-row { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "k v" "s s"; gap: 2px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.gl-row:first-of-type { border-top: 0; padding-top: 2px; }
+.gl-rk { grid-area: k; font-size: 13px; color: var(--muted); align-self: center; }
+.gl-rv { grid-area: v; font-size: 19px; font-weight: 700; color: var(--fg); text-align: right; font-variant-numeric: tabular-nums; }
+.gl-rs { grid-area: s; font-size: 13px; color: var(--muted); }
+.gl-row.soon .gl-rv { color: rgb(var(--acc-rgb)); }
+.gl-row.live .gl-rv, .gl-row.good .gl-rv { color: #10B981; }
+@media (max-width: 760px) {
+  .glance { grid-template-columns: 1fr; gap: 10px; }
+  .gl-wx-top .dk-wx-ic { width: 58px; height: 58px; }
+  .gl-p { padding: 8px; } .gl-p p { font-size: 12px; } .gl-p-t { font-size: 16px; }
+}
+body[data-view="today"] #status { display: none; }
+/* Glance: motion + tappable rows + detail sheets */
+body:not([data-view]) #status { display: none; }
+.gl-wx { position: relative; overflow: hidden; }
+.gl-wx > *:not(.gl-fx) { position: relative; z-index: 1; }
+.gl-wx.sky-snow, .gl-wx.sky-cloud, .gl-wx.sky-fog { background: linear-gradient(160deg, rgba(148, 163, 184, .10), transparent 55%), var(--panel); }
+.gl-wx.sky-sun, .gl-wx.sky-part { background: radial-gradient(420px circle at 12% 0%, rgba(var(--acc-rgb), .16), transparent 60%), var(--panel); }
+.gl-wx.sky-moon { background: radial-gradient(380px circle at 10% 0%, rgba(147, 197, 253, .12), transparent 60%), var(--panel); }
+.gl-wx.sky-rain, .gl-wx.sky-storm { background: linear-gradient(160deg, rgba(56, 189, 248, .10), transparent 55%), var(--panel); }
+.gl-fx { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.gl-fx i { position: absolute; top: -10px; display: block; }
+.gl-fx.snow i { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, .55); animation: glSnow linear infinite; }
+.gl-fx.rain i { width: 1px; height: 14px; background: linear-gradient(transparent, rgba(147, 197, 253, .5)); animation: glRain linear infinite; }
+@keyframes glSnow { 0% { transform: translate(0, -10px); opacity: 0; } 10% { opacity: 1; } 50% { transform: translate(14px, 50%); } 100% { transform: translate(-6px, 420px); opacity: 0; } }
+@keyframes glRain { 0% { transform: translateY(-20px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(420px); opacity: .2; } }
+.gl-sun { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 14px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gl-sun-track { position: relative; height: 4px; border-radius: 4px; background: linear-gradient(90deg, rgba(var(--acc-rgb), .15), rgba(var(--acc-rgb), .55), rgba(var(--acc-rgb), .15)); }
+.gl-sun-track i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #F2B061; box-shadow: 0 0 0 4px rgba(242, 176, 97, .18), 0 0 14px rgba(242, 176, 97, .7); animation: glGlow 3s ease-in-out infinite; }
+.gl-sun-track i.down { background: #93C5FD; box-shadow: 0 0 0 4px rgba(147, 197, 253, .15); animation: none; }
+@keyframes glGlow { 50% { box-shadow: 0 0 0 6px rgba(242, 176, 97, .10), 0 0 22px rgba(242, 176, 97, .9); } }
+.gl-wx-top .dk-wx-ic { animation: glFloat 5s ease-in-out infinite; }
+@keyframes glFloat { 50% { transform: translateY(-4px); } }
+button.gl-row { cursor: pointer; border-radius: 8px; padding-left: 6px; padding-right: 22px; margin: 0 -6px; position: relative; transition: background .15s; }
+button.gl-row::after { content: "›"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--muted); opacity: .5; transition: transform .15s, opacity .15s; }
+button.gl-row:hover, button.gl-row:focus-visible { background: rgba(var(--acc-rgb), .07); }
+button.gl-row:hover::after { opacity: 1; transform: translate(3px, -50%); }
+.gl-row.live .gl-rk::before, .gl-row.soon .gl-rk::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: rgb(var(--acc-rgb)); animation: glPulse 1.8s ease-out infinite; }
+.gl-row.live .gl-rk::before { background: #10B981; }
+@keyframes glPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .6); } 100% { box-shadow: 0 0 0 9px rgba(var(--acc-rgb), 0); } }
+.glance.enter .gl-wx, .glance.enter .gl-know { animation: glIn .6s cubic-bezier(.22, 1, .36, 1) both; }
+.glance.enter .gl-know { animation-delay: .08s; }
+.glance.enter .gl-row, .glance.enter .gl-p { animation: glIn .5s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(.18s + var(--i, 0) * .07s); }
+.glance.enter .gl-p:nth-child(2) { --i: 1; } .glance.enter .gl-p:nth-child(3) { --i: 2; }
+@keyframes glIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+body.no-motion .gl-fx, body.no-motion .gl-wx-top .dk-wx-ic, body.no-motion .gl-sun-track i, body.no-motion .gl-row .gl-rk::before { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .gl-fx { display: none; } .glance * { animation: none !important; } }
+.gl-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0 0 14px; font-size: 14px; }
+.gl-dl dt { color: var(--muted); } .gl-dl dd { margin: 0; color: var(--fg); font-weight: 600; text-align: right; }
+.gl-h4 { margin: 14px 0 8px; font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.gl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gl-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; font-size: 14px; }
+.gl-list li span { color: var(--muted); text-align: right; }
+.gl-sheet-per { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.gl-sp { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.gl-sp p { margin: 4px 0 0; font-size: 13px; } .gl-sp .gl-p-h .dk-wx-ic { width: 30px; height: 30px; margin-left: auto; }

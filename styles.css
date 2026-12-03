@@ -1386,3 +1386,7 @@ a.btn.pl-call { text-decoration: none; }
 .spot-avg { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
 .spot-picks { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
 @media (max-width: 760px) { .spots { grid-template-columns: 1fr 1fr; } .spot-v { font-size: 17px; } .lg-levels { grid-template-columns: 1fr; } }
+
+/* Money → Bought */
+.subs.bought li.b-month { border: 0; padding: 12px 0 2px; font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.subs.bought li.b-month:first-child { padding-top: 0; }

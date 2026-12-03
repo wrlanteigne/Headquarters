@@ -511,7 +511,6 @@
     const box = $('subs-root'); if (!box) return;
     const D = ctx.D, m = today().slice(0, 7);
     const biz = (D.costs || []).filter((c) => c.kind === 'business' && !c.once_month);
-    const once = (D.costs || []).filter((c) => c.kind === 'business' && c.once_month && c.once_month >= m);
     const pers = (D.expenses || []).filter((e) => e.type === 'recurring');
     const bt = biz.reduce((s, c) => s + (+c.monthly || 0), 0), pt = pers.reduce((s, e) => s + (+e.amount_cad || 0), 0);
     const card = (k, v, n) => { const c = el('div', 'card'); c.append(el('div', 'k', k), el('div', 'v', v)); if (n) c.append(el('div', 'n', n)); return c; };
@@ -526,8 +525,7 @@
     box.replaceChildren((() => { const h = el('div', 'page-h'); h.append(el('h2', 'big', 'Subscriptions')); return h; })(), cards,
       list('Business tools', biz, (r) => r.item, (r) => +r.monthly || 0, (r) => [({studio: 'Clearform Studio', sheets: 'ClearformSheets', rebateguard: 'RebateGuard', shared: 'Shared by all'})[r.business || 'shared'], r.note].filter(Boolean).join(' · ')),
       list('Personal bills', pers, (r) => r.item, (r) => +r.amount_cad || 0, (r) => r.category || r.note),
-      once.length ? list('One-time business costs coming up', once, (r) => r.item, (r) => +r.monthly || 0, (r) => r.once_month) : el('span'),
-      el('p', 'muted small', 'The morning refresh adds new business charges it finds in Gmail or Stripe. Tell Claude to cancel or change one and it updates here.'));
+      el('p', 'muted small', 'Only things that charge you again and again are here. One-time buys are on Money → Bought. The morning refresh adds new business charges it finds in Gmail or Stripe. Tell Claude to cancel or change one and it updates here.'));
   }
   function settings() {
     const box = $('settings-root'); if (!box) return;

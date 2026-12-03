@@ -19,7 +19,7 @@
     const hr = el('tr'); cols.forEach(([label, , num]) => hr.append(el('th', num ? 'num' : '', label)));
     const th = el('thead'); th.append(hr); t.append(th);
     const tb = el('tbody');
-    rows.forEach((r) => { const tr = el('tr'); cols.forEach(([, f, num]) => tr.append(el('td', num ? 'num' : '', f(r)))); tb.append(tr); });
+    rows.forEach((r) => { const tr = el('tr'); cols.forEach(([, f, num]) => { const v = f(r); const td = el('td', num ? 'num' : ''); if (v instanceof Node) td.append(v); else td.textContent = v == null ? '' : v; tr.append(td); }); tb.append(tr); });
     if (!rows.length) { const tr = el('tr'); const td = el('td', 'muted', 'Nothing yet.'); td.colSpan = cols.length; tr.append(td); tb.append(tr); }
     t.append(tb); w.append(t); return w;
   }
@@ -163,9 +163,20 @@
       card(g.name, money(g.saved) + ' / ' + money(g.target), ['At ' + C.G.SPLIT.save + '% a paycheque you hit it around ' + day(g.eta), '~' + money(g.nextSave) + ' from your ' + day(C.job.nextPay.date) + ' cheque'], {bar: g.pct}),
       card('Checking', money(C.sweep.checking), ['Cap $750 + ' + money(C.sweep.reserved) + ' set aside (trips, Léa)', 'Move to savings: ' + money(C.sweep.move)]));
     fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend, 2)), card('Profit', money(C.businessNet, 2), null, {hot: C.businessNet < 0}));
-    fill('biz-costs', table([['Cost', (r) => r.item], ['Per month', (r) => money(r.monthly, 2), 1], ['Note', (r) => (r.once_month ? 'One-time, ' + r.once_month + '. ' : '') + (r.note || '')]], C.bizCosts));
-    fill('pers-cards', card('Spent this month', money(C.personalMonth)), card('Monthly bills', money(C.personalRecurring)));
-    fill('pers-planned', table([['Month', (r) => r.month], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => (r.type === 'paid' ? '✓ Paid' : money(C.funded[r.id] || 0)), 1]], C.plannedUpcoming));
+    // Monthly costs only here; anything one-time lives under Bought
+    fill('biz-costs', table([['Cost', (r) => r.item], ['Per month', (r) => money(r.monthly, 2), 1], ['Note', (r) => r.note || '']], C.bizCosts.filter((r) => !r.once_month)));
+    const unpaid = C.plannedUpcoming.filter((r) => r.type === 'planned');
+    fill('pers-cards', card('Monthly bills', money(C.personalRecurring), 'Every month · see Subscriptions'), card('Planned, not paid yet', money(unpaid.reduce((a, r) => a + (+r.amount_cad || 0), 0)), unpaid.length + (unpaid.length === 1 ? ' thing' : ' things') + ' coming up'));
+    const mon = (s) => window.HQ_CALC.parse(String(s).slice(0, 7) + '-01').toLocaleDateString('en-CA', {month: 'short', year: 'numeric'});
+    const markPaid = (r) => { const b = el('button', 'btn mini', 'Mark paid'); b.type = 'button'; b.addEventListener('click', async () => {
+      const prev = {type: r.type, paid_on: r.paid_on || null}, now = ymdLocal(new Date());
+      Object.assign(r, {type: 'paid', paid_on: now}); ctx.rerender();
+      const {error} = await ctx.sb.from('expenses').update({type: 'paid', paid_on: now}).eq('id', r.id);
+      if (error) { Object.assign(r, prev); ctx.rerender(); ctx.toast('Could not save.'); return; }
+      window.HQ_UI.undoable(r.item + ' marked paid. It is under Bought now.', async () => { Object.assign(r, prev); ctx.rerender(); await ctx.sb.from('expenses').update(prev).eq('id', r.id); });
+    }); return b; };
+    fill('pers-planned', table([['When', (r) => mon(r.month)], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => money(C.funded[r.id] || 0), 1], ['', (r) => markPaid(r)]], unpaid));
+    renderBought(ctx);
     $('inv-asof').textContent = inv ? 'Questrade TFSA · ' + new Date(inv.as_of).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Updated each morning';
     fill('inv-cards', card('Invested', inv ? money(inv.market_value_cad, 2) : '—'), card('Cash', inv ? money(inv.cash_cad, 2) : '—'), card('Gain / loss', inv ? money(inv.open_pnl_cad, 2) : '—', null, {hot: inv && inv.open_pnl_cad < 0}));
     fill('inv-holdings', table([['Symbol', (r) => r.symbol], ['Shares', (r) => String(r.qty), 1], ['Avg price', (r) => money(r.avg_price, 2), 1]], (inv && inv.positions) || []));
@@ -262,15 +273,45 @@
         const lb = el('label', 'trip-tick'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = paid;
         lb.append(cb, document.createTextNode(paid ? ' Booked' : ' Mark booked'));
         cb.addEventListener('change', async () => {
-          const prev = e.type; e.type = cb.checked ? 'paid' : 'planned'; ctx.rerender();
-          const {error} = await ctx.sb.from('expenses').update({type: e.type}).eq('id', e.id);
-          if (error) { e.type = prev; ctx.rerender(); ctx.toast('Not saved: ' + error.message); return; }
-          window.HQ_UI.undoable(cb.checked ? tr.k + ' marked booked.' : tr.k + ' marked not booked.', async () => { e.type = prev; ctx.rerender(); await ctx.sb.from('expenses').update({type: prev}).eq('id', e.id); });
+          const prev = e.type, prevOn = e.paid_on || null; e.type = cb.checked ? 'paid' : 'planned'; e.paid_on = cb.checked ? ymdLocal(new Date()) : null; ctx.rerender();
+          const {error} = await ctx.sb.from('expenses').update({type: e.type, paid_on: e.paid_on}).eq('id', e.id);
+          if (error) { e.type = prev; e.paid_on = prevOn; ctx.rerender(); ctx.toast('Not saved: ' + error.message); return; }
+          window.HQ_UI.undoable(cb.checked ? tr.k + ' marked booked.' : tr.k + ' marked not booked.', async () => { e.type = prev; e.paid_on = prevOn; ctx.rerender(); await ctx.sb.from('expenses').update({type: prev, paid_on: prevOn}).eq('id', e.id); });
         });
         c.append(lb);
       }
       return c;
     }));
+  }
+
+  // Bought: one-time spending (things bought, paid trips, one-time business costs). Subscriptions stay on their own page.
+  const ymdLocal = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const BIZN = {studio: 'Clearform Studio', sheets: 'ClearformSheets', rebateguard: 'RebateGuard', shared: 'Business'};
+  function renderBought(ctx) {
+    const box = $('bought'); if (!box) return;
+    const D = ctx.D, now = new Date(), m = ymdLocal(now).slice(0, 7), y = m.slice(0, 4);
+    const lm = (() => { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); return ymdLocal(d).slice(0, 7); })();
+    const rows = [
+      ...(D.expenses || []).filter((e) => e.type === 'spent' || e.type === 'paid').map((e) => ({when: String(e.paid_on || e.month), item: e.item, what: e.category || 'Personal', amt: +e.amount_cad || 0})),
+      ...(D.costs || []).filter((c) => c.once_month && c.once_month <= m).map((c) => ({when: c.once_month, item: c.item, what: BIZN[c.business] || 'Business', amt: +c.monthly || 0}))
+    ].sort((a, b) => (a.when < b.when ? 1 : -1));
+    const tot = (f) => rows.filter(f).reduce((a, r) => a + r.amt, 0);
+    const p = el('div', 'panel');
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Bought'), el('span', 'muted small', 'One-time spending · log with ＋ → Spent')); p.append(h);
+    const cards = el('div', 'cards');
+    cards.append(card('This month', money(tot((r) => r.when.slice(0, 7) === m))), card('Last month', money(tot((r) => r.when.slice(0, 7) === lm))), card('This year', money(tot((r) => r.when.slice(0, 4) === y))));
+    p.append(cards);
+    const ul = el('ul', 'subs bought');
+    if (!rows.length) ul.append(el('li', 'muted', 'Nothing yet. Tap ＋ → Spent when you buy something.'));
+    let last = '';
+    rows.slice(0, 40).forEach((r) => {
+      const mk = r.when.slice(0, 7);
+      if (mk !== last) { last = mk; ul.append(el('li', 'b-month', window.HQ_CALC.parse(mk + '-01').toLocaleDateString('en-CA', {month: 'long', year: 'numeric'}))); }
+      const li = el('li'); const l = el('div', 'grow'); l.append(el('b', '', r.item), el('span', 'muted small', r.what + (r.when.length > 7 ? ' · ' + day(r.when) : '')));
+      li.append(l, el('span', 'num', money(r.amt, 2))); ul.append(li);
+    });
+    p.append(ul);
+    box.replaceChildren(p);
   }
 
   // Life goals: the things William wants, what they cost, and the levels to get there (settings key 'life_goals', priced by Claude)

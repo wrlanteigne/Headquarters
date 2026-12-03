@@ -115,10 +115,13 @@
     const hi = pick('high'), lo = pick('low');
     const feels = val(cc.windChill) ?? val(cc.humidex) ?? t;
     const ws = cc.wind && val(cc.wind.speed), wd = cc.wind && val(cc.wind.direction);
-    const per = fc.slice(0, 2).map((f) => {
+    const per = fc.slice(0, 4).map((f) => {
       const acc = f.precipitation && f.precipitation.accumulation;
       const amt = acc ? val(acc.amount) : null, unit = acc ? en(acc.amount.units) : '';
-      return {name: en(f.period.textForecastName), sum: en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary) || '', acc: amt ? amt + ' ' + unit + (/snow/i.test(en(acc.name) || '') && !/snow/i.test(en(f.abbreviatedForecast && f.abbreviatedForecast.textSummary) || '') ? ' snow' : '') : ''};
+      const af = f.abbreviatedForecast || {}, name = en(f.period.textForecastName) || '';
+      const ic = af.icon ? (val(af.icon) ?? af.icon.value) : null, tt = temps(f)[0];
+      return {name, sum: en(af.textSummary) || '', t: tt ? val(tt) : null, hl: tt ? en(tt.class) : '', kind: ic != null ? ECC_KIND(en(ic), /night/i.test(name)) : '',
+        acc: amt ? amt + ' ' + unit + (/snow/i.test(en(acc.name) || '') && !/snow/i.test(en(af.textSummary) || '') ? ' snow' : '') : ''};
     });
     const warn = (p.warnings || []).map((w) => en(w.description) || en(w.type)).filter(Boolean)[0] || '';
     const ts = cc.timestamp ? new Date(en(cc.timestamp)) : null;
@@ -174,6 +177,138 @@
     if (w.warn) nodes.push(el('p', 'dk-wx-warn', '⚠ ' + w.warn));
     nodes.push(el('p', 'dk-wx-src', (w.src === 'Environment Canada' ? 'Environment Canada · Whistler station' : 'Estimate (Environment Canada offline)') + (w.at ? ' · ' + w.at : '')));
     box.replaceChildren(...nodes);
+  }
+
+  // ---------- Today glance: big Whistler weather + the day's good-to-knows (next shift, payday, what's coming) ----------
+  const ECCC_URL = 'https://weather.gc.ca/en/location/index.html?coords=50.117,-122.955';
+  const hm = (d) => d.toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit'}).replace(':00', '').replace('a.m.', 'am').replace('p.m.', 'pm');
+  const dayWord = (d) => { const a = new Date(); a.setHours(0, 0, 0, 0); const b = new Date(d); b.setHours(0, 0, 0, 0); const n = Math.round((b - a) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : b.toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'}); };
+  function nextShift(D) {
+    const now = new Date(); let best = null;
+    (D.shifts || []).filter((s) => !s.extra && s.date).forEach((s) => {
+      const st = s.start_time || '05:30', en2 = s.end_time || (st < '12:00' ? '15:00' : '00:30');
+      const a = new Date(s.date + 'T' + st.slice(0, 5)), b = new Date(s.date + 'T' + en2.slice(0, 5)); if (b <= a) b.setDate(b.getDate() + 1);
+      if (b > now && (!best || a < best.a)) best = {a, b, live: a <= now};
+    });
+    return best;
+  }
+  // Sunrise / sunset for Whistler (NOAA approximation, good to a minute or two)
+  function sunTimes(d) {
+    const lat = 50.117, lng = -122.955, rad = Math.PI / 180;
+    const day = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+    const g = 2 * Math.PI / 365 * (day - 1);
+    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
+    const at = (mins) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + mins * 6e4);
+    const rise = at(720 - 4 * (lng + ha) - eq), set = at(720 - 4 * (lng - ha) - eq);
+    return {rise, set, len: set - rise};
+  }
+  // A detail sheet: title, rows of [label, value], extra nodes, and buttons
+  function detail(title, rows, extra, btns) {
+    const U = window.HQ_UI; if (!U) return;
+    const w = el('div', 'gl-sheet');
+    if (rows && rows.length) { const dl = el('dl', 'gl-dl'); rows.filter(Boolean).forEach(([k, v]) => { dl.append(el('dt', '', k), el('dd', '', v)); }); w.append(dl); }
+    (extra || []).forEach((n) => n && w.append(n));
+    const acts = (btns || []).map(([label, fn, cls]) => U.btn(label, cls || '', () => { sh.close(); fn(); }));
+    const sh = U.sheet(title, w, {noFocus: true, actions: acts});
+  }
+  const goTab = (t) => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); };
+  const fullDay = (d) => d.toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric'});
+  function openWeather() {
+    const r = (n) => (n == null || isNaN(n) ? '—' : Math.round(n) + '°');
+    const st = sunTimes(new Date());
+    if (!wx) { window.open(ECCC_URL, '_blank', 'noopener'); return; }
+    const per = el('div', 'gl-sheet-per');
+    (wx.per || []).forEach((p) => { const c = el('div', 'gl-sp'); const h = el('div', 'gl-p-h'); h.append(el('b', '', p.name)); if (p.kind) h.append(wxIcon(p.kind)); c.append(h, el('p', 'gl-p-t', p.t != null ? (p.hl === 'low' ? 'Low ' : 'High ') + Math.round(p.t) + '°' : ''), el('p', '', p.sum || ''), p.acc ? el('p', 'gl-acc', p.acc) : ''); per.append(c); });
+    detail('Whistler weather', [
+      ['Now', r(wx.t) + ' · ' + (wx.cond || '')], ['Feels like', r(wx.feels)], ['High / low', r(wx.hi) + ' / ' + r(wx.lo)], ['Wind', wx.wind || '—'],
+      ['Sunrise', hm(st.rise)], ['Sunset', hm(st.set)], ['Daylight', Math.floor(st.len / 36e5) + 'h ' + Math.round(st.len % 36e5 / 6e4) + 'm'],
+      wx.warn ? ['Warning', wx.warn] : null, ['Source', (wx.src || '') + (wx.at ? ', observed ' + wx.at : '')]
+    ], [el('h4', 'gl-h4', 'Coming up'), per], [['Open full forecast', () => window.open(ECCC_URL, '_blank', 'noopener'), 'primary']]);
+  }
+  function openShifts(D, C) {
+    const now = new Date(), list = (D.shifts || []).filter((s) => !s.extra && s.date && new Date(s.date + 'T23:59') >= now).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 10);
+    const ul = el('ul', 'gl-list');
+    list.forEach((s) => { const st = s.start_time || '05:30', e = s.end_time || (st < '12:00' ? '15:00' : '00:30'); const a = new Date(s.date + 'T' + st.slice(0, 5)), b = new Date(s.date + 'T' + e.slice(0, 5)); if (b <= a) b.setDate(b.getDate() + 1);
+      const li = el('li'); li.append(el('b', '', dayWord(a)), el('span', '', hm(a) + ' – ' + hm(b) + (s.hours ? ' · ' + s.hours + 'h' : ''))); ul.append(li); });
+    if (!list.length) ul.append(el('li', 'muted', 'No shifts booked. Tell Claude your schedule.'));
+    const J = C.job || {};
+    detail('Meadow Park shifts', [['Shifts left this month', String(J.upcoming ?? '—')], ['Hours worked this month', (J.hours || 0) + 'h'], J.nextPay ? ['Next cheque covers', (J.nextPay.shifts || 0) + ' shifts'] : null],
+      [el('h4', 'gl-h4', 'Coming up'), ul], [['Open Calendar', () => goTab('calendar')]]);
+  }
+  function openPay(C) {
+    const J = C.job || {}, np = J.nextPay || {}, lp = J.lastPay;
+    const ul = el('ul', 'gl-list');
+    (C.paySplit || []).forEach((x) => { const li = el('li'); li.append(el('b', '', x.bucket), el('span', '', money(x.next) + ' · ' + x.share)); ul.append(li); });
+    detail('Payday', [['Date', np.date ? fullDay(new Date(np.date + 'T12:00')) : '—'], ['Estimate', np.est ? '~' + money(np.est) + ' after tax' : '—'], ['Shifts in it', String(np.shifts ?? '—')],
+      lp ? ['Last cheque', money(lp.net_cad) + ' on ' + fullDay(new Date(lp.paid + 'T12:00'))] : null],
+      [el('h4', 'gl-h4', 'How it splits'), ul], [['Open Money', () => goTab('money')]]);
+  }
+  function openMonth(due) {
+    const ul = el('ul', 'gl-list');
+    due.forEach((e) => { const li = el('li'); li.append(el('b', '', e.item), el('span', '', money(e.amount_cad) + (e.note ? ' · ' + e.note : ''))); ul.append(li); });
+    detail('Planned this month', [['Total', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0))], ['Status', 'Set aside from checking until you mark it paid']], [ul], [['Open Money', () => goTab('money')]]);
+  }
+  function openCountdown(c) {
+    const now = new Date(), ms = c.d - now;
+    detail(c.title, [['When', fullDay(c.d) + ' · ' + hm(c.d)], ['Time left', short(ms)], ['Days', String(Math.ceil(ms / 864e5))], c.kind ? ['Type', c.kind] : null, c.note ? ['Note', c.note] : null], [], []);
+  }
+  let glanceFirst = true;
+  function glance(ctx) {
+    const box = $('today-glance'); if (!box) return;
+    const D = ctx.D, C = ctx.C || {}, now = new Date(), r = (n) => (n == null || isNaN(n) ? null : Math.round(n));
+    // Weather side
+    const w = el('button', 'gl-wx' + (wx ? ' sky-' + wx.kind : '')); w.type = 'button'; w.title = 'Tap for the full Whistler forecast';
+    w.addEventListener('click', openWeather);
+    if (wx && moving() && (wx.kind === 'snow' || wx.kind === 'rain' || wx.kind === 'storm')) { const fx = el('div', 'gl-fx ' + (wx.kind === 'snow' ? 'snow' : 'rain')); for (let i = 0; i < 18; i++) { const f = el('i'); f.style.left = (i * 5.7 + (i % 3) * 1.3) + '%'; f.style.animationDelay = -(i * 0.37 % 4).toFixed(2) + 's'; f.style.animationDuration = (wx.kind === 'snow' ? 5 + (i % 4) : 1.1 + (i % 3) * .2) + 's'; fx.append(f); } w.append(fx); }
+    if (!wx) w.append(el('p', 'gl-k', 'Whistler'), el('p', 'muted', wxAt ? 'Weather is offline right now.' : 'Reading the sky…'));
+    else {
+      const top = el('div', 'gl-wx-top');
+      const t = el('b', 'gl-t', r(wx.t) + '°'); if (glanceFirst && moving()) countUp(t, r(wx.t), (v) => Math.round(v) + '°', 900);
+      const info = el('div', 'gl-wx-info');
+      info.append(el('b', '', wx.cond || ''), el('span', '', [r(wx.feels) != null && r(wx.feels) !== r(wx.t) ? 'Feels ' + r(wx.feels) + '°' : '', r(wx.hi) != null ? 'H ' + r(wx.hi) + '°' : '', r(wx.lo) != null ? 'L ' + r(wx.lo) + '°' : ''].filter(Boolean).join(' · ')), el('span', '', wx.wind ? 'Wind ' + wx.wind : ''));
+      top.append(wxIcon(wx.kind), t, info);
+      const st = sunTimes(now), dark = now > st.set || now < st.rise;
+      const sun = el('div', 'gl-sun');
+      const track = el('div', 'gl-sun-track'); const dot = el('i'); dot.style.left = Math.max(0, Math.min(100, (now - st.rise) / st.len * 100)) + '%'; if (dark) dot.className = 'down'; track.append(dot);
+      sun.append(el('span', '', '↑ ' + hm(st.rise)), track, el('span', '', '↓ ' + hm(st.set)));
+      w.append(el('p', 'gl-k', 'Whistler · now' + (wx.at ? ' · ' + wx.at : '')), top, sun);
+      if (wx.warn) w.append(el('p', 'gl-warn', '⚠ ' + wx.warn));
+      const per = (wx.per || []).filter((p) => p.name).slice(0, 3);
+      if (per.length) {
+        const strip = el('div', 'gl-per');
+        per.forEach((p) => {
+          const c = el('div', 'gl-p'); const h = el('div', 'gl-p-h');
+          h.append(el('span', '', p.name.replace(' night', ' nt')));
+          if (p.kind) h.append(wxIcon(p.kind));
+          c.append(h, el('b', 'gl-p-t', p.t != null ? (p.hl === 'low' ? 'Low ' : 'High ') + r(p.t) + '°' : ''), el('p', '', p.sum || '')); if (p.acc) c.append(el('p', 'gl-acc', p.acc));
+          strip.append(c);
+        });
+        w.append(strip);
+      }
+      w.append(el('p', 'gl-src', wx.src === 'Environment Canada' ? 'Environment Canada · Whistler station' : 'Estimate (Environment Canada offline)'));
+    }
+    // Good-to-knows side
+    const rows = [];
+    const row = (k, v, sub, cls, go) => { const d = el(go ? 'button' : 'div', 'gl-row' + (cls ? ' ' + cls : '')); if (go) { d.type = 'button'; d.addEventListener('click', go); } d.append(el('span', 'gl-rk', k), el('b', 'gl-rv', v), el('span', 'gl-rs', sub || '')); d.style.setProperty('--i', rows.length); rows.push(d); };
+    const sh = nextShift(D);
+    const shGo = () => openShifts(D, C);
+    if (sh && sh.live) row('On shift', 'Ends ' + hm(sh.b), 'in ' + short(sh.b - now) + ' · Meadow Park', 'live', shGo);
+    else if (sh) row('Next shift', dayWord(sh.a) + ' · ' + hm(sh.a), 'in ' + short(sh.a - now) + ' · until ' + hm(sh.b), sh.a - now < 18 * 36e5 ? 'soon' : '', shGo);
+    else row('Next shift', 'None booked', 'Tell Claude your next shifts', '', shGo);
+    const np = C.job && C.job.nextPay;
+    if (np && np.date) { const pd = new Date(np.date + 'T09:00'); const dw = dayWord(pd); row('Payday', dw === 'Today' ? 'Today' : dw, (np.est ? '~' + money(np.est) : '') + (dw === 'Today' ? ' · should land today' : ''), dw === 'Today' ? 'good' : '', () => openPay(C)); }
+    const m = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const due = (D.expenses || []).filter((e) => e.type === 'planned' && e.month === m);
+    if (due.length) row('This month', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0)), due.map((e) => e.item.replace(/ \(.*\)$/, '')).join(' · '), '', () => openMonth(due));
+    const cds = (D.countdowns || []).map((c) => ({...c, d: new Date(c.at)})).filter((c) => c.d > now).sort((a, b) => a.d - b.d).slice(0, 2);
+    cds.forEach((c) => row(c.title.length > 28 ? c.title.slice(0, 27) + '…' : c.title, dayWord(c.d) + (c.d - now < 7 * 864e5 ? ' · ' + hm(c.d) : ''), 'in ' + short(c.d - now), c.d - now < 3 * 864e5 ? 'soon' : '', () => openCountdown(c)));
+    const g = el('div', 'gl-know'); g.append(el('p', 'gl-k', 'Good to know'), ...rows);
+    box.hidden = false;
+    box.classList.toggle('enter', glanceFirst && moving());
+    box.replaceChildren(w, g);
+    glanceFirst = false;
   }
 
   // ---------- Typed greeting ----------
@@ -269,10 +404,9 @@
     const cd = el('div', 'dk-tile dk-cd'); cd.id = 'dk-cd';
     const nums = el('div', 'dk-cd-n'); ['days', 'hrs', 'min', 'sec'].forEach((u) => { const s = el('span'); s.append(el('b', '', '00'), el('i', '', u)); nums.append(s); });
     cd.append(el('p', 'dk-k', 'Countdown'), el('p', 'dk-cd-what', '—'), nums, el('p', 'dk-cd-when muted small', ''));
-    const w = el('div', 'dk-tile dk-wx'); w.id = 'dk-wx'; w.title = 'Open the Environment Canada forecast for Whistler'; w.style.cursor = 'pointer'; w.addEventListener('click', () => window.open('https://weather.gc.ca/en/location/index.html?coords=50.117,-122.955', '_blank', 'noopener')); w.append(el('p', 'dk-k', 'Whistler'), el('p', 'muted small', 'Reading the sky…'));
-    const side = el('div', 'dk-side'); side.append(cd, w);
+    const side = el('div', 'dk-side one'); side.append(cd);
     box.append(ringTile, side);
-    [ringTile, cd, w].forEach(tilt);
+    [ringTile, cd].forEach(tilt);
   }
 
   function render(ctx) {
@@ -301,8 +435,11 @@
     }
     drawStreak(ctx.D.streak);
     briefLine(ctx);
-    weather().then(() => briefLine(ctx));
+    glance(ctx);
+    loadWeather().then(() => { glance(ctx); briefLine(ctx); });
+    clearInterval(glanceTick); glanceTick = setInterval(() => glance(ctx), 60e3);
   }
+  let glanceTick = 0;
 
   // ---------- Streak: last 7 days as dots, count in words ----------
   function drawStreak(S) {
