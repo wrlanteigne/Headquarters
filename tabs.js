@@ -252,9 +252,10 @@
     const items = [...L.buy, ...(L.yearly || []).map((g) => ({...g, cost: 0, yearly: g.cost}))];
     const once = items.reduce((a, g) => a + g.cost, 0), yearly = items.reduce((a, g) => a + (g.yearly || 0), 0);
     const number = once + yearly / rate;
-    // A month, after tax: pay for it over `yrs` years, keep it running, and save what pays the life forever
-    const mo = (g) => g.cost / (yrs * 12) + (g.yearly || 0) / 12;
-    const needMo = once / (yrs * 12) + yearly / 12 + (yearly / rate) / (yrs * 12);
+    // A month, after tax: what to invest monthly so that in `yrs` years (growing at `growth`) you can buy it and fund its yearly cost forever
+    const growth = +L.growth || 0.05, gm = growth / 12, fv = (Math.pow(1 + gm, yrs * 12) - 1) / gm;
+    const mo = (g) => (g.cost + (g.yearly || 0) / rate) / fv;
+    const needMo = number / fv;
     const bar = (pct) => { const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; b.append(i); return b; };
     const stat = (k, v, n) => { const d = el('div', 'lg-stat'); d.append(el('div', 'lg-k', k), el('div', 'lg-big', v)); if (n) d.append(n); return d; };
 
@@ -263,7 +264,7 @@
 
     const saved = el('div'); saved.append(bar(have / number * 100), el('div', 'lg-n', money(have) + ' saved'));
     const hero = el('div', 'lg-hero');
-    hero.append(stat('Your number', big(number), saved), stat('Make a month', big(needMo / keep), el('div', 'lg-n', 'Before tax, for ' + yrs + ' years')));
+    hero.append(stat('Your number', big(number), saved), stat('Make a month', big(needMo / keep), el('div', 'lg-n', 'Before tax · invested ' + yrs + ' years at ' + Math.round(growth * 100) + '%')));
     p.append(hero);
 
     const grid = el('div', 'lg-grid');
