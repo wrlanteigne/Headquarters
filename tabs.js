@@ -490,6 +490,32 @@
       }
       b.addEventListener('click', () => openSpot(s)); grid.append(b);
     });
+    // Upkeep: every yearly running cost of the things you own (homes, cars, boat), in one place
+    const owned = spots.map((s) => ({s, list: s.items.filter((g) => g.cost && g.yearly)})).filter((x) => x.list.length);
+    const upkeep = owned.reduce((a, x) => a + x.list.reduce((t, g) => t + g.yearly, 0), 0);
+    if (upkeep) {
+      const b = el('button', 'spot'); b.type = 'button';
+      b.append(el('span', 'spot-k', 'Upkeep'), el('span', 'spot-v', big(upkeep) + '/yr'), el('span', 'spot-n', 'Running your homes, cars and boat'));
+      b.addEventListener('click', () => {
+        const w = el('div', 'spot-sheet');
+        const top = el('div', 'spot-one'); const l = el('div');
+        l.append(el('span', '', 'Every year, on top of the prices'), el('small', '', 'needs ≈ ' + big(upkeep / net / rate) + ' invested to pay it for good'));
+        top.append(l, el('b', '', big(upkeep) + '/yr')); w.append(top);
+        owned.forEach(({s, list}) => {
+          const sum = list.reduce((t, g) => t + g.yearly, 0);
+          const h = el('div', 'spot-gh'); const hl = el('div'); hl.append(el('h4', '', s.name), el('span', '', big(sum) + ' a year')); h.append(hl); w.append(h);
+          list.forEach((g) => {
+            const d = el('div', 'spot-goal'); const t = el('div', 'spot-row');
+            const gl = el('div'); gl.append(el('b', '', g.what), el('span', '', g.sub || ''));
+            const r = el('div', 'lg-r'); r.append(el('b', '', big(g.yearly) + '/yr'), el('span', '', Math.round(g.yearly / 12).toLocaleString('en-CA', {style: 'currency', currency: 'CAD', maximumFractionDigits: 0}) + '/mo'));
+            t.append(gl, r); d.append(t); w.append(d);
+          });
+        });
+        w.append(el('p', 'lg-foot', 'Upkeep covers staff, maintenance, insurance, berths and taxes, not the purchase prices. Already included in your number.'));
+        window.HQ_UI.sheet('Upkeep', w, {noFocus: true, wide: true});
+      });
+      grid.append(b);
+    }
     p.append(grid);
 
     // Dream reel: big swipeable photo cards for every car and place, tap one to open its spot
