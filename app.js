@@ -22,7 +22,11 @@
   // ---------- Start-up screen ----------
   const boot = $('boot');
   boot.addEventListener('click', () => { boot.hidden = true; });
-  setTimeout(() => { boot.classList.add('out'); setTimeout(() => { boot.hidden = true; }, 450); }, 3200);
+  // Start-up screen leaves as soon as HQ has something to show (at most 2.5 s)
+  const bootOut = () => { if (boot.hidden || boot.classList.contains('out')) return; boot.classList.add('out'); setTimeout(() => { boot.hidden = true; }, 300); };
+  const bootStart = Date.now();
+  const bootDone = () => setTimeout(bootOut, Math.max(0, 500 - (Date.now() - bootStart)));
+  setTimeout(bootOut, 2500);
 
   // ---------- Supabase ----------
   const sb = window.supabase.createClient(C.url, C.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
@@ -52,11 +56,23 @@
     if (same && !$('login').hidden === !user) return;
     $('login').hidden = !!user;
     $('app').hidden = !user;
-    if (user) load();
+    if (user) {
+      // Show the last copy saved on this device straight away, then refresh from Supabase
+      const snap = store.get(SNAP);
+      if (snap && snap.u === user.id && snap.d) {
+        const show = () => { if (fresh) return; Object.assign(data, snap.d); try { render(); bootDone(); } catch (e) { /* fresh data comes next */ } };
+        // Wait until every HQ script has loaded before drawing
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', show, {once: true}); else show();
+      }
+      load();
+    }
   });
 
   // ---------- Data ----------
+  const SNAP = 'hq_snap';
+  let loadedAt = 0, fresh = false;
   async function load() {
+    loadedAt = Date.now();
     const q = (t, f) => (f ? f(sb.from(t).select('*')) : sb.from(t).select('*'));
     // Supabase returns at most 1,000 rows per request, so big tables are fetched page by page
     const all = async (t, f) => {
@@ -98,9 +114,13 @@
     Object.assign(data, {shifts: v[0], tasks: v[1], ticks: v[2], countdowns: v[3], accounts: v[4], paycheques: v[5], income: v[6], costs: v[7], expenses: v[8],
       attention: v[9], outreach: v[10], clients: v[11], log: v[12], invest: v[13][0] || null,
       leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22], rgreq: v[23], todos: v[24], rgclaims: v[25], rgout: v[26], tickHist: v[27]});
+    fresh = true;
     render();
+    bootDone();
+    if (!err) store.set(SNAP, {u: user.id, d: data});
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && user) load(); });
+  // Coming back to the app refreshes the data, at most once a minute
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && user && Date.now() - loadedAt > 60000) load(); });
 
   // ---------- Day plan ----------
   const lateEnd = (e) => !!e && (e < '06:00' || e >= '22:00');
