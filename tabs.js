@@ -141,32 +141,27 @@
   }
 
   function renderMoney(ctx) {
-    const C = ctx.C, J = C.job, inv = C.inv;
+    const C = ctx.C, J = C.job, inv = C.inv, g = C.goals[0];
+    // Four numbers that matter
     fill('money-cards',
-      card('Income this month', money(C.thisMonthIncome), 'Work after tax + business'),
-      card('By month end', money(C.projectedMonth), Math.round(C.projectedMonth / C.G.GOALS[0].amount * 100) + '% of the $5,000 goal'),
-      card('Left over', money(C.leftOver), 'After bills and business costs'),
-      card('TFSA value', inv ? money(inv.total_equity_cad, 2) : '—', inv ? 'Questrade · ' + day(String(inv.as_of).slice(0, 10)) : 'Updated each morning'));
-    fill('money-sources', table([['Source', (r) => r.source], ['This month', (r) => money(r.this_month), 1], ['All time', (r) => money(r.all_time), 1]], C.incomeBySource));
-    fill('job-cards',
-      card('Paid this month', money(J.net), 'Take-home · ' + money(J.grossPaid) + ' before tax'),
-      card('Worked this month', J.hours + ' h', [J.shifts + ' shifts · ' + money(J.gross) + ' earned before tax', J.laterGross ? money(J.laterGross) + ' of that is paid ' + day(J.laterPay) : 'All paid this month']),
-      card('Projected take-home', money(J.projected), J.upcoming + ' shifts still to go'),
-      card('Last paycheque', J.lastPay ? money(J.lastPay.net_cad, 2) : '—', [J.lastPay ? 'Landed ' + day(J.lastPay.paid) + ' · ' + J.lastPay.hours + ' hours' : '', 'Next: ~' + money(J.nextPay.est) + ' on ' + day(J.nextPay.date)]));
-    $('job-note').textContent = J.nph ? 'Your paycheques work out to ' + money(J.nph, 2) + ' take-home per hour. Shifts not paid yet are estimated at that rate.' : '';
-    $('split-when').textContent = 'Next payday ' + day(J.nextPay.date) + (C.payDeduct ? ' · ' + money(C.payDeduct) + ' comes off the top first' : '');
-    fill('split', table([['Where', (r) => r.bucket], ['Share', (r) => r.share, 1], ['Next cheque', (r) => money(r.next), 1], ['Last cheque', (r) => money(r.last), 1]], C.paySplit));
-    $('bal-asof').textContent = C.balancesAsOf ? 'Balances as of ' + day(C.balancesAsOf) + ' · tell Claude new ones' : 'Tell Claude new balances';
-    const g = C.goals[0];
-    fill('save-cards',
-      card('Saved long-term', money(C.savingsTotal), 'Savings accounts + TFSA'),
-      card(g.name, money(g.saved) + ' / ' + money(g.target), ['At ' + C.G.SPLIT.save + '% a paycheque you hit it around ' + day(g.eta), '~' + money(g.nextSave) + ' from your ' + day(C.job.nextPay.date) + ' cheque'], {bar: g.pct}),
-      card('Checking', money(C.sweep.checking), ['Cap $750 + ' + money(C.sweep.reserved) + ' set aside (trips, Léa)', 'Move to savings: ' + money(C.sweep.move)]));
-    fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend, 2), 'Itemized on Subscriptions'), card('Profit', money(C.businessNet, 2), null, {hot: C.businessNet < 0}));
-    // Monthly costs only here; anything one-time lives under Bought
-    fill('biz-costs');
+      card('Income this month', money(C.thisMonthIncome), '~' + money(C.projectedMonth) + ' by month end'),
+      card('Checking', money(C.sweep.checking), C.sweep.move > 0 ? 'Move ' + money(C.sweep.move) + ' to savings' : money(C.sweep.reserved) + ' set aside for plans', {hot: C.sweep.move > 0}),
+      card('Saved', money(C.savingsTotal), g.pct + '% of the ' + money(g.target) + ' goal', {bar: g.pct}),
+      card('TFSA', inv ? money(inv.total_equity_cad) : '—', inv ? (inv.open_pnl_cad >= 0 ? '+' : '') + money(inv.open_pnl_cad) + ' gain' : 'Updated each morning'));
+    // Next paycheque: one bar showing where it goes
+    const pn = $('paynext');
+    if (pn) {
+      const h = el('div', 'panel-h'); h.append(el('h2', '', 'Next paycheque'), el('span', 'muted small', day(J.nextPay.date) + ' · ~' + money(J.nextPay.est)));
+      const rows = C.paySplit.filter((r) => r.next > 0), tot = rows.reduce((a, r) => a + r.next, 0) || 1;
+      const bar = el('div', 'pay-bar'), leg = el('ul', 'pay-leg');
+      rows.forEach((r, i) => {
+        const seg = el('i', 'c' + i); seg.style.flex = String(r.next); seg.title = r.bucket + ': ' + money(r.next); bar.append(seg);
+        const li = el('li'); li.append(el('span', 'dot c' + i), el('span', '', r.bucket.replace(' (buffer included)', '').replace(' or school fund', ' fund').replace(' · one time', '')), el('b', '', money(r.next))); leg.append(li);
+      });
+      pn.replaceChildren(h, bar, leg);
+    }
     const unpaid = C.plannedUpcoming.filter((r) => r.type === 'planned');
-    fill('pers-cards', card('Planned, not paid yet', money(unpaid.reduce((a, r) => a + (+r.amount_cad || 0), 0)), unpaid.length + (unpaid.length === 1 ? ' thing' : ' things') + ' coming up'));
+    $('planned-total').textContent = unpaid.length ? money(unpaid.reduce((a, r) => a + (+r.amount_cad || 0), 0)) + ' total' : '';
     const mon = (s) => window.HQ_CALC.parse(String(s).slice(0, 7) + '-01').toLocaleDateString('en-CA', {month: 'short', year: 'numeric'});
     const markPaid = (r) => { const b = el('button', 'btn mini', 'Mark paid'); b.type = 'button'; b.addEventListener('click', async () => {
       const prev = {type: r.type, paid_on: r.paid_on || null}, now = ymdLocal(new Date());
@@ -175,11 +170,19 @@
       if (error) { Object.assign(r, prev); ctx.rerender(); ctx.toast('Could not save.'); return; }
       window.HQ_UI.undoable(r.item + ' marked paid. It is under Bought now.', async () => { Object.assign(r, prev); ctx.rerender(); await ctx.sb.from('expenses').update(prev).eq('id', r.id); });
     }); return b; };
-    fill('pers-planned', table([['When', (r) => mon(r.month)], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => (r.from_pay ? 'From ' + day(r.from_pay) + ' cheque' : money(C.funded[r.id] || 0)), 1], ['', (r) => markPaid(r)]], unpaid));
-    renderBought(ctx);
+    fill('pers-planned', table([['When', (r) => (r.from_pay ? day(r.from_pay) + ' cheque' : mon(r.month))], ['What', (r) => r.item.replace(/ \(.*\)$/, '')], ['Cost', (r) => money(r.amount_cad), 1], ['', (r) => markPaid(r)]], unpaid));
+    // Details (folded)
+    fill('money-sources', table([['Source', (r) => r.source], ['This month', (r) => money(r.this_month), 1], ['All time', (r) => money(r.all_time), 1]], C.incomeBySource));
+    fill('job-cards',
+      card('Paid this month', money(J.net), 'Take-home · ' + money(J.grossPaid) + ' before tax'),
+      card('Worked this month', J.hours + ' h', J.shifts + ' shifts · ' + J.upcoming + ' to go'),
+      card('Last paycheque', J.lastPay ? money(J.lastPay.net_cad) : '—', J.lastPay ? day(J.lastPay.paid) + ' · ' + J.lastPay.hours + ' hours' : ''));
+    $('job-note').textContent = J.nph ? 'You take home about ' + money(J.nph, 2) + ' an hour.' : '';
+    fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend), 'Itemized on Subscriptions'), card('Profit', money(C.businessNet), null, {hot: C.businessNet < 0}));
     $('inv-asof').textContent = inv ? 'Questrade TFSA · ' + new Date(inv.as_of).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Updated each morning';
     fill('inv-cards', card('Invested', inv ? money(inv.market_value_cad, 2) : '—'), card('Cash', inv ? money(inv.cash_cad, 2) : '—'), card('Gain / loss', inv ? money(inv.open_pnl_cad, 2) : '—', null, {hot: inv && inv.open_pnl_cad < 0}));
     fill('inv-holdings', table([['Symbol', (r) => r.symbol], ['Shares', (r) => String(r.qty), 1], ['Avg price', (r) => money(r.avg_price, 2), 1]], (inv && inv.positions) || []));
+    renderBought(ctx);
   }
 
 
@@ -297,20 +300,16 @@
     ].sort((a, b) => (a.when < b.when ? 1 : -1));
     const tot = (f) => rows.filter(f).reduce((a, r) => a + r.amt, 0);
     const p = el('div', 'panel');
-    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Bought'), el('span', 'muted small', 'One-time spending · log with ＋ → Spent')); p.append(h);
-    const cards = el('div', 'cards');
-    cards.append(card('This month', money(tot((r) => r.when.slice(0, 7) === m))), card('Last month', money(tot((r) => r.when.slice(0, 7) === lm))), card('This year', money(tot((r) => r.when.slice(0, 4) === y))));
-    p.append(cards);
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Bought'), el('span', 'muted small', 'Log with ＋ → Spent')); p.append(h);
+    const tl = el('div', 'b-tots');
+    [['This month', tot((r) => r.when.slice(0, 7) === m)], ['Last month', tot((r) => r.when.slice(0, 7) === lm)], ['This year', tot((r) => r.when.slice(0, 4) === y)]].forEach(([k, v]) => { const d = el('div'); d.append(el('span', '', k), el('b', '', money(v))); tl.append(d); });
+    p.append(tl);
+    const item = (r) => { const li = el('li'); const l = el('div', 'grow'); l.append(el('b', '', r.item), el('span', 'muted small', r.what + ' · ' + (r.when.length > 7 ? day(r.when) : window.HQ_CALC.parse(r.when + '-01').toLocaleDateString('en-CA', {month: 'short', year: 'numeric'})))); li.append(l, el('span', 'num', money(r.amt))); return li; };
     const ul = el('ul', 'subs bought');
     if (!rows.length) ul.append(el('li', 'muted', 'Nothing yet. Tap ＋ → Spent when you buy something.'));
-    let last = '';
-    rows.slice(0, 40).forEach((r) => {
-      const mk = r.when.slice(0, 7);
-      if (mk !== last) { last = mk; ul.append(el('li', 'b-month', window.HQ_CALC.parse(mk + '-01').toLocaleDateString('en-CA', {month: 'long', year: 'numeric'}))); }
-      const li = el('li'); const l = el('div', 'grow'); l.append(el('b', '', r.item), el('span', 'muted small', r.what + (r.when.length > 7 ? ' · ' + day(r.when) : '')));
-      li.append(l, el('span', 'num', money(r.amt, 2))); ul.append(li);
-    });
+    rows.slice(0, 4).forEach((r) => ul.append(item(r)));
     p.append(ul);
+    if (rows.length > 4) { const d = el('details', 'more'); d.append(el('summary', '', 'Show all ' + rows.length)); const u2 = el('ul', 'subs bought'); rows.slice(4, 60).forEach((r) => u2.append(item(r))); d.append(u2); p.append(d); }
     box.replaceChildren(p);
   }
 

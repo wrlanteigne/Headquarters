@@ -1395,3 +1395,16 @@ a.btn.pl-call { text-decoration: none; }
 #mail-root .mrow .msel.dsel { display: inline-block; }
 #mail-root .mail-list .selbar.dbar { display: flex; }
 .draft-hint { margin: 6px 0 4px; }
+
+/* Money, simple */
+.pay-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; margin: 4px 0 12px; }
+.pay-bar i { display: block; min-width: 4px; }
+.pay-leg { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 24px; }
+.pay-leg li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.pay-leg li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.pay-leg .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.c0 { background: #F2B061; } .c1 { background: #E08A3C; } .c2 { background: #8FB996; } .c3 { background: #93C5FD; } .c4 { background: #A78BFA; } .c5 { background: #94A3B8; }
+.b-tots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.b-tots div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; }
+.b-tots span { font-size: 12px; color: var(--muted); } .b-tots b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.money-more > summary { cursor: pointer; }
