@@ -201,6 +201,7 @@ li.next { background: rgba(2, 132, 199, .07); box-shadow: inset 3px 0 0 var(--am
 .item { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid rgba(var(--acc-rgb), .1); }
 .item:last-child { border-bottom: 0; }
 .item details { flex: 1; min-width: 0; }
+.item-row { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; }
 .item summary { cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: baseline; }
 .item summary::-webkit-details-marker { display: none; }
 .item-t { font-weight: 600; }

@@ -155,7 +155,7 @@
         toggle('Calendar', 'Your next events', 'todayPanels', 'calendar'),
         toggle('Follow-ups due', 'Leads to contact today', 'todayPanels', 'follow'),
         toggle('Today’s lesson', 'Your next Founder School lesson', 'todayPanels', 'learn'),
-        toggle('Needs you', 'Things Claude flagged', 'todayPanels', 'needs'),
+        toggle('To do', 'Your to-dos and what Claude flagged', 'todayPanels', 'needs'),
         toggle('Outreach counter', null, 'todayPanels', 'outreach'),
         text('Focus goal', 'Hours of focus a week', 'goalFocusHours', {type: 'number', min: 1, max: 80}),
         text('School goal', 'Tasks a week', 'goalSchool', {type: 'number', min: 1, max: 100})

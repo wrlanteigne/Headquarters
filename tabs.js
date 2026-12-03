@@ -39,6 +39,20 @@
     'One focused hour beats a distracted day.'
   ];
 
+  const BIZ_SHORT = {studio: 'Clearform', sheets: 'Sheets', rebateguard: 'RebateGuard'};
+  function todoItem(t, ctx) {
+    const li = el('li', 'item');
+    const row = el('div', 'item-row'); row.append(el('span', 'pill', BIZ_SHORT[t.biz] || t.biz || 'Me'), el('span', 'item-t', t.text));
+    const b = el('button', 'btn mini', 'Done'); b.type = 'button';
+    const save = async (patch) => { const {error} = await ctx.sb.from('biz_todos').update(patch).eq('id', t.id); if (error) throw error; Object.assign(t, patch); ctx.rerender(); };
+    b.addEventListener('click', async () => {
+      li.hidden = true;
+      try { await save({status: 'done', done_at: new Date().toISOString(), evidence: 'Ticked by you'}); } catch (e) { li.hidden = false; ctx.toast('That wasn’t saved. Try again.'); return; }
+      window.HQ_UI.undoable('Done: “' + t.text.slice(0, 40) + '”.', () => save({status: 'open', done_at: null, evidence: null}));
+    });
+    li.append(row, b);
+    return li;
+  }
   function needsItem(r, ctx) {
     const li = el('li', 'item');
     const d = el('details');
@@ -80,13 +94,15 @@
     const C = ctx.C, D = ctx.D;
     $('hype').textContent = HYPE[Math.floor(Date.now() / 864e5) % HYPE.length];
 
-    // Needs you: top 3, rest behind "Show all"
-    const top = C.open.slice(0, 3), rest = C.open.slice(3);
-    $('needs-count').textContent = C.open.length ? C.open.length + ' open' : '';
-    fill('needs-list', ...(top.length ? top.map((r) => needsItem(r, ctx)) : [el('li', 'muted', 'Nothing needs you. Nice.')]));
+    // To do: what Claude flagged, then every business's open to-dos (same rows as the Businesses tab); first 5, rest folded
+    const todos = (D.todos || []).filter((t) => t.status === 'open').sort((a, b) => (a.sort ?? 100) - (b.sort ?? 100));
+    const all = [...C.open.map((r) => needsItem(r, ctx)), ...todos.map((t) => todoItem(t, ctx))];
+    const top = all.slice(0, 5), rest = all.slice(5);
+    $('needs-count').textContent = all.length ? all.length + ' open' : '';
+    fill('needs-list', ...(top.length ? top : [el('li', 'muted', 'All done. Nice.')]));
     $('needs-more-wrap').hidden = !rest.length;
     $('needs-more').textContent = 'Show ' + rest.length + ' more';
-    fill('needs-rest', ...rest.map((r) => needsItem(r, ctx)));
+    fill('needs-rest', ...rest);
 
     // Outreach
     const o = C.todayOut;
