@@ -55,5 +55,20 @@
  "boat-17": "kept",
  "boat-18": "kept",
  "boat-19": "kept",
- "boat-20": "kept"
+ "boat-20": "kept",
+ "pick-cd-1:errors": [
+  "https://prod.pictures.autoscout24.net/listing-images/c172f3ac-0f45-42df-b8cb-ee29779dff25_8f4a765f-50c6-4c87-8e59-ade7ec: HTTP Error 404: Not Found"
+ ],
+ "pick-cd-1": "FAILED",
+ "pick-cd-2:errors": [
+  "https://prod.pictures.autoscout24.net/listing-images/c172f3ac-0f45-42df-b8cb-ee29779dff25_a0ba9f51-c179-4992-bb7a-79644e: HTTP Error 404: Not Found"
+ ],
+ "pick-cd-2": "FAILED",
+ "pick-cd-3": "FAILED",
+ "pick-cd-4": "FAILED",
+ "pick-cd-5": "FAILED",
+ "pick-cd-6": "FAILED",
+ "pick-cd-7": "FAILED",
+ "pick-cd-8": "FAILED",
+ "pick-cd-9": "FAILED"
 }
