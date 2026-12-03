@@ -12,12 +12,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=93">
-  <link rel="stylesheet" href="deck.css?v=93">
+  <link rel="stylesheet" href="styles.css?v=94">
+  <link rel="stylesheet" href="deck.css?v=94">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="trail.css?v=93">
-  <link rel="stylesheet" href="dusk.css?v=93">
+  <link rel="stylesheet" href="trail.css?v=94">
+  <link rel="stylesheet" href="dusk.css?v=94">
 </head>
 <body>
   <!-- Apply the saved theme before anything paints (no white flash) -->
@@ -89,44 +89,33 @@
 
     <section id="today" class="view">
       <div class="glance" id="today-glance" hidden></div>
-      <div class="panel">
-        <div class="panel-h"><h2>Today</h2></div>
-        <ul class="plan" id="plan"></ul>
-      </div>
       <div class="panel" id="needs">
         <div class="panel-h"><h2>To do</h2><span class="muted small" id="needs-count">—</span></div>
         <ul class="items" id="needs-list"></ul>
         <details class="more" id="needs-more-wrap"><summary id="needs-more">Show all</summary><ul class="items" id="needs-rest"></ul></details>
       </div>
-
-      <div class="panel hero" id="hero">
-        <p class="eyebrow">Next up · <span id="hero-time">—</span></p>
-        <h2 class="hero-t" id="hero-what">—</h2>
-        <p class="hero-n" id="hero-note"></p>
-        <div class="hero-btns">
-          <button class="btn primary" id="focus-next" type="button">▶ Start focus</button>
-          <button class="btn" id="hero-done" type="button">Done</button>
-        </div>
-        <div class="bar"><i id="day-bar"></i></div>
+      <div class="panel" id="plan-panel">
+        <div class="panel-h"><h2>Today</h2><button class="btn mini" id="focus-next" type="button">▶ Focus</button></div>
+        <div class="bar day-prog"><i id="day-bar"></i></div>
         <p class="hero-sub"><b id="day-done">0</b> of <b id="day-total">0</b> done · <span id="day-kind">—</span> · bed by <span id="day-bed">—</span></p>
+        <ul class="plan" id="plan"></ul>
       </div>
-
+      <div hidden id="hero"><span id="hero-time"></span><span id="hero-what"></span><span id="hero-note"></span><button id="hero-done" type="button"></button></div>
 
       <div class="panel tonight" id="today-tonight" hidden></div>
       <div class="panel night" id="today-night" hidden></div>
       <div class="panel" id="today-rg" hidden></div>
-      <div class="panel brief" id="today-brief" hidden></div>
+
+      <details class="fold" id="today-more">
+        <summary>More · Claude's note, inbox, stats, lesson, outreach</summary>
+        <div class="fold-body">
+      <div class="panel brief" id="today-brief" data-label="" hidden></div>
       <div class="two-col">
         <div class="panel" id="today-inbox"></div>
         <div class="panel" id="today-cal" hidden></div>
       </div>
-
       <div class="week-strip" id="week-strip" aria-label="This week"></div>
       <div class="deck" id="deck" aria-label="Mission status"></div>
-
-      <details class="fold" id="today-more">
-        <summary>More for today</summary>
-        <div class="fold-body">
       <div class="panel" id="today-follow" data-label="follow-ups" hidden></div>
       <div class="panel" id="today-learn" data-label="lesson"></div>
       <div class="panel out-row" id="outreach" data-label="outreach">
@@ -232,26 +221,26 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=93"></script>
-  <script src="plans.js?v=93"></script>
-  <script src="calc.js?v=93"></script>
-  <script src="ui.js?v=93"></script>
-  <script src="prefs.js?v=93"></script>
-  <script src="tabs.js?v=93"></script>
-  <script src="mail.js?v=93"></script>
-  <script src="calendar.js?v=93"></script>
-  <script src="learn-data.js?v=93"></script>
-  <script src="learn.js?v=93"></script>
-  <script src="docs.js?v=93"></script>
-  <script src="school.js?v=93"></script>
-  <script src="extras.js?v=93"></script>
-  <script src="more.js?v=93"></script>
-  <script src="website.js?v=93"></script>
-  <script src="deck.js?v=93"></script>
-  <script src="overnight.js?v=93"></script>
-  <script src="biz.js?v=93"></script>
-  <script src="app.js?v=93"></script>
-  <script src="swipe.js?v=93"></script>
-  <script src="fx.js?v=93"></script>
+  <script src="config.js?v=94"></script>
+  <script src="plans.js?v=94"></script>
+  <script src="calc.js?v=94"></script>
+  <script src="ui.js?v=94"></script>
+  <script src="prefs.js?v=94"></script>
+  <script src="tabs.js?v=94"></script>
+  <script src="mail.js?v=94"></script>
+  <script src="calendar.js?v=94"></script>
+  <script src="learn-data.js?v=94"></script>
+  <script src="learn.js?v=94"></script>
+  <script src="docs.js?v=94"></script>
+  <script src="school.js?v=94"></script>
+  <script src="extras.js?v=94"></script>
+  <script src="more.js?v=94"></script>
+  <script src="website.js?v=94"></script>
+  <script src="deck.js?v=94"></script>
+  <script src="overnight.js?v=94"></script>
+  <script src="biz.js?v=94"></script>
+  <script src="app.js?v=94"></script>
+  <script src="swipe.js?v=94"></script>
+  <script src="fx.js?v=94"></script>
 </body>
 </html>

@@ -46,14 +46,15 @@
 
   // ---------- Long sections on a phone start short ----------
   const open = new Set();
-  const LONG = '#learn .panel:not(.fold):not(.continue), #website .ws-row > *, #website .panel, #automations .panel, #subs .panel';
+  const LONG = '#today-night, #learn .panel:not(.fold):not(.continue), #website .ws-row > *, #website .panel, #automations .panel, #subs .panel';
   function clamp() {
     if (!phone()) { document.querySelectorAll('.fx-clamp').forEach((n) => { n.classList.remove('fx-clamp'); const m = n.querySelector(':scope > .fx-more'); if (m) m.remove(); }); return; }
     document.querySelectorAll(LONG).forEach((n) => {
       if (n.offsetParent === null) return;
       const key = n.closest('.view').id + '|' + ((n.querySelector('h2, h3') || {}).textContent || '');
       if (open.has(key)) { n.classList.remove('fx-clamp'); return; }
-      if (n.classList.contains('fx-clamp') || n.scrollHeight < 760) return;
+      if (n.classList.contains('fx-clamp') && n.querySelector(':scope > .fx-more')) return;
+      if (!n.classList.contains('fx-clamp') && n.scrollHeight < 760) return;
       n.classList.add('fx-clamp');
       const m = document.createElement('button'); m.type = 'button'; m.className = 'fx-more'; m.textContent = 'Show all';
       m.addEventListener('click', () => { open.add(key); n.classList.remove('fx-clamp'); m.remove(); });

@@ -137,9 +137,8 @@
     const f = $('today-more'); if (!f) return;
     const kids = [...f.querySelectorAll(':scope > .fold-body > .panel')];
     const shown = kids.filter((k) => !k.hidden).length;
-    f.hidden = !shown;
     const sum = f.querySelector('summary');
-    if (sum) sum.textContent = 'More for today · ' + kids.filter((k) => !k.hidden).map((k) => k.dataset.label).join(', ');
+    if (sum) sum.textContent = 'More · ' + ['Claude\'s note', 'inbox', 'stats'].concat(kids.filter((k) => !k.hidden && k.dataset.label).map((k) => k.dataset.label)).join(', ');
     try { if (!f.dataset.init) { f.dataset.init = 1; f.open = localStorage.getItem('hq_today_more') === '1'; f.addEventListener('toggle', () => localStorage.setItem('hq_today_more', f.open ? '1' : '0')); } } catch (e) { /* storage off */ }
   }
 

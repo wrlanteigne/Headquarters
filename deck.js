@@ -467,8 +467,6 @@
     } catch (e) { /* RebateGuard numbers unavailable */ }
     const hi = (D.attention || []).filter((a) => a.status === 'open' && a.priority === 'high').length;
     if (hi) add(hi + ' urgent', 'red', () => { const n = $('needs'); if (n) n.scrollIntoView({behavior: 'smooth', block: 'start'}); });
-    if (cdTarget) add(cdTarget.live ? 'Shift ends in ' + short(cdTarget.at - new Date()) : cdTarget.label + ' in ' + short(cdTarget.at - new Date()));
-    if (wx && wx.t != null) add(Math.round(wx.t) + '°, ' + String(wx.cond || '').toLowerCase(), '', () => window.open('https://weather.gc.ca/en/location/index.html?coords=50.117,-122.955', '_blank', 'noopener'));
     const S = D.streak; if (S && S.n >= 2) add('🔥 ' + S.n + '-day streak', 'hot');
     box.hidden = !bits.length;
     const out = []; bits.forEach((b, i) => { if (i) out.push(el('span', 'bl-sep', '·')); out.push(b); });
