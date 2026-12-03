@@ -26,11 +26,6 @@
  "p911-5": "kept",
  "p911-6": "kept",
  "p911-7": "kept",
- "defender": "kept",
- "defender-1": "kept",
- "defender-2": "kept",
- "defender-3": "kept",
- "defender-4": "kept",
  "sl43": "kept",
  "sl43-1": "kept",
  "sl43-2": "kept",
@@ -56,9 +51,9 @@
  "boat-18": "kept",
  "boat-19": "kept",
  "boat-20": "kept",
- "pick-cd-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Character_sketches_of_romance%2C_fiction_and_the_drama_%281892%29_%2814785076925%29.jpg/1280px-Character_sketches_of_romance%2C_fiction_and_the_drama_%281892%29_%2814785076925%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Old_Land_Rovers_%286115178115%29.jpg/1280px-Old_Land_Rovers_%286115178115%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Early_Medieval_Game_Piece_%28FindID_761983%29.jpg/1280px-Early_Medieval_Game_Piece_%28FindID_761983%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-4": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/22_Land_Rover_Defender_110_S.jpg/1280px-22_Land_Rover_Defender_110_S.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pick-cd-5": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Land_Rover_Defender_110_%28L663%29_%28front_view%29_at_Grand_Green_Osaka.jpg/1280px-Land_Rover_Defender_110_%28L663%29_%28front_view%29_at_Grand_Green_Osaka.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+ "classic-def": "kept",
+ "classic-def-1": "kept",
+ "classic-def-2": "kept",
+ "classic-def-3": "kept",
+ "classic-def-4": "kept"
 }
