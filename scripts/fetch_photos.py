@@ -1,0 +1,102 @@
+# Downloads the Goals photos listed in img/goals/sources.json, shrinks them and saves them
+# as img/goals/<id>.webp so HQ serves them itself (fast, cached, never hotlink-blocked).
+# Runs on GitHub Actions (see .github/workflows/photos.yml). Writes img/goals/report.json.
+import io, json, os, re, sys, time, urllib.parse, urllib.request
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DIR = os.path.join(ROOT, 'img', 'goals')
+UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
+API = 'https://commons.wikimedia.org/w/api.php'
+
+
+def get(url, accept='*/*'):
+    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': accept, 'Accept-Language': 'en'})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return r.read()
+
+
+def commons_thumb(name, width):
+    q = urllib.parse.urlencode({'action': 'query', 'titles': 'File:' + name, 'prop': 'imageinfo',
+                                'iiprop': 'url', 'iiurlwidth': width, 'format': 'json'})
+    pages = json.loads(get(API + '?' + q))['query']['pages']
+    info = next(iter(pages.values())).get('imageinfo')
+    if not info:
+        raise ValueError('no such file on Commons')
+    return info[0].get('thumburl') or info[0]['url']
+
+
+def commons_search(query, n):
+    q = urllib.parse.urlencode({'action': 'query', 'list': 'search', 'srnamespace': 6, 'srlimit': n * 3,
+                                'srsearch': query + ' filetype:bitmap', 'format': 'json'})
+    hits = json.loads(get(API + '?' + q))['query']['search']
+    return [h['title'][5:] for h in hits if re.search(r'\.(jpe?g|png|webp)$', h['title'], re.I)][:n]
+
+
+def page_images(url, n):
+    html = get(url, 'text/html').decode('utf-8', 'ignore')
+    found = re.findall(r'<meta[^>]+property=["\']og:image(?::url)?["\'][^>]+content=["\']([^"\']+)', html, re.I)
+    found += re.findall(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image', html, re.I)
+    found += re.findall(r'https?://[^"\'\s>]+?\.(?:jpe?g|webp)(?:\?[^"\'\s>]*)?', html, re.I)
+    out = []
+    for u in found:
+        u = u.replace('&amp;', '&')
+        if any(k in u.lower() for k in ('logo', 'icon', 'avatar', 'sprite', 'favicon')):
+            continue
+        if u not in out:
+            out.append(urllib.parse.urljoin(url, u))
+    return out[:n]
+
+
+def save(raw, path, width):
+    im = Image.open(io.BytesIO(raw))
+    im = im.convert('RGB')
+    if im.width < 500:
+        raise ValueError('too small (%dpx)' % im.width)
+    if im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    im.save(path, 'WEBP', quality=72, method=6)
+    return os.path.getsize(path)
+
+
+def main():
+    src = json.load(open(os.path.join(DIR, 'sources.json')))
+    report = {}
+    for item in src:
+        out = os.path.join(DIR, item['id'] + '.webp')
+        width = item.get('width', 1000)
+        if os.path.exists(out) and not item.get('refresh'):
+            report[item['id']] = 'kept'
+            continue
+        tries = []
+        for s in item['from']:
+            kind, val = s
+            try:
+                if kind == 'url':
+                    tries.append(val)
+                elif kind == 'commons':
+                    tries.append(commons_thumb(val, width))
+                elif kind == 'search':
+                    tries += [commons_thumb(f, width) for f in commons_search(val, 3)]
+                elif kind == 'page':
+                    tries += page_images(val, 4)
+            except Exception as e:  # keep going with the next source
+                report.setdefault(item['id'] + ':errors', []).append('%s %s: %s' % (kind, val[:80], e))
+        ok = False
+        for u in tries:
+            try:
+                size = save(get(u, 'image/avif,image/webp,image/*,*/*'), out, width)
+                report[item['id']] = {'ok': u, 'bytes': size}
+                ok = True
+                break
+            except Exception as e:
+                report.setdefault(item['id'] + ':errors', []).append('%s: %s' % (u[:120], e))
+            time.sleep(0.5)
+        if not ok:
+            report[item['id']] = 'FAILED'
+    json.dump(report, open(os.path.join(DIR, 'report.json'), 'w'), indent=1)
+    print(json.dumps(report, indent=1))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
