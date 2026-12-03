@@ -251,10 +251,11 @@
     const C = ctx.C, rate = +L.rate || 0.035, yrs = +L.years || 10, keep = 1 - (+L.tax || 0.535), have = C.savingsTotal || 0;
     const items = [...L.buy, ...(L.yearly || []).map((g) => ({...g, cost: 0, yearly: g.cost}))];
     const once = items.reduce((a, g) => a + g.cost, 0), yearly = items.reduce((a, g) => a + (g.yearly || 0), 0);
-    const number = once + yearly / rate;
+    // Investments pay out before tax: draw enough that the yearly costs are covered after ~invTax
+    const net = 1 - (+L.invTax || 0), number = once + yearly / net / rate;
     // A month, after tax: what to invest monthly so that in `yrs` years (growing at `growth`) you can buy it and fund its yearly cost forever
     const growth = +L.growth || 0.05, gm = growth / 12, fv = (Math.pow(1 + gm, yrs * 12) - 1) / gm;
-    const mo = (g) => (g.cost + (g.yearly || 0) / rate) / fv;
+    const mo = (g) => (g.cost + (g.yearly || 0) / net / rate) / fv;
     const needMo = number / fv;
     const bar = (pct) => { const b = el('div', 'bar'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; b.append(i); return b; };
     const stat = (k, v, n) => { const d = el('div', 'lg-stat'); d.append(el('div', 'lg-k', k), el('div', 'lg-big', v)); if (n) d.append(n); return d; };
@@ -283,7 +284,7 @@
       const top = el('div', 'lg-lt'); top.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
       li.append(top, bar(pct)); lv.append(li);
     });
-    p.append(lv, el('p', 'lg-foot', 'Tap a goal to see where the price comes from. Rough numbers, not financial advice.'));
+    p.append(lv, el('p', 'lg-foot', 'Tap a goal to see where the price comes from. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
     box.replaceChildren(p);
   }
 
