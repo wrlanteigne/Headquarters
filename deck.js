@@ -221,6 +221,19 @@
       ctx.clearRect(0, 0, W, H);
       if (!dark || document.body.classList.contains('theme-trail')) return; // Night ski has its contour lines instead
       const live = moving();
+      if (document.body.classList.contains('theme-dusk')) {
+        // Dusk: a quiet sky. Stars twinkle in the upper sky only, above the mountains.
+        const t = performance.now() / 1000;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i], sy = (p.y / H) * H * .58;
+          const tw = .35 + .45 * (live ? (Math.sin(t * (0.6 + (i % 7) * .17) + i) * .5 + .5) : .6);
+          const fade = 1 - sy / (H * .62);
+          ctx.fillStyle = 'rgba(255, 244, 226,' + (tw * fade * .8).toFixed(3) + ')';
+          ctx.beginPath(); ctx.arc(p.x, sy, p.r * .75, 0, 7); ctx.fill();
+        }
+        if (live) raf = requestAnimationFrame(draw);
+        return;
+      }
       for (const p of pts) {
         if (live) { p.x += p.vx; p.y += p.vy; if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10; }
         const dm = Math.hypot(p.x - mx, p.y - my); if (live && dm < 140) { p.x += (p.x - mx) / dm * .6; p.y += (p.y - my) / dm * .6; }

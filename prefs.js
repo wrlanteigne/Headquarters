@@ -8,7 +8,7 @@
 
   const DEFAULTS = {
     name: 'William', place: 'Whistler, BC',
-    theme: 'mission', accent: '#2563EB', textSize: 'm', compact: false, boot: true, motion: true,
+    theme: 'dusk', accent: '#2563EB', textSize: 'm', compact: false, boot: true, motion: true,
     startTab: 'last', hiddenTabs: [],
     todayPanels: {brief: true, tonight: true, learn: true, quote: true, status: true, week: true, inbox: true, calendar: true, follow: true, needs: true, outreach: true},
     goalFocusHours: 10, goalGym: 5, goalSchool: 10,
@@ -29,10 +29,10 @@
   let mq = null;
   function apply() {
     const root = document.documentElement, b = document.body;
-    const mission = get('theme') === 'mission', trail = get('theme') === 'trail';
+    const dusk = get('theme') === 'dusk', mission = get('theme') === 'mission' || dusk, trail = get('theme') === 'trail';
     const dark = mission || trail || get('theme') === 'dark' || (get('theme') === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-trail', trail);
-    const acc = get('accent'), useAcc = trail ? '#E8590C' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
+    b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-dusk', dusk); b.classList.toggle('theme-trail', trail);
+    const acc = get('accent'), useAcc = trail ? '#E8590C' : dusk ? '#E08A3C' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
     root.style.setProperty('--cyan', useAcc); root.style.setProperty('--acc-rgb', hexRgb(useAcc));
     // Trail map prints the countdowns on the day-pass header; other themes keep them under it
     const st = $('status'), top = document.querySelector('.top');
@@ -40,7 +40,7 @@
     b.dataset.size = get('textSize');
     b.classList.toggle('compact', !!get('compact'));
     b.classList.toggle('no-motion', !get('motion'));
-    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = trail ? '#0B1626' : mission ? '#04060C' : dark ? '#0B0B0D' : '#111113';
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = trail ? '#0B1626' : dusk ? '#0A1226' : mission ? '#04060C' : dark ? '#0B0B0D' : '#111113';
     // Sidebar tabs
     const hid = get('hiddenTabs') || [];
     document.querySelectorAll('.tab[data-tab]').forEach((t) => { t.hidden = hid.includes(t.dataset.tab) && t.dataset.tab !== 'settings'; });
@@ -133,7 +133,7 @@
         text('Location', 'Shown under your name', 'place')
       ])],
       ['appearance', 'Appearance', section('appearance', 'Appearance', 'How HQ looks on this account, on every device.', [
-        seg('Theme', 'Auto follows your Mac or phone', 'theme', [['trail', 'Night ski'], ['mission', 'Mission'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]),
+        seg('Theme', 'Auto follows your Mac or phone', 'theme', [['dusk', 'Dusk'], ['trail', 'Night ski'], ['mission', 'Mission'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]),
         (() => {
           const row = el('div', 'srow'); const t = el('div', 'srow-t'); t.append(el('b', '', 'Accent colour'), el('span', '', 'Buttons, highlights and progress bars'));
           const sw = el('div', 'swatches');
