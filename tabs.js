@@ -352,6 +352,58 @@
     const left = items.filter((g) => !spots.some((s) => s.items.includes(g)));
     if (left.length) spots.push({id: 'other', name: 'Other', sub: '', items: left});
     const costOf = (list) => { const o = list.reduce((a, g) => a + g.cost, 0), y = list.filter((g) => !g.cost).reduce((a, g) => a + (g.yearly || 0), 0); return [o ? big(o) : '', y ? big(y) + '/yr' : ''].filter(Boolean).join(' + '); };
+    // One vehicle up close: swipeable photos (outside and inside), then every spec, then your build
+    const imgSrc = (ph, w) => ph.url || 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(ph.file) + '?width=' + (w || 1280);
+    const openVehicle = (g, s) => {
+      const w = el('div', 'veh');
+      const pics = [g.photo, ...(g.gallery || [])].filter((ph) => ph && (ph.url || ph.file));
+      const strip = el('div', 'veh-strip'); strip.setAttribute('data-noswipe', '');
+      const count = el('span', 'veh-count', '1 / ' + pics.length);
+      pics.forEach((ph, i) => {
+        const fig = el('figure', 'veh-pic');
+        const img = el('img'); img.alt = g.name + ' photo ' + (i + 1); img.referrerPolicy = 'no-referrer'; img.loading = i < 2 ? 'eager' : 'lazy'; img.src = imgSrc(ph);
+        img.addEventListener('error', () => { fig.remove(); count.textContent = '1 / ' + strip.children.length; });
+        fig.append(img);
+        if (ph.cap) fig.append(el('figcaption', '', ph.cap));
+        strip.append(fig);
+      });
+      strip.addEventListener('scroll', () => { const i = Math.round(strip.scrollLeft / (strip.clientWidth || 1)); count.textContent = (i + 1) + ' / ' + strip.children.length; }, {passive: true});
+      const nav = el('div', 'veh-nav');
+      const step = (d) => strip.scrollBy({left: d * strip.clientWidth, behavior: 'smooth'});
+      const prev = el('button', 'veh-arrow', '‹'), next = el('button', 'veh-arrow', '›');
+      prev.type = next.type = 'button'; prev.setAttribute('aria-label', 'Previous photo'); next.setAttribute('aria-label', 'Next photo');
+      prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+      nav.append(prev, count, next);
+      const stage = el('div', 'veh-stage'); stage.append(strip, nav); w.append(stage);
+      // Price, same math as the spot sheet
+      const extra = ((g.spec && g.spec.items) || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0);
+      const full = (gAvg(g) || 0) + extra;
+      const pr = el('div', 'veh-price'); pr.append(el('b', '', big(full)), el('span', '', s.id === 'boat' ? 'asking price, before tax' : 'fully specced · ≈ ' + big(taxed(full)) + ' with BC taxes'));
+      w.append(pr);
+      // Every spec, in sections
+      (g.specs || []).forEach(([head, rows]) => {
+        const sec = el('section', 'veh-sec'); sec.append(el('h4', '', head));
+        const dl = el('dl');
+        rows.forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', '', v)));
+        sec.append(dl); w.append(sec);
+      });
+      // Your build: colour, interior and the options in the price
+      if (g.spec) {
+        const sec = el('section', 'veh-sec'); sec.append(el('h4', '', 'Your build'));
+        const dl = el('dl');
+        if (g.spec.colour) { const dd = el('dd'); const sw = el('i', 'veh-sw'); sw.style.background = g.spec.colour.hex; dd.append(sw, g.spec.colour.name); dl.append(el('dt', '', 'Colour'), dd); }
+        if (g.spec.interior) dl.append(el('dt', '', 'Interior'), el('dd', '', g.spec.interior));
+        (g.spec.items || []).forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', '', typeof v === 'number' ? '+' + money(v) : 'Included')));
+        sec.append(dl); w.append(sec);
+      }
+      // More photos from the web, inside and out
+      const q = g.search || g.name;
+      const links = el('div', 'veh-links');
+      [['Inside photos', q + ' interior'], ['More photos', q]].forEach(([t, qq]) => { const a = el('a', 'btn ghost', t + ' ↗'); a.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(qq); a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
+      w.append(links);
+      if (g.specSrc) w.append(el('p', 'lg-foot', g.specSrc));
+      window.HQ_UI.sheet(g.name, w, {noFocus: true, wide: true});
+    };
     const openSpot = (s) => {
       const w = el('div', 'spot-sheet');
       // One average for the whole spot (average of each place's or car's average), not one per group
@@ -390,6 +442,13 @@
           if (g.photo.note) cap.append(g.photo.note + ' · '); cap.append(a); f.append(cap);
         }
         if (f.childNodes.length) w.append(f);
+        // Vehicles: tap the photo for the full gallery (outside + inside) and every spec
+        if (vehicle && (g.gallery || g.specs)) {
+          f.classList.add('tappable'); f.setAttribute('role', 'button'); f.tabIndex = 0;
+          f.append(el('span', 'veh-more', 'Photos and specs ›'));
+          const go = (e) => { if (e.target.closest('a')) return; openVehicle(g, s); };
+          f.addEventListener('click', go); f.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e); });
+        }
         const ul = el('ul', 'spot-picks');
         (g.picks || []).forEach((x) => {
           const li = el('li'); const l = el('div');
