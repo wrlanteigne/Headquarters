@@ -149,7 +149,7 @@
     fill('biz-cards', card('Made', money(C.businessMonth)), card('Costs', money(C.monthlySpend, 2)), card('Profit', money(C.businessNet, 2), null, {hot: C.businessNet < 0}));
     fill('biz-costs', table([['Cost', (r) => r.item], ['Per month', (r) => money(r.monthly, 2), 1], ['Note', (r) => (r.once_month ? 'One-time, ' + r.once_month + '. ' : '') + (r.note || '')]], C.bizCosts));
     fill('pers-cards', card('Spent this month', money(C.personalMonth)), card('Monthly bills', money(C.personalRecurring)));
-    fill('pers-planned', table([['Month', (r) => r.month], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => money(C.funded[r.id] || 0), 1]], C.plannedUpcoming));
+    fill('pers-planned', table([['Month', (r) => r.month], ['What', (r) => r.item], ['Cost', (r) => money(r.amount_cad), 1], ['Set aside', (r) => (r.type === 'paid' ? '✓ Paid' : money(C.funded[r.id] || 0)), 1]], C.plannedUpcoming));
     $('inv-asof').textContent = inv ? 'Questrade TFSA · ' + new Date(inv.as_of).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Updated each morning';
     fill('inv-cards', card('Invested', inv ? money(inv.market_value_cad, 2) : '—'), card('Cash', inv ? money(inv.cash_cad, 2) : '—'), card('Gain / loss', inv ? money(inv.open_pnl_cad, 2) : '—', null, {hot: inv && inv.open_pnl_cad < 0}));
     fill('inv-holdings', table([['Symbol', (r) => r.symbol], ['Shares', (r) => String(r.qty), 1], ['Avg price', (r) => money(r.avg_price, 2), 1]], (inv && inv.positions) || []));
@@ -232,13 +232,28 @@
       card('There', pct(Math.max(0, C.swissPct)), null, {bar: C.swissPct}),
       card('Living costs there', money(C.G.SWISS_MONTHLY_CHF * C.G.CHF_CAD) + '/mo', '1,400 CHF a month'));
     const trips = [
-      {k: 'Switzerland · Lea + ski', date: '2027-02-04', n: 'Air France · leaves YVR Thu Feb 4, 5:35 pm · back Sun Feb 21', exp: 'e1'},
+      {k: 'Switzerland · Lea + ski', date: '2027-02-04', n: 'Leaves YVR Thu Feb 4, 12:45 pm · back Sun Feb 21', exp: 'e1'},
       {k: 'Puerto Vallarta', date: '2027-03-22', n: 'From YVR, Mar 22, 2027', exp: 'e2'}
     ];
     fill('trip-cards', ...trips.map((tr) => {
       const days = Math.ceil((window.HQ_CALC.parse(tr.date) - window.HQ_CALC.parse(C.t)) / 864e5);
       const e = ctx.D.expenses.find((x) => x.id === tr.exp); const have = C.funded[tr.exp] || 0;
-      return card(tr.k, days + ' days', [tr.n, e && /not booked/i.test(e.note || '') ? '⚠ Flight not booked yet' : '', e ? money(have) + ' of ' + money(e.amount_cad) + ' budget set aside' : ''], {bar: e && +e.amount_cad ? have / e.amount_cad * 100 : null});
+      const paid = e && e.type === 'paid';
+      const c = card(tr.k, days + ' days', [tr.n, paid ? '✓ Flights booked and paid · ' + money(e.amount_cad) : e ? '⚠ Not booked yet · ' + money(have) + ' of ' + money(e.amount_cad) + ' set aside' : ''], {bar: paid ? 100 : e && +e.amount_cad ? have / e.amount_cad * 100 : null});
+      if (paid) c.classList.add('booked');
+      if (e) {
+        // Tick it off once it's booked (or untick if that was a mistake)
+        const lb = el('label', 'trip-tick'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = paid;
+        lb.append(cb, document.createTextNode(paid ? ' Booked' : ' Mark booked'));
+        cb.addEventListener('change', async () => {
+          const prev = e.type; e.type = cb.checked ? 'paid' : 'planned'; ctx.rerender();
+          const {error} = await ctx.sb.from('expenses').update({type: e.type}).eq('id', e.id);
+          if (error) { e.type = prev; ctx.rerender(); ctx.toast('Not saved: ' + error.message); return; }
+          window.HQ_UI.undoable(cb.checked ? tr.k + ' marked booked.' : tr.k + ' marked not booked.', async () => { e.type = prev; ctx.rerender(); await ctx.sb.from('expenses').update({type: prev}).eq('id', e.id); });
+        });
+        c.append(lb);
+      }
+      return c;
     }));
   }
 

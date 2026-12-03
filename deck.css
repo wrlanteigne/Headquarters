@@ -449,3 +449,9 @@ body.no-motion .fab { transition: none; }
 .zd-kind.zd-claim { background: rgba(34, 211, 238, .15); color: #22D3EE; }
 .zd-kind.zd-reminder { background: rgba(34, 211, 238, .18); color: #67E8F9; }
 .zd-kind.zd-summary { background: var(--line); color: var(--muted); }
+
+/* Trip cards: tick when booked */
+.trip-tick { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--muted); }
+.trip-tick input { width: 17px; height: 17px; accent-color: var(--green, #10B981); cursor: pointer; }
+.card.booked .trip-tick { color: var(--green, #10B981); }
+.card.booked .bar i { background: var(--green, #10B981) !important; box-shadow: none !important; }

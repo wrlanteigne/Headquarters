@@ -121,7 +121,7 @@
     });
     const checking = sum(acc.filter((a) => a.type === 'checking'), (a) => a.balance_cad);
     const funded = {}; acc.filter((a) => a.type === 'trip').forEach((a) => { funded[a.expense] = (funded[a.expense] || 0) + (+a.balance_cad || 0); });
-    const reserved = sum(exp.filter((e) => e.type !== 'recurring' && String(e.month) >= m), (e) => Math.max(0, (+e.amount_cad || 0) - (funded[e.id] || 0)));
+    const reserved = sum(exp.filter((e) => e.type !== 'recurring' && e.type !== 'paid' && String(e.month) >= m), (e) => Math.max(0, (+e.amount_cad || 0) - (funded[e.id] || 0)));
     const sweep = {checking, reserved, move: Math.max(0, Math.floor(checking - G.CHECKING_CAP - reserved))};
     const inv = D.invest || null;
     const savingsTotal = sum(acc.filter((a) => a.type === 'savings'), (a) => a.balance_cad) + (inv ? +inv.total_equity_cad || 0 : 0);
