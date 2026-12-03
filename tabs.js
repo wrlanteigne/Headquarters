@@ -372,14 +372,21 @@
           f.append(pr);
           const sp = g.spec;
           if (sp) {
-            // Spec sheet: colour, three headline numbers, then the full list
+            // Build sheet: colour, interior, each option with its price, then the total
             const card = el('div', 'car-spec');
-            const top = el('div', 'car-top');
-            if (sp.colour) { const c = el('span', 'car-col'); const dot = el('i'); dot.style.background = sp.colour.hex; c.append(dot, document.createTextNode(sp.colour.name)); top.append(c); }
-            if (sp.tag) top.append(el('span', 'car-tag', sp.tag));
-            card.append(top);
-            if (sp.hero) { const h = el('div', 'car-hero'); sp.hero.forEach(([v, k]) => { const d = el('div'); d.append(el('b', '', v), el('span', '', k)); h.append(d); }); card.append(h); }
-            if (sp.rows) { const dl = el('dl', 'car-rows'); sp.rows.forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', '', v))); card.append(dl); }
+            if (sp.colour) { const c = el('div', 'car-col'); const dot = el('i'); dot.style.background = sp.colour.hex; c.append(dot, document.createTextNode(sp.colour.name)); card.append(c); }
+            if (sp.interior) card.append(el('p', 'car-int', sp.interior));
+            const extra = (sp.items || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0);
+            if (sp.items) {
+              const dl = el('dl', 'car-rows');
+              sp.items.forEach(([k, v]) => dl.append(el('dt', '', k), el('dd', typeof v === 'number' ? '' : 'inc', typeof v === 'number' ? '+' + big(v) : 'Included')));
+              card.append(dl);
+            }
+            const tot = el('div', 'car-tot');
+            const t1 = el('div'); t1.append(el('span', '', 'Options'), el('b', '', '+' + big(extra)));
+            const t2 = el('div'); t2.append(el('span', '', 'Car built like this'), el('b', '', big((gAvg(g) || 0) + extra)), el('small', '', 'before tax'));
+            tot.append(t1, t2); card.append(tot);
+            if (sp.src) card.append(el('p', 'car-src', sp.src));
             f.append(card);
           }
         }
