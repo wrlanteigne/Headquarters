@@ -1,7 +1,7 @@
 [
  {
-  "id": "pick-como",
-  "all": 10,
+  "id": "dump",
+  "dump": true,
   "from": [
    [
     "page",
@@ -9,25 +9,35 @@
    ],
    [
     "page",
-    "https://engelvoelkers.com/it/en/exposes/24589bba-6765-5148-b59d-7677a79a60e2"
-   ]
-  ]
- },
- {
-  "id": "pick-geneva",
-  "all": 12,
-  "from": [
-   [
-    "page",
     "https://www.engelvoelkers.com/ch/en/exposes/077594b5-4b11-57f9-9ad1-7cd8b813e814"
    ],
    [
     "page",
-    "https://www.engelvoelkers.com/ch/en/exposes/e40108c5-6b6e-5e9e-abc2-236ca5d7b91b"
+    "https://www.homegate.ch/buy/4003661413"
    ],
    [
     "page",
-    "https://www.engelvoelkers.com/ch/en/exposes/fb75d01d-46c9-56a4-9ebe-d97ebdfb6cf9"
+    "https://www.immoscout24.ch/buy/4003215688"
+   ],
+   [
+    "page",
+    "https://search.savills.com/nz/en/property-detail/sz108100563"
+   ],
+   [
+    "page",
+    "https://realestate.juliusbaer.com/en/buy-rent/object/exceptional-contemporary-villa-with-panoramic-view"
+   ],
+   [
+    "page",
+    "https://www.switzerland-sothebysrealty.ch/en/achat-immobilier/c7d083d7-db70-ef11-a670-000d3a68bedf"
+   ],
+   [
+    "page",
+    "https://www.zoopla.co.uk/overseas/details/73336626/"
+   ],
+   [
+    "page",
+    "https://zoopla.co.uk/overseas/details/70710722"
    ]
   ]
  },

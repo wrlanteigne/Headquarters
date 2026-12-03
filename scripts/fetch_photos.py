@@ -78,6 +78,18 @@ def main():
     src = json.load(open(os.path.join(DIR, 'sources.json')))
     report = {}
     for item in src:
+        # Dump: list the image-like links a page holds, to find where its photos live
+        if item.get('dump'):
+            for kind, val in item['from']:
+                try:
+                    html = get(val, 'text/html').decode('utf-8', 'ignore')
+                    links = re.findall(r'https?:(?:\\?/){2}[^"\'\s<>()]+', html)
+                    links = [l.replace('\\/', '/') for l in links]
+                    keep = [l for l in dict.fromkeys(links) if re.search(r'image|img|photo|media|upload|cdn|picture|\.(jpe?g|webp|png)', l, re.I)]
+                    report['dump ' + val[:70]] = {'size': len(html), 'links': keep[:60]}
+                except Exception as e:
+                    report['dump ' + val[:70]] = 'ERROR %s' % e
+            continue
         # Candidates: save several photos from each page as <id>-1.webp… so the best one can be picked by eye
         if item.get('all'):
             n = 0
