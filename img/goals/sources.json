@@ -1,19 +1,5 @@
 [
  {
-  "id": "dump",
-  "dump": true,
-  "from": [
-   [
-    "page",
-    "https://fourbieexchange.com/?p=48916"
-   ],
-   [
-    "page",
-    "https://pangaeaclassics.com/"
-   ]
-  ]
- },
- {
   "id": "como-house",
   "note": "Concrete and glass villa on Lake Como (Engel & V\u00f6lkers listing photo)",
   "from": [
@@ -596,6 +582,40 @@
    [
     "url",
     "https://images.boatsgroup.com/resize/1/49/40/2021-azimut-s8-power-10404940-20261125014008236-20.jpg?w=1280"
+   ]
+  ]
+ },
+ {
+  "id": "pick-cd",
+  "all": 20,
+  "from": [
+   [
+    "search",
+    "Defender Caledonian Blue"
+   ],
+   [
+    "search",
+    "Defender Monaco Blue"
+   ],
+   [
+    "search",
+    "Defender 110 County blue"
+   ],
+   [
+    "search",
+    "Land Rover 110 blue"
+   ],
+   [
+    "search",
+    "Defender Tdi blue"
+   ],
+   [
+    "search",
+    "Defender 110 white roof"
+   ],
+   [
+    "search",
+    "Defender 300Tdi interior"
    ]
   ]
  }
