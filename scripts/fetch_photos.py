@@ -1,19 +1,31 @@
 # Downloads the Goals photos listed in img/goals/sources.json, shrinks them and saves them
 # as img/goals/<id>.webp so HQ serves them itself (fast, cached, never hotlink-blocked).
 # Runs on GitHub Actions (see .github/workflows/photos.yml). Writes img/goals/report.json.
-import io, json, os, re, sys, time, urllib.parse, urllib.request
+import io, json, urllib.error, os, re, sys, time, urllib.parse, urllib.request
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(ROOT, 'img', 'goals')
 UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
 API = 'https://commons.wikimedia.org/w/api.php'
+# Wikimedia asks bots to name themselves and go slowly
+BOT_UA = 'HQ-photos/1.0 (https://github.com/wrlanteigne/headquarters; personal dashboard photo cache)'
 
 
 def get(url, accept='*/*'):
-    req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': accept, 'Accept-Language': 'en'})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return r.read()
+    wiki = 'wikimedia.org' in url or 'wikipedia.org' in url
+    for attempt in range(4):
+        req = urllib.request.Request(url, headers={'User-Agent': BOT_UA if wiki else UA, 'Accept': accept, 'Accept-Language': 'en'})
+        try:
+            if wiki:
+                time.sleep(1.5)
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 429 and attempt < 3:
+                time.sleep(10 * (attempt + 1))
+                continue
+            raise
 
 
 def commons_thumb(name, width):
@@ -41,6 +53,9 @@ def page_images(url, n):
     out = []
     for u in found:
         u = u.replace('&amp;', '&')
+        # Next.js image proxies: use the original picture inside them
+        if '/_next/image' in u and 'url=' in u:
+            u = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get('url', [u])[0])
         if any(k in u.lower() for k in ('logo', 'icon', 'avatar', 'sprite', 'favicon')):
             continue
         if u not in out:
