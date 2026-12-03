@@ -350,8 +350,9 @@
     const openSpot = (s) => {
       const w = el('div', 'spot-sheet');
       // One average for the whole spot (average of each place's or car's average), not one per group
+      const vehicle = s.id === 'cars' || s.id === 'boat';
       const avgs = (s.groups || []).map(gAvg).filter((v) => v > 0);
-      if (avgs.length) { const top = el('div', 'spot-one'); top.append(el('span', '', 'Average ' + (s.unit || 'pick')), el('b', '', big(avg(avgs)))); w.append(top); }
+      if (avgs.length && !vehicle) { const top = el('div', 'spot-one'); top.append(el('span', '', 'Average ' + (s.unit || 'pick')), el('b', '', big(avg(avgs)))); w.append(top); }
       (s.groups || []).forEach((g) => {
         const h = el('div', 'spot-gh');
         const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
@@ -364,6 +365,15 @@
           if (g.photo.note) cap.append(g.photo.note + ' · '); cap.append(a);
           f.append(img, cap); w.append(f);
         }
+        if (vehicle) {
+          // Price right under this car: what it sells for now, and your plan's all-in cost
+          const mine = s.items.find((it) => it.what === g.name) || (s.groups.length === 1 ? s.items[0] : null);
+          const pr = el('div', 'spot-price');
+          const a = el('div'); a.append(el('span', '', 'Sells for about'), el('b', '', gAvg(g) ? big(gAvg(g)) : '—'), el('small', '', 'before tax'));
+          pr.append(a);
+          if (mine) { const b = el('div'); b.append(el('span', '', 'Your plan, all in'), el('b', '', big(mine.cost)), el('small', '', big(mo(mine)) + '/mo to save' + (mine.yearly ? ' · ' + big(mine.yearly) + '/yr to run' : ''))); pr.append(b); }
+          w.append(pr);
+        }
         const ul = el('ul', 'spot-picks');
         (g.picks || []).forEach((x) => {
           const li = el('li'); const l = el('div');
@@ -374,7 +384,7 @@
         });
         if (s.id !== 'cars' && s.id !== 'boat') w.append(ul); // vehicles: just the photo, no list of places to buy
       });
-      if (s.items.length) {
+      if (s.items.length && !vehicle) {
         w.append(el('h4', 'spot-plan', 'In your plan'));
         s.items.forEach((g) => {
           const d = el('div', 'spot-goal'); const t = el('div', 'spot-row');
