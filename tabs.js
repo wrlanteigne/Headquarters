@@ -433,15 +433,39 @@
     });
     p.append(grid);
 
-    const lv = el('ol', 'lg-levels');
-    L.levels.forEach((x) => {
-      const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.min(100, Math.round(cur / x.amount * 100));
-      const li = el('li'); li.title = x.takes || '';
+    // Dream reel: big swipeable photo cards for every car and place, tap one to open its spot
+    const photoSrc = (ph) => ph.url || 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(ph.file) + '?width=900';
+    const reel = el('div', 'reel'); reel.setAttribute('data-noswipe', '');
+    spots.forEach((sp) => (sp.groups || []).forEach((g) => {
+      const v = gVal(g, sp); if (!v && !g.photo) return;
+      const c = el('button', 'reel-card'); c.type = 'button';
+      if (g.photo && (g.photo.file || g.photo.url)) { const img = el('img'); img.loading = 'lazy'; img.alt = g.name; img.referrerPolicy = 'no-referrer'; img.src = photoSrc(g.photo); img.addEventListener('error', () => img.remove()); c.append(img); }
+      const t = el('div', 'reel-t');
+      t.append(el('span', 'reel-k', isVeh(sp) ? (sp.id === 'boat' ? 'Boat' : 'Car') : 'Home'), el('b', '', g.name), el('span', 'reel-p', v ? big(v) + (isVeh(sp) ? ' fully specced' : ' avg') : ''));
+      c.append(t);
+      c.addEventListener('click', () => openSpot(sp));
+      reel.append(c);
+    }));
+    const reelWrap = el('div', 'reel-wrap');
+    const rh = el('div', 'reel-h'); rh.append(el('h2', '', 'The dream'), el('span', 'muted small', 'Swipe · tap to open'));
+    reelWrap.append(rh, reel);
+
+    const lv = el('ol', 'lg-levels journey');
+    const curIdx = L.levels.findIndex((x) => (x.kind === 'profit' ? C.businessNet : have) < x.amount);
+    L.levels.forEach((x, i) => {
+      const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
+      const li = el('li', i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later'); li.title = x.takes || '';
       const top = el('div', 'lg-lt'); top.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
-      li.append(top, bar(pct)); lv.append(li);
+      li.append(top);
+      if (i === curIdx) { li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%' + (x.takes ? ' · ' + x.takes : ''))); }
+      lv.append(li);
     });
-    p.append(lv, el('p', 'lg-foot', 'Tap a spot to see your goals and real listings. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
-    box.replaceChildren(p);
+    const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Level ' + ((curIdx < 0 ? L.levels.length : curIdx) + 1) + ' of ' + L.levels.length));
+    p.append(jh, lv, el('p', 'lg-foot', 'Tap a spot to see your goals and real listings. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
+    box.replaceChildren(reelWrap, p);
+    // Count the big number up when Goals opens
+    const bigN = p.querySelector('.lg-hero .lg-big');
+    if (bigN && window.HQ_DECK && window.HQ_DECK.countUp && !document.body.classList.contains('no-motion')) window.HQ_DECK.countUp(bigN, number, big, 1400);
   }
 
   window.HQ_TABS = {

@@ -1513,3 +1513,35 @@ body.fab-away .fab { transform: translateY(120px); opacity: 0; pointer-events: n
   .more-it i { position: absolute; top: 6px; right: 8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #EF4444; color: #fff; font: 700 11px/18px var(--sans, inherit); font-style: normal; }
 }
 @media (max-width: 899px) { .bn[data-badge]:not([data-badge=''])::after { content: attr(data-badge); position: absolute; top: 0; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #EF4444; color: #fff; font: 700 10px/16px var(--sans, inherit); box-shadow: 0 0 0 2px rgba(12, 14, 20, .9); } }
+/* Goals: the dream reel */
+.reel-wrap { margin: 0 0 16px; }
+.reel-h { display: flex; justify-content: space-between; align-items: baseline; margin: 2px 2px 10px; }
+.reel-h h2 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.reel { display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 300px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.reel::-webkit-scrollbar { display: none; }
+.reel-card { all: unset; box-sizing: border-box; position: relative; scroll-snap-align: start; aspect-ratio: 4 / 5; border-radius: 20px; overflow: hidden; cursor: pointer; background: radial-gradient(120% 90% at 30% 10%, rgba(var(--acc-rgb), .35), transparent 60%), linear-gradient(160deg, #1B2030, #0B0E16); box-shadow: 0 18px 40px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .06); transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.reel-card:active { transform: scale(.97); }
+.reel-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: kenburns 18s ease-in-out infinite alternate; }
+@keyframes kenburns { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.14) translate(-2%, -2%); } }
+.reel-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .78) 100%); }
+.reel-t { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 1; display: flex; flex-direction: column; gap: 3px; color: #fff; }
+.reel-k { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+.reel-t b { font-size: 21px; line-height: 1.15; letter-spacing: -.01em; }
+.reel-p { font-size: 15px; font-weight: 650; color: #F2B061; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) { .reel { grid-auto-columns: 240px; } }
+body.no-motion .reel-card img { animation: none; }
+/* Goals: the road (levels as a journey) */
+.jr-h { margin-top: 18px; }
+.lg-levels.journey { display: block; position: relative; margin: 4px 0 0; padding-left: 26px; }
+.lg-levels.journey::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(180deg, rgb(var(--acc-rgb)) var(--jr, 10%), var(--line) var(--jr, 10%)); border-radius: 2px; }
+.journey li { position: relative; padding: 8px 0 10px; }
+.journey li::before { content: ""; position: absolute; left: -24px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); }
+.journey li.done::before { background: rgb(var(--acc-rgb)); border-color: rgb(var(--acc-rgb)); }
+.journey li.here::before { background: rgb(var(--acc-rgb)); border-color: rgba(var(--acc-rgb), .35); box-shadow: 0 0 0 6px rgba(var(--acc-rgb), .18); animation: jrPulse 2s ease-out infinite; }
+@keyframes jrPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .5); } 100% { box-shadow: 0 0 0 12px rgba(var(--acc-rgb), 0); } }
+.journey li.later { opacity: .55; }
+.journey li.here { padding: 10px 12px 12px; margin: 4px 0; border: 1px solid rgba(var(--acc-rgb), .35); border-radius: 12px; background: rgba(var(--acc-rgb), .07); }
+.journey li.here::before { left: -36px; }
+.journey li.here .lg-lt span { font-weight: 700; }
+.jr-here { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.journey .lg-lt { margin: 0; font-size: 14px; }
