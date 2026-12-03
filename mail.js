@@ -202,6 +202,32 @@
   }
 
   // ---------- Reader ----------
+  // HTML mail sits in a sandboxed frame. Only HQ's own tiny script may run in it (CSP nonce): it scales wide
+  // newsletters to fit and reports the height so the frame grows to the whole email instead of scrolling inside.
+  const FRAME_HEAD = '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+    + '<meta http-equiv="Content-Security-Policy" content="script-src \'nonce-hqmail\'">'
+    + '<base target="_blank"><style>html{-webkit-text-size-adjust:100%}body{font:16px/1.6 -apple-system,system-ui,sans-serif;margin:0;padding:16px;color:#1a1a1a;background:#fff;word-wrap:break-word}'
+    + 'img{max-width:100%;height:auto}a{color:#0b62c4}pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ddd;color:#555}</style>'
+    + '<script nonce="hqmail">(function(){var post=function(){parent.postMessage({hqMailH:document.documentElement.scrollHeight},"*")};'
+    + 'var fit=function(){var b=document.body;if(!b)return;b.style.zoom="";var w=document.documentElement.scrollWidth,v=window.innerWidth;if(w>v+4)b.style.zoom=(v/w).toFixed(3);post()};'
+    + 'document.addEventListener("DOMContentLoaded",function(){fit();new ResizeObserver(post).observe(document.body)});addEventListener("load",fit)})()<\/script>';
+  window.addEventListener('message', (e) => {
+    if (!e.data || typeof e.data.hqMailH !== 'number') return;
+    const f = [...document.querySelectorAll('iframe.mail-frame')].find((x) => x.contentWindow === e.source);
+    if (f) f.style.height = Math.ceil(e.data.hqMailH) + 2 + 'px';
+  });
+  // Plain-text mail: clickable links, and older quoted replies folded away
+  function textView(t) {
+    const box = el('div', 'mail-text');
+    const lines = String(t || '').replace(/\r/g, '').split('\n');
+    const q = lines.findIndex((l, i) => /^On .+wrote:\s*$/.test(l) || /^-{2,}\s*Original Message/i.test(l) || (/^>/.test(l) && i > 0 && /^>/.test(lines[i + 1] || '')));
+    const linkify = (node, txt) => String(txt).split(/(https?:\/\/[^\s<>()]+|[\w.+-]+@[\w-]+\.[\w.-]+|(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b)/g).forEach((part, i) => {
+      if (i % 2) { const a = el('a', '', part); a.href = /^https?:/.test(part) ? part : part.includes('@') ? 'mailto:' + part : 'tel:' + part.replace(/[^\d+]/g, ''); a.target = '_blank'; a.rel = 'noopener'; node.append(a); } else node.append(part);
+    });
+    linkify(box, (q > 0 ? lines.slice(0, q) : lines).join('\n').replace(/\s+$/, ''));
+    if (q > 0) { const d = el('details', 'quoted'); d.append(el('summary', '', '··· Show earlier messages')); const qb = el('div', 'mail-text'); linkify(qb, lines.slice(q).join('\n')); d.append(qb); box.append(d); }
+    return box;
+  }
   async function openMsg(m) {
     if (canTranslate()) detect().catch(() => {});
     const wrap = el('div', 'reader');
@@ -215,7 +241,7 @@
       sh = {close: () => { M.openId = null; M.paneNodes = null; draw(); }};
       document.querySelectorAll('.mrow.open').forEach((x) => x.classList.remove('open'));
       const r = document.querySelector('.mrow[data-id="' + m.id + '"]'); if (r) r.classList.add('open');
-    } else sh = U.sheet(m.subject, wrap, {wide: true, noFocus: true, onClose: () => { M.openId = null; }});
+    } else { sh = U.sheet(m.subject, wrap, {wide: true, noFocus: true, onClose: () => { M.openId = null; }}); sh.box.classList.add('reader-sheet'); }
     try {
       const th = await api('threads/' + m.threadId + '?format=full');
       const msgs = th.messages || [];
@@ -226,17 +252,19 @@
         const last = i === msgs.length - 1;
         const d = el('details', 'msg'); d.open = last;
         const s = el('summary');
-        s.append(el('b', '', w.email === M.me ? 'You' : w.name), el('span', 'muted small', ' · ' + new Date(+x.internalDate).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})));
+        const av = el('span', 'mav', (w.email === M.me ? 'Y' : (w.name || '?').replace(/[^\p{L}\p{N}]/gu, '').charAt(0) || '?').toUpperCase());
+        const nm = el('div', 'mwho'); nm.append(el('b', '', w.email === M.me ? 'You' : w.name), el('span', 'muted small', w.email === M.me ? '' : w.email));
+        s.append(av, nm, el('span', 'muted small mwhen', new Date(+x.internalDate).toLocaleString('en-CA', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})));
         if (!last) s.append(el('div', 'muted small snip', x.snippet || ''));
+        s.classList.add('mhead');
         d.append(s);
         const b = bodyOf(x.payload), view = el('div');
         const paint = (v) => {
           if (v.html) {
-            const f = el('iframe', 'mail-frame'); f.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('title', 'Email from ' + w.name);
-            f.srcdoc = '<!DOCTYPE html><meta charset="utf-8"><base target="_blank"><style>body{font:15px/1.5 -apple-system,system-ui,sans-serif;margin:12px;color:#111;word-wrap:break-word}img{max-width:100%;height:auto}</style>' + v.html;
-            f.addEventListener('load', () => { try { f.style.height = Math.min(2400, f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch (e) { f.style.height = '520px'; } });
+            const f = el('iframe', 'mail-frame'); f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('title', 'Email from ' + w.name);
+            f.srcdoc = FRAME_HEAD + v.html;
             view.replaceChildren(f);
-          } else view.replaceChildren(el('pre', 'mail-text', v.text || x.snippet || ''));
+          } else view.replaceChildren(textView(v.text || x.snippet || ''));
         };
         paint(b);
         d.append(view);
@@ -246,8 +274,9 @@
       const lastMsg = msgs[msgs.length - 1] || {};
       const lw = who(hdr(lastMsg.payload, 'From'));
       const replyTo = hdr(lastMsg.payload, 'Reply-To') || (lw.email === M.me ? hdr(lastMsg.payload, 'To') : hdr(lastMsg.payload, 'From'));
-      const acts = el('div', 'reader-acts');
-      acts.append(
+      const acts = el('div', 'reader-acts'), main = el('div', 'reader-main'), extra = el('div', 'reader-extra'); extra.hidden = true;
+      acts.append(main, extra);
+      const all = [
         btn('Reply', 'primary', () => { sh.close(); compose({to: replyTo, subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject, threadId: m.threadId, inReplyTo: hdr(lastMsg.payload, 'Message-ID'), refs: (hdr(lastMsg.payload, 'References') + ' ' + hdr(lastMsg.payload, 'Message-ID')).trim(), quote: {who: lw.name, when: new Date(+lastMsg.internalDate), text: bodyOf(lastMsg.payload).text || lastMsg.snippet || ''}}); }),
         btn('Archive', '', async () => { try { await modify(m.id, [], ['INBOX']); const idx = M.list.indexOf(m); M.list = M.list.filter((x) => x.threadId !== m.threadId); sh.close(); draw(); refreshBadges(); window.HQ_UI.undoable('Archived “' + m.subject.slice(0, 40) + '”.', async () => { await modify(m.id, ['INBOX'], []); M.list.splice(Math.max(0, idx), 0, m); draw(); refreshBadges(); }); } catch (e) { ctx.toast('Couldn’t archive: ' + e.message); } }),
         btn('🗑 Delete', 'danger', async () => { const ok = await trashThreads([m], 'Deleted “' + m.subject.slice(0, 40) + '” (in Gmail’s Trash).'); if (ok) sh.close(); }),
@@ -256,7 +285,10 @@
         btn(m.tags.includes('VIP') ? 'Always important ✓' : 'Always important', 'ghost', () => { senderRule('mail_vip', m.who.email); sh.close(); }),
         btn('Mute sender', 'ghost', () => { senderRule('mail_mute', m.who.email); sh.close(); }),
         btn('Add as lead', 'ghost', () => { sh.close(); if (window.HQ_EXTRAS) window.HQ_EXTRAS.leadForm({business: m.who.name, contact: m.who.name, email: m.who.email, stage: 'replied', next_step: 'Reply to their email'}); })
-      );
+      ];
+      const more = btn('⋯', 'ghost reader-more', () => { extra.hidden = !extra.hidden; more.classList.toggle('on', !extra.hidden); });
+      more.setAttribute('aria-label', 'More actions'); more.title = 'Star, mark unread, always important, mute, add as lead';
+      main.append(...all.slice(0, 3), more); extra.append(...all.slice(3));
       wrap.append(acts);
     } catch (e) { wrap.replaceChildren(el('p', 'msg', e.message === 'signin' ? 'Gmail sign-in expired. Close this and tap Connect Gmail.' : 'Couldn’t open: ' + e.message)); }
   }
@@ -437,7 +469,8 @@
     // Header: title, unread, refresh, compose
     const head = el('div', 'mail-head');
     const ht = el('div'); ht.append(el('h2', 'big', 'Mail'), el('p', 'muted small', M.me ? M.me + ' · ' + M.list.filter((m) => m.unread).length + ' unread' : 'Loading…'));
-    const hb = el('div', 'mail-head-b'); hb.append(btn(M.busy ? 'Refreshing…' : '↻ Refresh', '', () => load()), btn('✎ Compose', 'primary', () => compose()));
+    const rf = btn(M.busy ? '…' : '↻', 'mail-icon', () => load()); rf.title = 'Refresh'; rf.setAttribute('aria-label', 'Refresh mail');
+    const hb = el('div', 'mail-head-b'); hb.append(rf, btn('✎ Compose', 'primary', () => compose()));
     head.append(ht, hb); out.push(head);
     // Priority chips
     const hi = M.list.filter((m) => m.p === 'high'), lo = M.list.filter((m) => m.p === 'low');
@@ -445,12 +478,15 @@
     const views = [['important', '● Important'], ['all', 'All'], ['unread', 'Unread'], ['people', 'Leads & shops'], ['money', 'Money'], ['low', 'Low']];
     const chips = el('div', 'chips left mail-chips');
     views.forEach(([k, label]) => { const c = el('button', 'chip' + (M.view === k ? ' on' : '') + (k === 'important' ? ' hot' : ''), label); c.type = 'button'; c.append(el('span', 'cnt', String(pick[k].length))); c.addEventListener('click', () => { M.view = k; M.sel.clear(); draw(); }); chips.append(c); });
+    // Phones hide the tick boxes until you tap Select
+    const selc = el('button', 'chip mail-selchip' + (M.selMode ? ' on' : ''), M.selMode ? 'Done' : 'Select'); selc.type = 'button';
+    selc.addEventListener('click', () => { M.selMode = !M.selMode; if (!M.selMode) M.sel.clear(); draw(); }); chips.append(selc);
     out.push(chips);
     // Folders + search
     const bar = el('div', 'mail-bar');
     const folds = el('div', 'seg');
     Object.entries(FOLDERS).forEach(([k, [label]]) => { const f = el('button', M.folder === k && !M.q ? 'on' : '', label); f.type = 'button'; f.addEventListener('click', () => { M.folder = k; M.q = ''; M.sel.clear(); M.view = k === 'inbox' ? 'important' : 'all'; load(); }); folds.append(f); });
-    const search = el('input', 'mail-search'); search.type = 'search'; search.placeholder = 'Search: Gmail terms work (from:, has:attachment, newer_than:7d)'; search.value = M.q; search.setAttribute('aria-label', 'Search mail');
+    const search = el('input', 'mail-search'); search.type = 'search'; search.placeholder = 'Search mail'; search.title = 'Gmail search terms work too: from:, has:attachment, newer_than:7d'; search.value = M.q; search.setAttribute('aria-label', 'Search mail');
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { M.q = search.value.trim(); M.view = 'all'; load(); } });
     bar.append(folds, search); out.push(bar);
     if (M.err) out.push(el('p', 'msg', 'Gmail: ' + M.err));
@@ -465,12 +501,12 @@
       const sl = el('label', 'selall'); sl.append(all, document.createTextNode(M.sel.size ? M.sel.size + ' selected' : 'Select all'));
       sb.replaceChildren(sl);
       if (M.sel.size) sb.append(btn('Archive', 'mini', () => bulk('archive')), btn('🗑 Delete', 'mini danger', () => bulk('trash')), btn('Read', 'mini', () => bulk('read')), btn('Unread', 'mini', () => bulk('unread')), btn('★', 'mini', () => bulk('star')), btn('Clear', 'mini ghost', () => { M.sel.clear(); syncPicks(); }));
-      else sb.append(el('span', 'muted small selhint', 'Tip: Shift-click to tick a range'));
+      else sb.append(el('span', 'muted small selhint', 'Shift-click ticks a range'));
     };
     M.fillBar();
     listCol.append(sb);
     if (M.drafts.length && M.folder === 'inbox' && !M.q && M.view === 'important') {
-      listCol.append(el('p', 'mgroup', 'Drafts ready to send · Claude writes these each morning'));
+      listCol.append(el('p', 'mgroup', 'Drafts Claude wrote · check and send'));
       const ul = el('ul', 'mlist');
       M.drafts.forEach((d) => {
         const li = el('li', 'mrow'); const b = el('button', 'mrow-b'); b.type = 'button';
@@ -493,10 +529,11 @@
     split.append(listCol, pane);
     out.push(split);
 
-    const foot = el('p', 'muted small'); foot.textContent = 'Important = clients, leads, the auto shops, school, work, money and anything urgent. Open an email to mark the sender “Always important” or mute them.' + (M.loadedAt ? ' Updated ' + (U.ago(M.loadedAt) === 'now' ? 'just now.' : U.ago(M.loadedAt) + ' ago.') : '');
+    const foot = el('p', 'muted small mail-foot'); foot.textContent = 'Important = clients, leads, shops, school, work, money and anything urgent.' + (M.loadedAt ? ' Updated ' + (U.ago(M.loadedAt) === 'now' ? 'just now.' : U.ago(M.loadedAt) + ' ago.') : '');
     const dis = el('button', 'link', 'Disconnect Google'); dis.type = 'button'; dis.addEventListener('click', disconnect);
     foot.append(' ', dis);
     out.push(foot);
+    root.classList.toggle('selecting', !!M.selMode);
     root.replaceChildren(...out);
     if (M.openId && wide() && M.paneNodes && M.paneNodes.id === M.openId) pane.replaceChildren(...M.paneNodes.nodes);
     if (keep) { listCol.scrollTop = keep.list; if (Math.abs(window.scrollY - keep.win) > 2) window.scrollTo(0, keep.win); }
