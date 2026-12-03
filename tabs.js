@@ -356,11 +356,11 @@
         const h = el('div', 'spot-gh');
         const hl = el('div'); hl.append(el('h4', '', g.name), el('span', '', g.note || ''));
         h.append(hl); w.append(h);
-        if (g.photo && g.photo.file) {
+        if (g.photo && (g.photo.file || g.photo.url)) {
           const f = el('figure', 'spot-photo'); const img = el('img'); img.loading = 'lazy'; img.alt = g.name;
-          img.src = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(g.photo.file) + '?width=900';
+          img.src = g.photo.url || 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(g.photo.file) + '?width=900';
           img.addEventListener('error', () => f.remove());
-          const cap = el('figcaption'); const a = el('a', '', 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons'); a.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file); a.target = '_blank'; a.rel = 'noopener';
+          const cap = el('figcaption'); const a = el('a', '', g.photo.file ? 'Photo: ' + (g.photo.by || 'Wikimedia Commons') + ' · Wikimedia Commons' : 'Photo'); a.href = g.photo.file ? 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(g.photo.file) : g.photo.url; a.target = '_blank'; a.rel = 'noopener';
           if (g.photo.note) cap.append(g.photo.note + ' · '); cap.append(a);
           f.append(img, cap); w.append(f);
         }
@@ -370,9 +370,7 @@
           const nm = x.url ? el('a', '', x.name) : el('b', '', x.name);
           if (x.url) { nm.href = x.url; nm.target = '_blank'; nm.rel = 'noopener'; }
           l.append(nm); if (x.note) l.append(el('span', '', x.note));
-          const v = cad(x), orig = x.eur ? '€' + (x.eur / 1e6).toFixed(2) + 'M' : x.chf ? 'CHF ' + (x.chf / 1e6).toFixed(2) + 'M' : '';
-          const r = el('div', 'lg-r'); r.append(el('b', '', x.ask ? 'On request' : big(v))); if (orig) r.append(el('span', '', orig));
-          li.append(l, r); ul.append(li);
+          li.append(l); ul.append(li);
         });
         w.append(ul);
       });
@@ -385,7 +383,7 @@
           t.append(l, r); d.append(t); if (g.note) d.append(el('p', '', g.note)); w.append(d);
         });
       }
-      if (s.groups) w.append(el('p', 'lg-foot', 'Asking prices from listings on ' + day(L.checked) + ', in CAD (' + (L.fx || '') + '). Cars before tax. Tap a name to open the listing.'));
+      if (s.groups) w.append(el('p', 'lg-foot', 'The average is from real asking prices on ' + day(L.checked) + ', in CAD.' + (s.id === 'cars' ? ' Before tax: BC adds about 25–30% on cars this price.' : '') + ' Tap an underlined name to open the listing.'));
       window.HQ_UI.sheet(s.name, w, {noFocus: true, wide: true});
     };
     const grid = el('div', 'spots');
