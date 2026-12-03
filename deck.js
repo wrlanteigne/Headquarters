@@ -254,7 +254,7 @@
     const now = new Date(), ms = c.d - now;
     detail(c.title, [['When', fullDay(c.d) + ' · ' + hm(c.d)], ['Time left', short(ms)], ['Days', String(Math.ceil(ms / 864e5))], c.kind ? ['Type', c.kind] : null, c.note ? ['Note', c.note] : null], [], []);
   }
-  let glanceFirst = true;
+  let glanceFirst = true, calNext = null;
   function glance(ctx) {
     const box = $('today-glance'); if (!box) return;
     const D = ctx.D, C = ctx.C || {}, now = new Date(), r = (n) => (n == null || isNaN(n) ? null : Math.round(n));
@@ -297,8 +297,8 @@
     if (sh && sh.live) row('On shift', 'Ends ' + hm(sh.b), 'in ' + short(sh.b - now) + ' · Meadow Park', 'live', shGo);
     else if (sh) row('Next shift', dayWord(sh.a) + ' · ' + hm(sh.a), 'in ' + short(sh.a - now) + ' · until ' + hm(sh.b), sh.a - now < 18 * 36e5 ? 'soon' : '', shGo);
     else row('Next shift', 'None booked', 'Tell Claude your next shifts', '', shGo);
-    const np = C.job && C.job.nextPay;
-    if (np && np.date) { const pd = new Date(np.date + 'T09:00'); const dw = dayWord(pd); row('Payday', dw === 'Today' ? 'Today' : dw, [np.est ? '~' + money(np.est) : '', C.payDeduct ? money(C.payDeduct) + ' to ' + (C.payOff.length === 1 ? C.payOff[0].item.replace(/^Send to /, '').replace(/ \(.*\)$/, '') : 'planned costs') + ' first' : '', dw === 'Today' ? 'lands today' : ''].filter(Boolean).join(' · '), dw === 'Today' ? 'good' : '', () => openPay(C)); }
+    const ce = calNext;
+    if (ce) row('Calendar', ce.allDay ? dayWord(ce.start) : dayWord(ce.start) + ' · ' + hm(ce.start), (ce.title.length > 34 ? ce.title.slice(0, 33) + '…' : ce.title) + (ce.allDay ? '' : ' · in ' + short(ce.start - now)) + (ce.location ? ' · ' + ce.location.split(',')[0] : ''), !ce.allDay && ce.start - now < 3 * 36e5 ? 'soon' : '', () => goTab('calendar'));
     const m = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     const due = (D.expenses || []).filter((e) => e.type === 'planned' && e.month === m);
     const dueAmt = due.reduce((a, e) => a + (+e.amount_cad || 0), 0);
@@ -437,6 +437,7 @@
     drawStreak(ctx.D.streak);
     briefLine(ctx);
     glance(ctx);
+    if (window.HQ_CAL && window.HQ_CAL.nextUp) window.HQ_CAL.nextUp().then((ev) => { const k = ev ? ev.title + +ev.start : ''; if (k !== (calNext ? calNext.title + +calNext.start : '')) { calNext = ev; glance(ctx); } });
     loadWeather().then(() => { glance(ctx); briefLine(ctx); });
     clearInterval(glanceTick); glanceTick = setInterval(() => glance(ctx), 60e3);
   }

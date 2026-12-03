@@ -418,7 +418,23 @@
       const now = new Date(), end = addDays(new Date(new Date().setHours(0, 0, 0, 0)), 2);
       return S.events.filter((e) => !e.allDay && e.end > now && e.start < end).sort((a, b) => a.start - b.start).slice(0, 3).map((e) => ({title: e.title, when: (ymd(e.start) === ymd(now) ? '' : 'Tomorrow ') + hm(e.start), e}));
     },
-    edit: (e) => form(e)
+    edit: (e) => form(e),
+    // The next thing in Google Calendar (from now, next 3 weeks), cached 10 min; null if not connected or nothing booked
+    async nextUp() {
+      if (!g() || !g().connected()) return null;
+      const N = window.HQ_CAL._next;
+      if (N && Date.now() - N.at < 6e5 && (!N.ev || N.ev.end > new Date())) return N.ev;
+      try {
+        const now = new Date(), to = addDays(now, 21);
+        const r = await g().fetch(CAL + 'calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=10&timeMin=' + encodeURIComponent(now.toISOString()) + '&timeMax=' + encodeURIComponent(to.toISOString()));
+        const ev = (r.items || []).filter((e) => e.status !== 'cancelled' && !/meadow park|shift/i.test(e.summary || '')).map((e) => ({
+          title: e.summary || '(no title)', allDay: !!(e.start && e.start.date),
+          start: e.start.date ? parse(e.start.date) : new Date(e.start.dateTime), end: e.end.date ? parse(e.end.date) : new Date(e.end.dateTime), location: e.location || '', link: e.htmlLink, raw: e
+        }))[0] || null;
+        window.HQ_CAL._next = {at: Date.now(), ev};
+        return ev;
+      } catch (e) { return null; }
+    }
   };
   window.addEventListener('resize', () => { if (!ctx) return; const n = days(); if (n === 7 && S.start.getDay() !== 1) S.start = monday(S.start); clearTimeout(window.HQ_CAL._t); window.HQ_CAL._t = setTimeout(() => load(), 200); });
 })();

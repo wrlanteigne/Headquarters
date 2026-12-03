@@ -1486,3 +1486,5 @@ body.fab-away .fab { transform: translateY(120px); opacity: 0; pointer-events: n
 #plan-panel .day-prog { margin: 2px 0 6px; }
 #plan-panel .hero-sub { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); }
 #plan-panel .panel-h .btn.mini { margin: 0; }
+.pay-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 2px 0 8px; } .pay-h b { font-size: 16px; }
+#paynext { margin-bottom: 14px; }

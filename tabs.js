@@ -151,7 +151,7 @@
     // Next paycheque: one bar showing where it goes
     const pn = $('paynext');
     if (pn) {
-      const h = el('div', 'panel-h'); h.append(el('h2', '', 'Next paycheque'), el('span', 'muted small', day(J.nextPay.date) + ' · ~' + money(J.nextPay.est)));
+      const h = el('div', 'pay-h'); h.append(el('b', '', 'Next payday · ' + day(J.nextPay.date)), el('span', 'muted small', '~' + money(J.nextPay.est) + ' after tax'));
       const rows = C.paySplit.filter((r) => r.next > 0), tot = rows.reduce((a, r) => a + r.next, 0) || 1;
       const bar = el('div', 'pay-bar'), leg = el('ul', 'pay-leg');
       rows.forEach((r, i) => {
