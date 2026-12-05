@@ -594,6 +594,27 @@
       });
       grid.append(b);
     }
+    // Investments: how the money that pays your yearly life for good is spread (shares in settings life_goals.invest)
+    const inv = L.invest, pot = yearly / net / rate;
+    if (inv && inv.rows && pot) {
+      const b = el('button', 'spot'); b.type = 'button';
+      b.append(el('span', 'spot-k', 'Investments'), el('span', 'spot-v', big(pot)), el('span', 'spot-n', inv.sub || 'How the money is spread'));
+      b.addEventListener('click', () => {
+        const w = el('div', 'spot-sheet');
+        const top = el('div', 'spot-one'); const l = el('div');
+        l.append(el('span', '', 'Invested for good'), el('small', '', 'pays your yearly life; you spend only what it earns'));
+        top.append(l, el('b', '', big(pot))); w.append(top);
+        inv.rows.forEach((x) => {
+          const d = el('div', 'spot-goal'); const t = el('div', 'spot-row');
+          const gl = el('div'); gl.append(el('b', '', x.what), el('span', '', x.note || ''));
+          const r = el('div', 'lg-r'); r.append(el('b', '', Math.round(x.share * 100) + '%'), el('span', '', big(pot * x.share)));
+          t.append(gl, r); d.append(t); w.append(d);
+        });
+        if (inv.foot) w.append(el('p', 'lg-foot', inv.foot));
+        window.HQ_UI.sheet('Investments', w, {noFocus: true, wide: true});
+      });
+      grid.append(b);
+    }
     p.append(grid);
 
     // Dream reel: big swipeable photo cards for every car and place, tap one to open its spot
