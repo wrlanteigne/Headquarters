@@ -67,5 +67,9 @@
  "pista-4": "kept",
  "pista-5": "kept",
  "pista-6": "kept",
- "pista-7": "kept"
+ "pista-7": "kept",
+ "zug-house": {
+  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Walchwil_Sunset.jpg/1280px-Walchwil_Sunset.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "bytes": 21610
+ }
 }
