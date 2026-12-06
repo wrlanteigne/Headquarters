@@ -257,7 +257,7 @@
     st.append(el('div', 'lg-k', 'Everything you have'), bigN, el('div', 'lg-n', money(cash) + ' in the bank · ' + money(tfsa) + ' in your TFSA'));
     st.classList.add('tappable'); st.addEventListener('click', openAccounts); hero.append(st); p.append(hero);
     const grid = el('div', 'spots');
-    const tile = (k, v, n, fn, hot) => { const b = el('button', 'spot' + (hot === true ? ' hot' : hot ? ' ' + hot : '')); b.type = 'button'; b.append(el('span', 'spot-k', k), el('span', 'spot-v', v), el('span', 'spot-n', n)); b.addEventListener('click', fn); grid.append(b); };
+    const tile = (k, v, n, fn, hot, to = grid) => { const b = el('button', 'spot' + (hot === true ? ' hot' : hot ? ' ' + hot : '')); b.type = 'button'; b.append(el('span', 'spot-k', k), el('span', 'spot-v', v), el('span', 'spot-n', n)); b.addEventListener('click', fn); to.append(b); };
     tile('Income', kmoney(C.thisMonthIncome), 'this month · ~' + kmoney(C.projectedMonth) + ' by the end', openIncome);
     tile('Meadow Park', kmoney(J.net), 'paid in ' + new Date().toLocaleString('en-CA', {month: 'short'}) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' worked so far', openJob);
     tile('Checking', money(C.sweep.checking), C.sweep.move > 0 ? 'Move ' + money(C.sweep.move) + ' to savings' : 'Under the ' + money(C.G.CHECKING_CAP) + ' cap', openAccounts, C.sweep.move > 0);
@@ -268,7 +268,46 @@
     tile('Businesses', kmoney(C.businessNet), 'profit this month', openBiz, C.businessNet < 0 ? 'hot' : C.businessNet > 0 ? 'good' : '');
     tile('Etsy', etsyNow ? money(etsyNow.revenue_month) : '—', etsyNow ? (etsyNow.orders_month || 0) + ' orders this month' : 'updated each morning', openEtsy);
     p.append(grid);
-    box.replaceChildren(p);
+
+    // ---------- Fun with your money: simple math on his own numbers and life goals ----------
+    const LG = ((D.settings || []).find((x) => x.key === 'life_goals') || {}).value || {};
+    const R = 0.07, DRAW = LG.rate || 0.035;
+    const tr = (C.paySplit || []).find((r) => /TFSA/.test(r.bucket)) || {}, tfsaAdd = tr.next || tr.last || 0; // last cheque when no shifts are booked yet
+    const putIn = (yrs) => tfsa + tfsaAdd * 26 * yrs;
+    const grow = (yrs) => tfsa * (1 + R) ** yrs + tfsaAdd * 26 * ((1 + R) ** yrs - 1) / R;
+    const shift = J.nph ? 9 * J.nph : (J.nextPay.shifts ? J.nextPay.est / J.nextPay.shifts : 0);
+    const cost = (re) => ((LG.buy || []).find((b) => re.test(b.what)) || {}).cost;
+    const lvTop = (LG.levels || []).slice(-1)[0], target = lvTop ? lvTop.amount : 1e8;
+    const doubles = worth > 0 ? Math.log2(target / worth) : 0;
+    const openDay = () => sheet('Your money’s pay',
+      one('Right now', 'if all ' + money(worth) + ' were invested', money(worth * DRAW / 365, 2) + ' a day'),
+      head('What invested money pays you', 'at ' + DRAW * 100 + '% a year, before tax'),
+      ...[1e4, 1e5, 1.5e6, 10.7e6, target].map((x) => row(big(x) + ' invested', money(x * DRAW) + ' a year', money(x * DRAW / 365) + ' a day')),
+      foot(DRAW * 100 + '% is about what you can take each year and never run out. At $1.5M you never have to work again.'));
+    const openGrow = () => sheet('Your TFSA later',
+      one('In 30 years', money(tfsa) + ' now + ' + money(tfsaAdd) + ' every payday', big(grow(30))),
+      head('If you keep adding the same', 'growing ' + R * 100 + '% a year'),
+      ...[5, 10, 20, 30, 40].map((y) => row(y + ' years', 'you put in ' + big(putIn(y)), big(grow(y)), big(grow(y) - putIn(y)) + ' is growth')),
+      foot('7% a year is about what stock index funds have averaged over long periods. Some years drop 20–30%. Not a promise, and not financial advice.'));
+    const openShift = () => sheet('One shift',
+      one('One 9-hour shift', 'Meadow Park, after tax', money(shift)),
+      head('What things cost in shifts', '5 shifts a week, 48 weeks a year'),
+      ...[['The Purosangue', cost(/Purosangue/)], ['Lake Zug house', cost(/Lake Zug house/)], ['Never have to work', 1.5e6], [lvTop ? lvTop.name : 'Everything', target]].filter((x) => x[1] && shift)
+        .map(([n, c]) => row(n, big(c), Math.round(c / shift).toLocaleString('en-CA') + ' shifts', Math.round(c / shift / 240).toLocaleString('en-CA') + ' years')),
+      foot('A job pays per hour. A business can pay while you sleep: that is the way to the big goals.'));
+    const openDbl = () => { const rows = []; for (let v = worth, i = 1; v > 0 && v < target && i < 40; i++) { v = Math.min(v * 2, target); rows.push(row('Doubling ' + i, '', big(v))); }
+      sheet('Doublings to ' + big(target),
+        one('Doublings left', 'starting from ' + money(worth), doubles.toFixed(1)),
+        head('Each one', 'the last one alone is half the goal'), ...rows,
+        foot('Rule of 72: divide 72 by the growth rate to get the years to double. At 7% that is about 10 years. A growing business can double in one.')); };
+    const fun = el('div', 'panel lg'); const fh = el('div', 'panel-h'); fh.append(el('h2', '', 'Fun with your money'), el('span', 'muted small', 'simple math on your numbers')); fun.append(fh);
+    const fg = el('div', 'spots');
+    tile('Your money’s pay', money(worth * DRAW / 365, 2), 'a day, if it were invested', openDay, '', fg);
+    tile('TFSA in 30 years', big(grow(30)), 'adding ' + money(tfsaAdd) + ' a payday', openGrow, '', fg);
+    tile('One shift', shift ? money(shift) : '—', cost(/Purosangue/) && shift ? 'the Purosangue is ' + Math.round(cost(/Purosangue/) / shift).toLocaleString('en-CA') + ' shifts' : 'take-home', openShift, '', fg);
+    tile('Doublings to ' + big(target), doubles.toFixed(1), 'money doubles about every 10 years at 7%', openDbl, '', fg);
+    fun.append(fg);
+    box.replaceChildren(p, fun);
     if (window.HQ_DECK && window.HQ_DECK.countUp && !document.body.classList.contains('no-motion') && !box.dataset.counted) { box.dataset.counted = '1'; window.HQ_DECK.countUp(bigN, worth, money, 1100); }
 
     // ---------- Next payday: where the cheque goes, always visible ----------
