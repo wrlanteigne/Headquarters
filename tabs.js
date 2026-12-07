@@ -255,21 +255,66 @@
     const hero = el('div', 'lg-hero'); const st = el('div', 'lg-stat');
     const bigN = el('div', 'lg-big', money(worth));
     st.append(el('div', 'lg-k', 'Everything you have'), bigN, el('div', 'lg-n', money(cash) + ' in the bank · ' + money(tfsa) + ' in your TFSA'));
+    // Net worth over time: one point a day in settings 'worth_log' ({date: amount}), so the line fills in from Dec 2026
+    const logRow = (D.settings || []).find((x) => x.key === 'worth_log');
+    const wlog = {...((logRow && logRow.value) || {})}, today = ymdLocal(new Date());
+    if (inv && worth > 0 && wlog[today] !== Math.round(worth)) {
+      wlog[today] = Math.round(worth);
+      Object.keys(wlog).sort().slice(0, -730).forEach((k) => delete wlog[k]);
+      if (logRow) logRow.value = wlog; else (D.settings = D.settings || []).push({key: 'worth_log', value: wlog});
+      if (ctx.user) ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'worth_log', value: wlog}, {onConflict: 'user_id,key'}).then(({error}) => { if (error) console.error(error); });
+    }
+    const pts = Object.entries(wlog).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    const nw = el('div', 'nw');
+    if (pts.length < 2) nw.append(el('div', 'lg-n', 'Your net worth line starts today and adds a point every day.'));
+    else {
+      const NS = 'http://www.w3.org/2000/svg', W = 600, H = 80, vals = pts.map((x) => x[1]), lo = Math.min(...vals), hi = Math.max(...vals);
+      const sy = (v) => H - 4 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * (H - 8);
+      const line = pts.map((x, i) => (i / (pts.length - 1) * W).toFixed(1) + ',' + sy(x[1]).toFixed(1)).join(' ');
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'nw-svg');
+      const area = document.createElementNS(NS, 'polygon'); area.setAttribute('points', '0,' + H + ' ' + line + ' ' + W + ',' + H); area.setAttribute('class', 'nw-area');
+      const pl = document.createElementNS(NS, 'polyline'); pl.setAttribute('points', line); pl.setAttribute('class', 'nw-line');
+      svg.append(area, pl);
+      const ch = vals[vals.length - 1] - vals[0];
+      nw.append(svg, el('div', 'lg-n', (ch >= 0 ? '+' : '') + money(ch) + ' since ' + day(pts[0][0])));
+    }
+    st.append(nw);
     st.classList.add('tappable'); st.addEventListener('click', openAccounts); hero.append(st); p.append(hero);
     const grid = el('div', 'spots');
     const tile = (k, v, n, fn, hot, to = grid) => { const b = el('button', 'spot' + (hot === true ? ' hot' : hot ? ' ' + hot : '')); b.type = 'button'; b.append(el('span', 'spot-k', k), el('span', 'spot-v', v), el('span', 'spot-n', n)); b.addEventListener('click', fn); to.append(b); };
-    tile('Income', kmoney(C.thisMonthIncome), 'this month · ~' + kmoney(C.projectedMonth) + ' by the end', openIncome);
+    // Only tiles with a number in them; empty ones show up once they have one
+    if (Math.round(C.thisMonthIncome) !== Math.round(J.net)) tile('Income', kmoney(C.thisMonthIncome), 'this month · ~' + kmoney(C.projectedMonth) + ' by the end', openIncome);
     tile('Meadow Park', kmoney(J.net), 'paid in ' + new Date().toLocaleString('en-CA', {month: 'short'}) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' worked so far', openJob);
     tile('Checking', money(C.sweep.checking), C.sweep.move > 0 ? 'Move ' + money(C.sweep.move) + ' to savings' : 'Under the ' + money(C.G.CHECKING_CAP) + ' cap', openAccounts, C.sweep.move > 0);
-    tile('Saved', kmoney(g ? g.saved : 0), g ? g.pct + '% of ' + kmoney(g.target) : '', openAccounts);
+    if (g && g.saved > 0) tile('Saved', kmoney(g ? g.saved : 0), g ? g.pct + '% of ' + kmoney(g.target) : '', openAccounts);
     tile('TFSA', inv ? kmoney(tfsa) : '—', inv ? (inv.open_pnl_cad >= 0 ? '+' : '') + money(inv.open_pnl_cad) + ' gain' : 'updated each morning', openTfsa);
-    tile('Coming up', kmoney(plannedTot), planned.length ? planned.length + ' planned cost' + (planned.length === 1 ? '' : 's') : 'nothing planned', openPlanned);
-    tile('Spent', kmoney(spentMonth), 'this month · tap for categories', openSpent);
-    tile('Businesses', kmoney(C.businessNet), 'profit this month', openBiz, C.businessNet < 0 ? 'hot' : C.businessNet > 0 ? 'good' : '');
-    tile('Etsy', etsyNow ? money(etsyNow.revenue_month) : '—', etsyNow ? (etsyNow.orders_month || 0) + ' orders this month' : 'updated each morning', openEtsy);
+    if (planned.length) tile('Coming up', kmoney(plannedTot), planned.length ? planned.length + ' planned cost' + (planned.length === 1 ? '' : 's') : 'nothing planned', openPlanned);
+    if (spentMonth) tile('Spent', kmoney(spentMonth), 'this month · tap for categories', openSpent);
+    if (C.businessMonth) tile('Businesses', kmoney(C.businessNet), 'profit this month', openBiz, C.businessNet < 0 ? 'hot' : C.businessNet > 0 ? 'good' : '');
+    if (etsyNow && +etsyNow.revenue_month) tile('Etsy', etsyNow ? money(etsyNow.revenue_month) : '—', etsyNow ? (etsyNow.orders_month || 0) + ' orders this month' : 'updated each morning', openEtsy);
     p.append(grid);
 
-    // ---------- Fun with your money: simple math on his own numbers and life goals ----------
+    // ---------- In vs out: what came in, what went out, what was kept ----------
+    // Out = monthly bills + business tools + one-time buys (by the month they were paid). shortcut: bills count in every month shown, even before they started; fine while history is short
+    const outFor = (m) => (D.expenses || []).filter((e) => e.type === 'recurring' || String(e.paid_on || e.month || '').slice(0, 7) === m).reduce((a, e) => a + (+e.amount_cad || 0), 0)
+      + C.bizCosts.filter((c) => !c.once_month || c.once_month === m).reduce((a, c) => a + (+c.monthly || 0), 0);
+    const io = [...new Set([...C.incomeMonthly.map((r) => r.month), ym])].filter((m) => m <= ym).sort().slice(-6)
+      .map((m) => { const inn = (C.incomeMonthly.find((r) => r.month === m) || {}).total || 0, out = outFor(m); return {m, inn, out, kept: inn - out}; });
+    const cur = io[io.length - 1];
+    const iop = el('div', 'panel lg tappable'); const ih = el('div', 'panel-h'); ih.append(el('h2', '', 'In vs out'), el('span', 'muted small', 'what you kept · tap for purchases')); iop.append(ih);
+    const ik = el('div', 'io-now');
+    [['In this month', cur.inn, ''], ['Out', cur.out, ''], ['Kept', cur.kept, cur.kept < 0 ? 'neg' : 'pos']].forEach(([k, v, c]) => { const d = el('div', c); d.append(el('span', 'spot-k', k), el('b', 'spot-v', money(v))); ik.append(d); });
+    const iomax = Math.max(1, ...io.map((r) => Math.max(r.inn, r.out)));
+    const iob = el('div', 'io-bars');
+    io.forEach((r) => {
+      const c = el('div', 'io-m'), pair = el('div', 'io-pair'), a = el('i', 'in'), b = el('i', 'out');
+      a.style.height = r.inn / iomax * 100 + '%'; b.style.height = r.out / iomax * 100 + '%'; a.title = 'In ' + money(r.inn); b.title = 'Out ' + money(r.out);
+      pair.append(a, b); c.append(pair, el('span', '', mon(r.m).split(' ')[0]), el('b', r.kept < 0 ? 'neg' : '', (r.kept >= 0 ? '+' : '') + kmoney(r.kept))); iob.append(c);
+    });
+    iop.append(ik, iob, el('div', 'muted small io-leg', 'Bright bar = in, dim bar = out. Out is bills, business tools and one-time buys.'));
+    iop.addEventListener('click', openSpent);
+
+    // ---------- Where this is going: simple math on his own numbers and life goals ----------
     const LG = ((D.settings || []).find((x) => x.key === 'life_goals') || {}).value || {};
     const R = 0.07, DRAW = LG.rate || 0.035;
     const tr = (C.paySplit || []).find((r) => /TFSA/.test(r.bucket)) || {}, tfsaAdd = tr.next || tr.last || 0; // last cheque when no shifts are booked yet
@@ -300,14 +345,14 @@
         one('Doublings left', 'starting from ' + money(worth), doubles.toFixed(1)),
         head('Each one', 'the last one alone is half the goal'), ...rows,
         foot('Rule of 72: divide 72 by the growth rate to get the years to double. At 7% that is about 10 years. A growing business can double in one.')); };
-    const fun = el('div', 'panel lg'); const fh = el('div', 'panel-h'); fh.append(el('h2', '', 'Fun with your money'), el('span', 'muted small', 'simple math on your numbers')); fun.append(fh);
+    const fun = el('div', 'panel lg'); const fh = el('div', 'panel-h'); fh.append(el('h2', '', 'Where this is going'), el('span', 'muted small', 'your numbers, played forward')); fun.append(fh);
     const fg = el('div', 'spots');
     tile('Your money’s pay', money(worth * DRAW / 365, 2), 'a day, if it were invested', openDay, '', fg);
     tile('TFSA in 30 years', big(grow(30)), 'adding ' + money(tfsaAdd) + ' a payday', openGrow, '', fg);
     tile('One shift', shift ? money(shift) : '—', cost(/Purosangue/) && shift ? 'the Purosangue is ' + Math.round(cost(/Purosangue/) / shift).toLocaleString('en-CA') + ' shifts' : 'take-home', openShift, '', fg);
     tile('Doublings to ' + big(target), doubles.toFixed(1), 'money doubles about every 10 years at 7%', openDbl, '', fg);
     fun.append(fg);
-    box.replaceChildren(p, fun);
+    box.replaceChildren(p, iop, fun);
     if (window.HQ_DECK && window.HQ_DECK.countUp && !document.body.classList.contains('no-motion') && !box.dataset.counted) { box.dataset.counted = '1'; window.HQ_DECK.countUp(bigN, worth, money, 1100); }
 
     // ---------- Next payday: where the cheque goes, always visible ----------

@@ -1586,3 +1586,21 @@ body.no-motion .reel-card img { animation: none; }
 .spot-goal .bar { margin-top: 6px; }
 .course.tappable, .bz-panel.tappable, .lg-stat.tappable { cursor: pointer; }
 .course.tappable:hover, .lg-stat.tappable:hover { border-color: var(--accent); }
+
+/* Money tab: net worth line + in vs out */
+.nw { margin-top: 8px; }
+.nw-svg { width: 100%; height: 70px; display: block; }
+.nw-line { fill: none; stroke: var(--cyan); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.nw-area { fill: rgba(var(--acc-rgb), .12); }
+.io-now { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.io-now > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
+.io-now .pos b { color: var(--cyan); }
+.io-now .neg b, .io-m b.neg { color: var(--red); }
+.io-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; align-items: end; }
+.io-m { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
+.io-m span { color: var(--muted); }
+.io-pair { display: flex; gap: 3px; align-items: flex-end; justify-content: center; height: 90px; width: 100%; }
+.io-pair i { width: 40%; max-width: 18px; min-height: 2px; border-radius: 3px 3px 0 0; }
+.io-pair .in { background: var(--cyan); }
+.io-pair .out { background: rgba(var(--acc-rgb), .3); }
+.io-leg { margin-top: 10px; }
