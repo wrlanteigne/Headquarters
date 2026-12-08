@@ -46,7 +46,7 @@
 
   // ---------- Long sections on a phone start short ----------
   const open = new Set();
-  const LONG = '#today-night, #learn .panel:not(.fold):not(.continue), #website .ws-row > *, #website .panel, #automations .panel, #subs .panel';
+  const LONG = '#learn .panel:not(.fold):not(.continue), #website .ws-row > *, #website .panel, #automations .panel, #subs .panel';
   function clamp() {
     if (!phone()) { document.querySelectorAll('.fx-clamp').forEach((n) => { n.classList.remove('fx-clamp'); const m = n.querySelector(':scope > .fx-more'); if (m) m.remove(); }); return; }
     document.querySelectorAll(LONG).forEach((n) => {

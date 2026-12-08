@@ -68,26 +68,6 @@
 /* Typed greeting cursor */
 #greeting.typing::after { content: ""; display: inline-block; width: .08em; height: .9em; margin-left: .08em; background: var(--cyan); vertical-align: -.08em; animation: dkBlink .9s steps(1) infinite; }
 
-/* ---------- While you slept ---------- */
-.night .nt-sum { margin: 0 0 12px; font-size: 15px; }
-.nt-empty p { margin: 0 0 6px; }
-.nt-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
-.nt-chip { padding: 10px 12px; border-radius: 10px; background: rgba(var(--acc-rgb), .07); border: 1px solid rgba(var(--acc-rgb), .16); }
-.nt-chip b { display: block; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.nt-chip span { font-size: 12px; color: var(--muted); }
-.nt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.nt-it { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: start; padding: 9px 2px; border-top: 1px solid var(--line); animation: dkIn .5s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
-.nt-ic { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: rgba(var(--acc-rgb), .12); color: var(--cyan); }
-.nt-preview .nt-ic { background: linear-gradient(135deg, var(--cyan), #22D3EE); color: #fff; }
-.nt-issue .nt-ic { background: rgba(220, 38, 38, .14); color: var(--red, #DC2626); }
-.nt-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.nt-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.nt-calls { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
-.nt-calls li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.nt-lead { background: none; border: 0; padding: 0; color: var(--fg); font-weight: 600; cursor: pointer; text-align: left; }
-.nt-lead:hover { color: var(--cyan); }
-.nt-review { margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: var(--panel2); }
-.nt-review p { margin: 0 0 4px; }
 
 /* ---------- Claude's research on the cheat sheet ---------- */
 .cs-research { border-left: 2px solid var(--cyan); padding-left: 12px; }
@@ -113,8 +93,6 @@
   .dk-cd-what { font-size: 14px; }
   .dk-wx-t { font-size: 30px; } .dk-wx-ic { width: 36px; height: 36px; }
   .dk-legend li { font-size: 12.5px; }
-  .nt-chip b { font-size: 20px; }
-  .nt-it { grid-template-columns: 26px 1fr; } .nt-acts { grid-column: 2; justify-content: flex-start !important; } .nt-acts .btn { flex: none !important; width: auto !important; margin: 0 !important; }
 }
 
 /* ---------- Animations ---------- */
@@ -126,9 +104,9 @@
 @keyframes dkView { from { opacity: 0; transform: translateY(10px) scale(.995); } to { opacity: 1; transform: none; } }
 @keyframes dkAurora { 0% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-4%, 3%, 0) scale(1.08); } 100% { transform: translate3d(0, 0, 0) scale(1); } }
 body.no-motion .dk-core, body.no-motion .dk-sweep, body.no-motion .wx-sun, body.no-motion .wx-flake, body.no-motion .wx-drop, body.no-motion .wx-bolt,
-body.no-motion .view:not([hidden]), body.no-motion .nt-it, body.no-motion #greeting.typing::after { animation: none !important; }
+body.no-motion .view:not([hidden]), body.no-motion #greeting.typing::after { animation: none !important; }
 body.no-motion .dk-arc { transition: none; }
-@media (prefers-reduced-motion: reduce) { .dk-core, .dk-sweep, .wx-sun, .wx-flake, .wx-drop, .view:not([hidden]), .nt-it { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .dk-core, .dk-sweep, .wx-sun, .wx-flake, .wx-drop, .view:not([hidden]) { animation: none !important; } }
 
 /* =====================================================================
    MISSION THEME — deep space, glass panels, aurora glow
