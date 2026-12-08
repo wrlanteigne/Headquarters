@@ -212,6 +212,7 @@
     (extra || []).forEach((n) => n && w.append(n));
     const acts = (btns || []).map(([label, fn, cls]) => U.btn(label, cls || '', () => { sh.close(); fn(); }));
     const sh = U.sheet(title, w, {noFocus: true, actions: acts});
+    return sh;
   }
   const goTab = (t) => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); };
   const fullDay = (d) => d.toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric'});
@@ -227,15 +228,43 @@
       wx.warn ? ['Warning', wx.warn] : null, ['Source', (wx.src || '') + (wx.at ? ', observed ' + wx.at : '')]
     ], [el('h4', 'gl-h4', 'Coming up'), per], [['Open full forecast', () => window.open(ECCC_URL, '_blank', 'noopener'), 'primary']]);
   }
-  function openShifts(D, C) {
+  // Add (or change) a Meadow Park shift: date + start time. 9 paid hours, ends 9.5 h later (30 min unpaid break), like the rows Claude logs.
+  function shiftForm(ctx, done) {
+    const U = window.HQ_UI, D = ctx.D, f = el('div', 'sh-form');
+    const tm = new Date(); tm.setDate(tm.getDate() + 1);
+    const dF = U.field('Date', 'sd', 'date', ymd(tm)), tF = U.field('Starts', 'st', 'time', '05:30');
+    const two = el('div', 'two'); two.append(dF, tF);
+    const di = dF.querySelector('input'), ti = tF.querySelector('input');
+    const quick = el('div', 'sh-quick');
+    [['Morning 5:30', '05:30'], ['Night 3:00', '15:00'], ['Night 3:30', '15:30']].forEach(([l, v]) => quick.append(U.btn(l, 'mini', () => { ti.value = v; })));
+    const save = U.btn('Save shift', 'primary', async () => {
+      const date = di.value, st = ti.value;
+      if (!date || !/^\d{2}:\d{2}$/.test(st)) { ctx.toast('Pick a date and a start time.'); return; }
+      const [h, m] = st.split(':').map(Number), endMin = (h * 60 + m + 570) % 1440;
+      const row = {date, start_time: st, end_time: pad(Math.floor(endMin / 60)) + ':' + pad(endMin % 60), hours: 9, gross_cad: Math.round(((ctx.C.G && ctx.C.G.SHIFT_GROSS) || 300.6) * 100) / 100};
+      const old = (D.shifts || []).find((x) => x.date === date && !x.extra);
+      save.disabled = true;
+      const id = old ? old.id : Date.now(); // shifts.id has no default, so the app picks one
+      const {error} = old ? await ctx.sb.from('shifts').update(row).eq('id', id) : await ctx.sb.from('shifts').insert({...row, id});
+      save.disabled = false;
+      if (error) { ctx.toast('Could not save: ' + error.message); return; }
+      if (old) Object.assign(old, row); else (D.shifts = D.shifts || []).push({...row, id});
+      ctx.toast((old ? 'Shift changed: ' : 'Shift added: ') + dayWord(new Date(date + 'T12:00')) + ' at ' + hm(new Date(date + 'T' + st)) + '.');
+      done(); ctx.rerender();
+    });
+    f.append(el('h4', 'gl-h4', 'Add a shift'), two, quick, save);
+    return f;
+  }
+  function openShifts(ctx) {
+    const D = ctx.D, C = ctx.C || {};
     const now = new Date(), list = (D.shifts || []).filter((s) => !s.extra && s.date && new Date(s.date + 'T23:59') >= now).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 10);
     const ul = el('ul', 'gl-list');
     list.forEach((s) => { const st = s.start_time || '05:30', e = s.end_time || (st < '12:00' ? '15:00' : '00:30'); const a = new Date(s.date + 'T' + st.slice(0, 5)), b = new Date(s.date + 'T' + e.slice(0, 5)); if (b <= a) b.setDate(b.getDate() + 1);
       const li = el('li'); li.append(el('b', '', dayWord(a)), el('span', '', hm(a) + ' – ' + hm(b) + (s.hours ? ' · ' + s.hours + 'h' : ''))); ul.append(li); });
-    if (!list.length) ul.append(el('li', 'muted', 'No shifts booked. Tell Claude your schedule.'));
+    if (!list.length) ul.append(el('li', 'muted', 'No shifts booked yet.'));
     const J = C.job || {};
-    detail('Meadow Park shifts', [['Shifts left this month', String(J.upcoming ?? '—')], ['Hours worked this month', (J.hours || 0) + 'h'], J.nextPay ? ['Next cheque covers', (J.nextPay.shifts || 0) + ' shifts'] : null],
-      [el('h4', 'gl-h4', 'Coming up'), ul], [['Open Calendar', () => goTab('calendar')]]);
+    const sh = detail('Meadow Park shifts', [['Shifts left this month', String(J.upcoming ?? '—')], ['Hours worked this month', (J.hours || 0) + 'h'], J.nextPay ? ['Next cheque covers', (J.nextPay.shifts || 0) + ' shifts'] : null],
+      [shiftForm(ctx, () => sh && sh.close()), el('h4', 'gl-h4', 'Coming up'), ul], [['Open Calendar', () => goTab('calendar')]]);
   }
   function openPay(C) {
     const J = C.job || {}, np = J.nextPay || {}, lp = J.lastPay;
@@ -293,10 +322,10 @@
     const rows = [];
     const row = (k, v, sub, cls, go) => { const d = el(go ? 'button' : 'div', 'gl-row' + (cls ? ' ' + cls : '')); if (go) { d.type = 'button'; d.addEventListener('click', go); } d.append(el('span', 'gl-rk', k), el('b', 'gl-rv', v), el('span', 'gl-rs', sub || '')); d.style.setProperty('--i', rows.length); rows.push(d); };
     const sh = nextShift(D);
-    const shGo = () => openShifts(D, C);
+    const shGo = () => openShifts(ctx);
     if (sh && sh.live) row('On shift', 'Ends ' + hm(sh.b), 'in ' + short(sh.b - now) + ' · Meadow Park', 'live', shGo);
     else if (sh) row('Next shift', dayWord(sh.a) + ' · ' + hm(sh.a), 'in ' + short(sh.a - now) + ' · until ' + hm(sh.b), sh.a - now < 18 * 36e5 ? 'soon' : '', shGo);
-    else row('Next shift', 'None booked', 'Tell Claude your next shifts', '', shGo);
+    else row('Next shift', 'None booked', 'Tap to add it', '', shGo);
     const ce = calNext;
     if (ce) row('Calendar', ce.allDay ? dayWord(ce.start) : dayWord(ce.start) + ' · ' + hm(ce.start), (ce.title.length > 34 ? ce.title.slice(0, 33) + '…' : ce.title) + (ce.allDay ? '' : ' · in ' + short(ce.start - now)) + (ce.location ? ' · ' + ce.location.split(',')[0] : ''), !ce.allDay && ce.start - now < 3 * 36e5 ? 'soon' : '', () => goTab('calendar'));
     const m = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');

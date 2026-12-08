@@ -1604,3 +1604,7 @@ body.no-motion .reel-card img { animation: none; }
 .io-pair .in { background: var(--cyan); }
 .io-pair .out { background: rgba(var(--acc-rgb), .3); }
 .io-leg { margin-top: 10px; }
+
+/* Today: add a shift form in the Meadow Park shifts sheet */
+.sh-form { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; margin-bottom: 12px; }
+.sh-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
