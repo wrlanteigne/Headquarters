@@ -205,8 +205,8 @@
     const sl = window.HQ_SCHOOL && window.HQ_SCHOOL.links().filter((l) => l.course);
     ob.hidden = !(next && next.type === 'study' && sl && sl.length);
     if (!ob.hidden) {
-      const rsa = /RSA/i.test(next.note || ''), l = sl.find((x) => x.course === (rsa ? 'rsa' : 'econ')) || sl[0];
-      ob.textContent = 'Open ' + (l.course === 'rsa' ? 'RSA' : 'eBus') + ' ↗';
+      const l = sl.find((x) => x.course === 'econ') || sl[0];
+      ob.textContent = 'Open eBus ↗';
       ob.onclick = () => window.HQ_SCHOOL.go(l);
     }
     $('hero-done').onclick = () => next && setTick(t, next.key, true);

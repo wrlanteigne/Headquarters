@@ -14,12 +14,10 @@
   const open = {week: true, later: false};
 
   const COURSES = [
-    {k: 'econ', name: 'Economics 12', short: 'Econ', test: (u) => /^econ/i.test(u || ''), color: 'var(--blue)'},
-    {k: 'rsa', name: 'RSA certificate', short: 'RSA', test: (u) => /^rsa/i.test(u || ''), color: 'var(--violet)'}
+    {k: 'econ', name: 'Economics 12', short: 'Econ', test: (u) => /^econ/i.test(u || ''), color: 'var(--blue)'}
   ];
   const DEFAULT_LINKS = [
     {name: 'Economics 12', sub: 'eBus', url: 'https://my.ebus.ca/ebus/myebus.php', course: 'econ', icon: '📘'},
-    {name: 'RSA course', sub: 'BCIT Learning Hub', url: 'https://learn.bcit.ca/d2l/home', course: 'rsa', icon: '❄️'},
     {name: 'Email Mrs. Keleher', sub: 'Econ teacher', url: 'mailto:kkeleher@sd91.bc.ca', icon: '✉️'}
   ];
   const links = () => { const r = (ctx.D.settings || []).find((x) => x.key === 'school_links'); return (r && Array.isArray(r.value) && r.value.length) ? r.value : DEFAULT_LINKS; };
@@ -151,7 +149,7 @@
     if (last) stats.append(el('span', '', 'Finish ' + dayName(last)));
     card.append(h, bar, stats);
     const l = linkFor(c.k);
-    if (l) { const o = U.btn('Open ' + (c.k === 'econ' ? 'Econ' : 'RSA') + ' ↗', 'mini course-open', () => go(l)); card.append(o); }
+    if (l) { const o = U.btn('Open ' + c.short + ' ↗', 'mini course-open', () => go(l)); card.append(o); }
     if (next) {
       const n = daysTo(next.date, t);
       const tb = el('div', 'course-next' + (n <= 7 ? ' soon' : ''));

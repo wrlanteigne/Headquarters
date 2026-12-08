@@ -34,7 +34,6 @@
 
   // ---------- Tonight ----------
   const TIPS = [
-    [/rsa/i, 'Leave Whistler by 8:45 am for BCIT Burnaby. Bring photo ID and a pen.'],
     [/econ|test|exam/i, 'Quick review tonight, then sleep. Have EBUS open and logged in.'],
     [/flight|trip|vallarta|switzerland/i, 'Passport, charger, boarding pass. Check in online.']
   ];
@@ -53,7 +52,7 @@
         out.push({k: c.kind || 'date', t: c.title + ' tomorrow · ' + clock(at), n: tip});
       }
     });
-    (D.tasks || []).forEach((t) => { const nm = t.task || t.title || ''; if (t.date === tm && !t.done && /test|exam|quiz/i.test((t.kind || '') + ' ' + nm) && !out.some((o) => /rsa/i.test(o.t) && /rsa/i.test(nm))) out.push({k: 'school', t: (t.unit ? t.unit + ': ' : '') + nm + ' tomorrow', n: 'Review tonight, sleep early.'}); });
+    (D.tasks || []).forEach((t) => { const nm = t.task || t.title || ''; if (t.date === tm && !t.done && /test|exam|quiz/i.test((t.kind || '') + ' ' + nm)) out.push({k: 'school', t: (t.unit ? t.unit + ': ' : '') + nm + ' tomorrow', n: 'Review tonight, sleep early.'}); });
     return out;
   }
   function tonight() {
