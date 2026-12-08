@@ -85,13 +85,11 @@
     const D = ctx.D, t = parse(today());
     const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7)); const m0 = ymd(mon);
     const focus = (D.focus || []).filter((f) => f.date >= m0).reduce((s, f) => s + (+f.minutes || 0), 0);
-    const outr = (D.outreach || []).filter((o) => o.date >= m0).reduce((s, o) => s + (+o.contacted || 0), 0);
     const school = (D.tasks || []).filter((r) => r.done && r.done_at && ymd(new Date(r.done_at)) >= m0).length;
     const cell = (k, v, n, pct) => { const c = el('div', 'wk'); c.append(el('span', 'k', k), el('b', '', v)); if (n) c.append(el('span', 'n', n)); const bar = el('div', 'bar'); const i = el('i'); i.style.width = Math.min(100, pct) + '%'; bar.append(i); c.append(bar); return c; };
     const P = window.HQ_PREFS, gF = +(P ? P.get('goalFocusHours') : 10) || 10, gS = +(P ? P.get('goalSchool') : 10) || 10;
     fill('week-strip',
       cell('Focus', Math.floor(focus / 60) + 'h ' + (focus % 60) + 'm', 'goal ' + gF + 'h', focus / (gF * 60) * 100),
-      cell('Outreach', outr + ' / ' + ctx.C.G.SALES_TARGETS.contacted, 'contacted', outr / ctx.C.G.SALES_TARGETS.contacted * 100),
       cell('School', school + ' / ' + gS, 'tasks done', Math.min(100, school / gS * 100)));
   }
 
@@ -370,7 +368,7 @@
   // =========================================================
   // GOALS: ideas
   // =========================================================
-  const IDEA_CATS = ['Business', 'Etsy templates', 'Clearform Studio', 'Inspiration', 'Other'];
+  const IDEA_CATS = ['Business', 'Inspiration', 'Other'];
   const IDEA_GROUPS = [
     ['Working on it', (n) => /testing|exploring|doing/.test(n.status || ''), 'Ideas you’re testing or looking into.'],
     ['New ideas', (n) => !n.status || n.status === 'new', 'Not looked at yet.'],
@@ -474,11 +472,7 @@
   // SYSTEM: automations, subscriptions, settings
   // =========================================================
   const AUTOMATIONS = [
-    ['Morning HQ refresh', 'Every day · 5:37 am', 'Pulls Etsy, Stripe, Gmail and your TFSA into HQ, adds what needs you, writes draft replies in Gmail, and sends you a short update.', ['Etsy', 'Stripe', 'Gmail', 'Investments', 'HQ']],
-    ['Overnight crew', 'Every night · 1:13 am', 'Researches 5 leads, builds up to 2 preview sites on clearformstudio.ca and lines up your 10 best calls. Sundays: your weekly review. Shows up in “While you slept” on Today. Never sends anything.', ['Leads', 'Clearform site']],
-    ['Etsy shop check', 'Every day', 'Reads your Etsy stats into the “Etsy shop stats” doc. Needs your Mac awake with the Claude app open.', ['Etsy']],
-    ['RebateGuard morning check', 'Weekdays · 7:00 am · cloud', 'Sends 10 new Ontario cold emails plus day-3 and day-8 follow-ups (pauses if bounces pile up), checks new claims, and drafts claim reports, replies, sign-up emails and reminders for you to send from the RebateGuard page. Prices: first claim free, then $149/mo (first 10 shops $99).', ['RebateGuard']],
-    ['Auto-shop reply watch', 'Each morning until Dec 24', 'Looks for replies from the 8 auto shops about parts invoices and pins them as high priority.', ['Invoice research']]
+    ['Morning HQ refresh', 'Every day · 5:37 am', 'Pulls Gmail and your TFSA into HQ, adds what needs you, writes draft replies in Gmail, and sends you a short update.', ['Gmail', 'Investments', 'HQ']]
   ];
   function lastRun() {
     const log = ctx.D.log || [];
@@ -610,7 +604,7 @@
     sh.box.classList.add('pal-sheet');
     const D = ctx.D;
     const base = [
-      ...[['today', 'Today'], ['learn', 'Learn · Founder School'], ['calendar', 'Calendar'], ['mail', 'Mail'], ['biz', 'Businesses · clients & leads'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['goals', 'Goals'], ['website', 'Website'], ['ideas', 'Ideas'], ['automations', 'Automations'], ['subs', 'Subscriptions'], ['settings', 'Settings']].map(([k, l]) => ({k: 'Go to', t: l, run: () => go(k)})),
+      ...[['today', 'Today'], ['learn', 'Learn · Founder School'], ['calendar', 'Calendar'], ['mail', 'Mail'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['goals', 'Goals'], ['ideas', 'Ideas'], ['automations', 'Automations'], ['subs', 'Subscriptions'], ['settings', 'Settings']].map(([k, l]) => ({k: 'Go to', t: l, run: () => go(k)})),
       {k: 'Do', t: 'Write an email', run: () => window.HQ_MAIL && window.HQ_MAIL.compose()},
       {k: 'Do', t: 'New calendar event', run: () => { const s = new Date(); s.setMinutes(0, 0, 0); s.setHours(s.getHours() + 1); window.HQ_CAL.newEvent({start: s, end: new Date(s.getTime() + 3600000)}); }},
       {k: 'Do', t: 'New lead', run: () => leadForm()},
@@ -657,8 +651,6 @@
       ['Learn', 'Founder School: 40 five-minute lessons on building a company and being a CEO, from finding problems to sales, money, systems, leading people and growing big. Each ends with one move for your own business. Your next lesson shows on Today.'],
       ['Calendar', 'Your Google Calendar with Meadow Park shifts, school and follow-ups on top. Click an empty time to add an event.'],
       ['Mail', 'Your Gmail, sorted: Important first (clients, leads, school, work, money), everything else below. Read, reply, write, archive. Claude’s morning drafts wait at the top for you to check and send.'],
-      ['Businesses', 'Each business on its own page: Clearform Studio, ClearformSheets and RebateGuard, with an overview that keeps shared costs separate. Open a business, then “Clients & leads” for its own list. For Clearform Studio that is every company you could sell a website to. Search at the top, call from the To call tab, then tap what happened (Called, Interested, Preview sent, Signed) and it moves along. Moving forward counts in today’s outreach.'],
-      ['Website', 'Everything about clearformstudio.ca: is it online, visitors, free-preview requests from the form, previews and client sites, your prices, a to-do list and links to Cloudflare, GitHub and the rest.'],
       ['Ideas', 'Every business idea in one place. Type one at the top, tap it to add notes, ★ to keep it on top. Look into it moves it to Working on it; Pass keeps it with the reason so you don’t go round in circles.'],
       ['Docs', 'Write notes, briefs and scripts, sorted by business. Pick a template, then type / to add headings, lists or to-dos. Saves as you type, and exports to Word, PDF or email.'],
       ['School', 'A card per course with progress and the next test, today’s tasks to tick off, and the week ahead.'],

@@ -10,7 +10,7 @@
     name: 'William', place: 'Whistler, BC',
     theme: 'dusk', accent: '#2563EB', textSize: 'm', compact: false, boot: true, motion: true,
     startTab: 'last', hiddenTabs: [],
-    todayPanels: {brief: true, tonight: true, learn: true, quote: true, status: true, week: true, inbox: true, calendar: true, follow: true, needs: true, outreach: true},
+    todayPanels: {brief: true, tonight: true, learn: true, quote: true, status: true, week: true, inbox: true, calendar: true, follow: false, needs: true, outreach: false},
     goalFocusHours: 10, goalGym: 5, goalSchool: 10,
     mailRefresh: 3, mailView: 'important', mailMarkRead: true, mailSignature: '', mailNotify: false,
     weekStart: 1, eventLength: 60, calScrollHour: 7,
@@ -18,7 +18,7 @@
     autoLock: 0
   };
   const ACCENTS = [['#2563EB', 'Blue'], ['#7C3AED', 'Violet'], ['#059669', 'Green'], ['#EA580C', 'Orange'], ['#DB2777', 'Pink'], ['#0891B2', 'Teal'], ['#18181B', 'Graphite']];
-  const TABS = [['today', 'Today'], ['goals', 'Goals'], ['learn', 'Learn'], ['mail', 'Mail'], ['calendar', 'Calendar'], ['biz', 'Businesses'], ['website', 'Website'], ['ideas', 'Ideas'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['subs', 'Subscriptions'], ['automations', 'Automations']];
+  const TABS = [['today', 'Today'], ['goals', 'Goals'], ['learn', 'Learn'], ['mail', 'Mail'], ['calendar', 'Calendar'], ['ideas', 'Ideas'], ['docs', 'Docs'], ['school', 'School'], ['money', 'Money'], ['subs', 'Subscriptions'], ['automations', 'Automations']];
 
   let P = Object.assign({}, DEFAULTS, cached());
   function cached() { try { return JSON.parse(localStorage.getItem('hq_prefs')) || {}; } catch (e) { return {}; } }
@@ -174,7 +174,7 @@
         select('Check for new mail', null, 'mailRefresh', [[1, 'Every minute'], [3, 'Every 3 minutes'], [10, 'Every 10 minutes'], [0, 'Only when I refresh']]),
         seg('Open Mail on', null, 'mailView', [['important', 'Important'], ['all', 'All'], ['unread', 'Unread']]),
         toggle('Mark as read when opened', null, 'mailMarkRead'),
-        text('Signature', 'Added to new emails you write', 'mailSignature', {area: true, placeholder: 'William\nClearform Studio · 604-…'}),
+        text('Signature', 'Added to new emails you write', 'mailSignature', {area: true, placeholder: 'William'}),
         (() => {
           const rows = el('div');
           [['mail_vip', 'Always important'], ['mail_mute', 'Muted senders']].forEach(([k, label]) => {

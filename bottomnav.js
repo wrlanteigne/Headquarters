@@ -1,7 +1,7 @@
 // Phone: app-style bottom bar with the 4 main tabs + More. More opens a sheet with every other tab and search.
 // The full tab list still exists (hidden on phones) so swiping, the sidebar on laptops and everything else keep working.
 (function () {
-  const MAIN = [['today', 'Today'], ['biz', 'Work'], ['money', 'Money'], ['goals', 'Goals']];
+  const MAIN = [['today', 'Today'], ['calendar', 'Calendar'], ['money', 'Money'], ['goals', 'Goals']];
   const tabBtn = (k) => document.querySelector('.tabs .tab[data-tab="' + k + '"]');
   const bar = document.createElement('nav'); bar.className = 'bnav'; bar.setAttribute('aria-label', 'Main');
   const items = {};

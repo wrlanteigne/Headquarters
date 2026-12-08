@@ -187,7 +187,7 @@
       ...C.incomeBySource.map((r) => row(r.source, '', money(r.this_month), money(r.all_time) + ' all time')),
       head('By month', 'last 6 months'),
       ...C.incomeMonthly.slice(-6).reverse().map((r) => row(mon(r.month), r.passive ? money(r.passive) + ' passive' : '', money(r.total))),
-      foot('Meadow Park is after tax. Business income is what clients and Etsy paid you.'));
+      foot('Meadow Park is after tax.'));
     const openJob = () => sheet('Meadow Park',
       one('Paid this month', money(J.grossPaid) + ' before tax', money(J.net)),
       head('This month'),
@@ -238,7 +238,7 @@
       ...C.incomeBySource.filter((r) => !/Meadow Park/.test(r.source)).map((r) => row(r.source, money(r.all_time) + ' all time', money(r.this_month))),
       head('Costs this month', 'tools and fees'),
       ...C.bizCosts.filter((c) => !c.once_month || c.once_month === ym).sort((a, b) => b.monthly - a.monthly).map((c) => row(c.item, BIZN[c.business] || 'Business', money(c.monthly, 2))),
-      foot('Each business in detail is on the Businesses tab. Tools are itemized on Subscriptions.'));
+      foot('Tools are itemized on Subscriptions.'));
     const openEtsy = () => { const src = $('etsy'); sheet('Etsy · ClearformSheets', src ? src.cloneNode(true) : null); };
     const openPay = () => {
       const rows = C.paySplit.filter((r) => r.next > 0 || r.last > 0);

@@ -6,7 +6,7 @@
   const U = window.HQ_UI, el = U.el, btn = U.btn;
   const $ = (id) => document.getElementById(id);
   let ctx = null;
-  const SPACES = ['Clearform Studio', 'ClearformSheets', 'School', 'Personal'];
+  const SPACES = ['School', 'Personal'];
   const ICONS = ['📄', '📝', '💡', '📞', '🧱', '🛠️', '💰', '📈', '🎯', '📚', '✅', '🗓️', '🏔️', '🇨🇭', '🔥', '⭐'];
   const S = {space: 'All', q: '', archived: false, sort: 'edited', view: 'grid', open: null};
 
@@ -14,19 +14,11 @@
   const T = [
     {name: 'Blank', icon: '📄', title: 'Untitled', html: '<p><br></p>'},
     {name: 'Meeting notes', icon: '📝', title: 'Meeting notes', html: '<p><b>Date:</b> {today}<br><b>With:</b> </p><h2>What we talked about</h2><ul><li><br></li></ul><h2>Decisions</h2><ul><li><br></li></ul><h2>Next steps</h2><ul class="todo"><li><br></li></ul>'},
-    {name: 'Website brief', icon: '🧱', title: 'Website brief: ', space: 'Clearform Studio', html: '<h2>The business</h2><p><b>Name:</b> <br><b>Contact:</b> <br><b>Phone / email:</b> <br><b>Current site:</b> </p><h2>What they do</h2><p><br></p><h2>Pages</h2><ul class="todo"><li>Home</li><li>Services</li><li>About</li><li>Contact</li></ul><h2>Look and feel</h2><p><b>Logo / photos:</b> <br><b>Colours they like:</b> <br><b>Sites they like:</b> </p><h2>Deal</h2><p><b>Plan:</b> Launch $100/mo · Grow $200/mo<br><b>Go-live date:</b> </p>'},
-    {name: 'Call script', icon: '📞', title: 'Call script', space: 'Clearform Studio', html: '<h2>Opener</h2><blockquote>Hi, is this the owner? My name is William, I build websites for trades around Whistler and Squamish. Got 30 seconds?</blockquote><h2>Question</h2><p><br></p><h2>If they say yes</h2><ul><li><br></li></ul><h2>If they say “not interested”</h2><ul><li><br></li></ul><h2>Close</h2><p>Can I send you a free preview this week?</p>'},
     {name: 'Weekly review', icon: '📈', title: 'Week of {today}', html: '<h2>Wins</h2><ul><li><br></li></ul><h2>What didn’t work</h2><ul><li><br></li></ul><h2>Numbers</h2><p><b>Money this week:</b> <br><b>Outreach:</b> contacted __ · replies __ · previews __ · signed __</p><h2>Next week’s top 3</h2><ol><li><br></li><li><br></li><li><br></li></ol>'},
     {name: 'Study notes', icon: '📚', title: 'Notes: ', space: 'School', html: '<p><b>Unit:</b> <br><b>Test date:</b> </p><h2>Key ideas</h2><ul><li><br></li></ul><h2>Terms</h2><ul><li><b>Term</b>: meaning</li></ul><h2>Questions to ask</h2><ul class="todo"><li><br></li></ul>'},
     {name: 'Idea', icon: '💡', title: 'Idea: ', space: 'Personal', html: '<h2>The problem</h2><p>Who has it, and how much does it cost them?</p><h2>The fix</h2><p><br></p><h2>Who would pay</h2><p><br></p><h2>Cheapest way to test it</h2><ul class="todo"><li><br></li></ul>'}
   ];
   const CLAUDE_DOCS = [
-    ['Clearform Studio – Sales Playbook', 'https://claude.ai/artifact/PTgUm4FpZTiEcWeKxtdVnw', 'Clearform Studio'],
-    ['Clearform Studio: How a Sale Works', 'https://claude.ai/artifact/DQnj8chiM4jjCWu3Qmgp9T', 'Clearform Studio'],
-    ['Selling Websites to Whistler Businesses', 'https://claude.ai/artifact/T2mUWLH6yKQBkd2VMJkynx', 'Clearform Studio'],
-    ['Trades Lead Tracker', 'https://claude.ai/artifact/NCCZ9qKpdg69prrsFpgHRZ', 'Clearform Studio'],
-    ['50 Call List', 'https://claude.ai/artifact/Y6zU6yMrwD8WCDEYUvzRqg', 'Clearform Studio'],
-    ['Etsy shop stats', 'https://claude.ai/artifact/WpC2MAUbV6Fwqp9wLsgccp', 'ClearformSheets'],
     ['Startup research: Money Leaks', 'https://claude.ai/artifact/GBxoLsi6ZrnaMHt9FBryGd', 'Personal'],
     ['Automated Invoice Intelligence', 'https://claude.ai/artifact/Ra5seyt2aEr83DtBT3s4sG', 'Personal'],
     ['Size & Strength Plan', 'https://claude.ai/artifact/L2JCw1kFR2NZjievLyxU4c', 'Personal']

@@ -328,7 +328,6 @@
   const TEMPLATES = [
     ['Thanks', 'Hi NAME,\n\nThanks for getting back to me. \n\nBest,\nWilliam'],
     ['Follow up', 'Hi NAME,\n\nJust following up on my last message. Would you have 10 minutes this week for a quick call?\n\nBest,\nWilliam'],
-    ['Preview ready', 'Hi NAME,\n\nI put together a free preview of a new website for your business. You can see it here: LINK\n\nIf you like it, I can have it live within a week. Happy to make any changes.\n\nBest,\nWilliam\nClearform Studio'],
     ['Book a call', 'Hi NAME,\n\nWould any of these times work for a quick call?\n\n- \n- \n\nBest,\nWilliam']
   ];
   function compose(o) {
