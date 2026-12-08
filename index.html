@@ -12,12 +12,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=114">
-  <link rel="stylesheet" href="deck.css?v=114">
+  <link rel="stylesheet" href="styles.css?v=115">
+  <link rel="stylesheet" href="deck.css?v=115">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="trail.css?v=114">
-  <link rel="stylesheet" href="dusk.css?v=114">
+  <link rel="stylesheet" href="trail.css?v=115">
+  <link rel="stylesheet" href="dusk.css?v=115">
 </head>
 <body>
   <!-- Apply the saved theme before anything paints (no white flash) -->
@@ -62,7 +62,7 @@
         <span class="nav-g">Comms</span>
         <button class="tab" role="tab" data-tab="mail" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Mail</span></button><button class="tab" role="tab" data-tab="calendar" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
         <span class="nav-g">Work</span>
-        <button class="tab" role="tab" data-tab="money" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Money</span></button><button class="tab" role="tab" data-tab="ideas" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Ideas</span></button><button class="tab" role="tab" data-tab="docs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Docs</span></button><button class="tab" role="tab" data-tab="school" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><span>School</span></button>
+        <button class="tab" role="tab" data-tab="money" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Money</span></button><button class="tab" role="tab" data-tab="ideas" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Ideas</span></button><button class="tab" role="tab" data-tab="docs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Docs</span></button><button class="tab" role="tab" data-tab="school" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><span>School</span></button><button class="tab" role="tab" data-tab="french" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>French</span></button>
         <span class="nav-g">Money</span>
         <button class="tab" role="tab" data-tab="subs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Subscriptions</span></button>
         <span class="nav-g">System</span>
@@ -129,6 +129,15 @@
     </section>
 
     <section id="school" class="view" hidden><div id="school-root"></div></section>
+
+    <section id="french" class="view" hidden>
+      <div class="panel">
+        <div class="panel-h"><h2>French</h2><span class="muted small">Cahier de français · B1 to C1</span></div>
+        <p>Your French workbook with the AI teacher: grammar lessons, reading, listening, writing marked like the DALF, speaking and voice calls, words that come back before you forget them, and your mistake log.</p>
+        <p><a class="btn primary" href="https://claude.ai/artifact/5RGUso7NgMLrZjhnNcdR6K" target="_blank" rel="noopener">Open Cahier de français</a></p>
+        <p class="muted small">Opens on claude.ai, where the AI teacher, voice and microphone work and your progress saves across devices.</p>
+      </div>
+    </section>
 
     <section id="money" class="view" hidden>
       <div id="money-top"></div>
@@ -208,24 +217,24 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=114"></script>
-  <script src="plans.js?v=114"></script>
-  <script src="calc.js?v=114"></script>
-  <script src="ui.js?v=114"></script>
-  <script src="prefs.js?v=114"></script>
-  <script src="tabs.js?v=114"></script>
-  <script src="mail.js?v=114"></script>
-  <script src="calendar.js?v=114"></script>
-  <script src="learn-data.js?v=114"></script>
-  <script src="learn.js?v=114"></script>
-  <script src="docs.js?v=114"></script>
-  <script src="school.js?v=114"></script>
-  <script src="extras.js?v=114"></script>
-  <script src="more.js?v=114"></script>
-  <script src="deck.js?v=114"></script>
-  <script src="app.js?v=114"></script>
-  <script src="swipe.js?v=114"></script>
-  <script src="fx.js?v=114"></script>
-  <script src="bottomnav.js?v=114"></script>
+  <script src="config.js?v=115"></script>
+  <script src="plans.js?v=115"></script>
+  <script src="calc.js?v=115"></script>
+  <script src="ui.js?v=115"></script>
+  <script src="prefs.js?v=115"></script>
+  <script src="tabs.js?v=115"></script>
+  <script src="mail.js?v=115"></script>
+  <script src="calendar.js?v=115"></script>
+  <script src="learn-data.js?v=115"></script>
+  <script src="learn.js?v=115"></script>
+  <script src="docs.js?v=115"></script>
+  <script src="school.js?v=115"></script>
+  <script src="extras.js?v=115"></script>
+  <script src="more.js?v=115"></script>
+  <script src="deck.js?v=115"></script>
+  <script src="app.js?v=115"></script>
+  <script src="swipe.js?v=115"></script>
+  <script src="fx.js?v=115"></script>
+  <script src="bottomnav.js?v=115"></script>
 </body>
 </html>
