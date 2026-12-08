@@ -244,11 +244,11 @@
       const row = {date, start_time: st, end_time: pad(Math.floor(endMin / 60)) + ':' + pad(endMin % 60), hours: 9, gross_cad: Math.round(((ctx.C.G && ctx.C.G.SHIFT_GROSS) || 300.6) * 100) / 100};
       const old = (D.shifts || []).find((x) => x.date === date && !x.extra);
       save.disabled = true;
-      const id = old ? old.id : Date.now(); // shifts.id has no default, so the app picks one
-      const {error} = old ? await ctx.sb.from('shifts').update(row).eq('id', id) : await ctx.sb.from('shifts').insert({...row, id});
+      // shifts.id is an identity column: the database picks it, so read the new row back for its id
+      const {data, error} = old ? await ctx.sb.from('shifts').update(row).eq('id', old.id) : await ctx.sb.from('shifts').insert(row).select().single();
       save.disabled = false;
       if (error) { ctx.toast('Could not save: ' + error.message); return; }
-      if (old) Object.assign(old, row); else (D.shifts = D.shifts || []).push({...row, id});
+      if (old) Object.assign(old, row); else (D.shifts = D.shifts || []).push(data || row);
       ctx.toast((old ? 'Shift changed: ' : 'Shift added: ') + dayWord(new Date(date + 'T12:00')) + ' at ' + hm(new Date(date + 'T' + st)) + '.');
       done(); ctx.rerender();
     });
