@@ -121,15 +121,6 @@
     fill('log-list', ...D.log.slice(0, 12).map((r) => { const li = el('li'); li.append(el('span', 'k', day(r.date) + ' · ' + (r.area || '')), el('div', '', r.did)); return li; }));
   }
 
-  function renderMission(ctx) {
-    const C = ctx.C, M = C.mission;
-    const dots = el('div', 'dots'); M.last14.forEach((on) => dots.append(el('i', on ? 'on' : '')));
-    const m1 = el('div', 'm'); m1.append(el('div', 'k', 'January needs'), el('div', 'mv', M.janClients + ' Grow client' + (M.janClients === 1 ? '' : 's')), el('div', 'n', money(M.janBiz) + ' from websites on top of shifts'));
-    const m2 = el('div', 'm'); m2.append(el('div', 'k', 'Outreach streak'), el('div', 'mv', M.streak + ' day' + (M.streak === 1 ? '' : 's')), dots);
-    const m3 = el('div', 'm'); m3.append(el('div', 'k', 'Move to Switzerland'), el('div', 'mv', M.moveClients + ' Grow clients'), el('div', 'n', 'to reach $5,000/mo profit'));
-    fill('mission', m1, m2, m3);
-  }
-
   function renderSchoolCards(ctx) {
     const S = ctx.C.school;
     const daysLeft = S.lastDay ? Math.max(0, Math.ceil((window.HQ_CALC.parse(S.lastDay) - window.HQ_CALC.parse(ctx.C.t)) / 864e5)) : 0;
@@ -742,7 +733,7 @@
       try { renderSchoolCards(ctx); } catch (e) { console.error(e); }
       try { renderMoney(ctx); } catch (e) { console.error(e); }
       try { renderSales(ctx); } catch (e) { console.error(e); }
-      try { renderGoals(ctx); renderMission(ctx); } catch (e) { console.error(e); }
+      try { renderGoals(ctx); } catch (e) { console.error(e); }
       try { renderLife(ctx); } catch (e) { console.error(e); }
     }
   };

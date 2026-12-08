@@ -14,7 +14,7 @@
   const T = [
     {name: 'Blank', icon: '📄', title: 'Untitled', html: '<p><br></p>'},
     {name: 'Meeting notes', icon: '📝', title: 'Meeting notes', html: '<p><b>Date:</b> {today}<br><b>With:</b> </p><h2>What we talked about</h2><ul><li><br></li></ul><h2>Decisions</h2><ul><li><br></li></ul><h2>Next steps</h2><ul class="todo"><li><br></li></ul>'},
-    {name: 'Weekly review', icon: '📈', title: 'Week of {today}', html: '<h2>Wins</h2><ul><li><br></li></ul><h2>What didn’t work</h2><ul><li><br></li></ul><h2>Numbers</h2><p><b>Money this week:</b> <br><b>Outreach:</b> contacted __ · replies __ · previews __ · signed __</p><h2>Next week’s top 3</h2><ol><li><br></li><li><br></li><li><br></li></ol>'},
+    {name: 'Weekly review', icon: '📈', title: 'Week of {today}', html: '<h2>Wins</h2><ul><li><br></li></ul><h2>What didn’t work</h2><ul><li><br></li></ul><h2>Numbers</h2><p><b>Money this week:</b> </p><h2>Next week’s top 3</h2><ol><li><br></li><li><br></li><li><br></li></ol>'},
     {name: 'Study notes', icon: '📚', title: 'Notes: ', space: 'School', html: '<p><b>Unit:</b> <br><b>Test date:</b> </p><h2>Key ideas</h2><ul><li><br></li></ul><h2>Terms</h2><ul><li><b>Term</b>: meaning</li></ul><h2>Questions to ask</h2><ul class="todo"><li><br></li></ul>'},
     {name: 'Idea', icon: '💡', title: 'Idea: ', space: 'Personal', html: '<h2>The problem</h2><p>Who has it, and how much does it cost them?</p><h2>The fix</h2><p><br></p><h2>Who would pay</h2><p><br></p><h2>Cheapest way to test it</h2><ul class="todo"><li><br></li></ul>'}
   ];
