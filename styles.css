@@ -1544,6 +1544,10 @@ body.no-motion .reel-card img { animation: none; }
 .lg-levels.journey::before { content: ""; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(180deg, rgb(var(--acc-rgb)) var(--jr, 10%), var(--line) var(--jr, 10%)); border-radius: 2px; }
 .journey li { position: relative; padding: 8px 0 10px; }
 .journey li::before { content: ""; position: absolute; left: -24px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--line); }
+.journey .jr-takes { margin: 3px 0 0; font-size: 13px; color: var(--ink2, var(--muted)); line-height: 1.4; }
+.journey .jr-how { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.journey li.done .jr-takes { opacity: .7; }
+.journey li.later .lg-lt { opacity: .85; }
 .journey li.done::before { background: rgb(var(--acc-rgb)); border-color: rgb(var(--acc-rgb)); }
 .journey li.here::before { background: rgb(var(--acc-rgb)); border-color: rgba(var(--acc-rgb), .35); box-shadow: 0 0 0 6px rgba(var(--acc-rgb), .18); animation: jrPulse 2s ease-out infinite; }
 @keyframes jrPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .5); } 100% { box-shadow: 0 0 0 12px rgba(var(--acc-rgb), 0); } }

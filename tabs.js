@@ -716,7 +716,10 @@
       const li = el('li', i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later'); li.title = x.takes || '';
       const top = el('div', 'lg-lt'); top.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
       li.append(top);
-      if (i === curIdx) { li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%' + (x.takes ? ' · ' + x.takes : ''))); }
+      if (i === curIdx) li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%'));
+      // Every stop says what it gives you and how to get there, so the whole road reads as a plan
+      if (x.takes) li.append(el('p', 'jr-takes', x.takes));
+      if (x.how && !(i < curIdx || curIdx < 0)) li.append(el('p', 'jr-how', 'How: ' + x.how));
       lv.append(li);
     });
     const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Level ' + ((curIdx < 0 ? L.levels.length : curIdx) + 1) + ' of ' + L.levels.length));
