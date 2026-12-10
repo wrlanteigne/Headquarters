@@ -70,15 +70,65 @@
  "pista-7": "kept",
  "zug-house": "kept",
  "pem-house:errors": [
-  "page https://sothebysrealty.ca/en/property/british-columbia/region-whistler-and-squam: HTTP Error 404: Not Found"
+  "page https://www.rew.ca/properties/1985-highway-99-pemberton-bc: HTTP Error 403: Forbidden",
+  "https://media.realtylink.org/images/consumersite/property/263178784/c414233070ca4a1a875c4d1566d9796f.jpeg?width=320&heig: too small (320px)",
+  "https://media.realtylink.org/images/consumersite/property/263120177/5bcdc95cc1c7400593bd61cf145a4eee.jpeg?width=320&heig: too small (320px)",
+  "https://media.realtylink.org/images/consumersite/property/263205551/4c5fd121b4ad4e3792054f36f77e18d4.jpeg?width=320&heig: too small (320px)",
+  "https://media.realtylink.org/images/consumersite/property/263156000/24a21c0734d748d48face3bd996d662b.jpeg?width=320&heig: too small (320px)"
  ],
- "pem-house": "FAILED",
- "dump https://cooperostapykteam.evrealestate.com/listing-detail/1166977011/9": {
-  "size": 7011,
-  "links": []
+ "pem-house": {
+  "ok": "https://upload.wikimedia.org/wikipedia/commons/7/75/SIX_TV_series_2_ep_1_Bosnia_on_location_Pemberton_July_2017_arrow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+  "bytes": 77076
  },
- "dump https://sothebysrealty.ca/en/property/british-columbia/region-whistler": "ERROR HTTP Error 404: Not Found",
- "pem-1": "https://upload.wikimedia.org/wikipedia/commons/8/89/Pemberton_-_panoramio_%283%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
- "pem-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/Pemberton._-_panoramio_%281%29.jpg/1280px-Pemberton._-_panoramio_%281%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pem-3": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Seton_River_in_Lillooet%2C_British_Columbia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+ "dump https://realtylink.org/en/house~for-sale~pemberton/263073996": {
+  "size": 515179,
+  "links": [
+   "https://cdn.realtylink.org/public/bc/consumersite/images/logos/logo-realtylink-social.png",
+   "https://cdn.realtylink.org/public/bc/consumersite/images/logos/logo-realtylink-v2.svg",
+   "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263205551/4c5fd121b4ad4e3792054f36f77e18d4.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263171208/6439dc9758ba4496b0da11e89bbe4aee.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263145870/7416bf75f776423da631d0f1e2bd7322.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263157012/da8a924b51d14171ab1ffd6f35bc28d9.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263186321/511176f4cb1f4c5793f384722bd94091.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263171223/2f7dcb02377b4701a87107269a8473e7.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263120177/5bcdc95cc1c7400593bd61cf145a4eee.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263198183/eae8cc45e5aa48cc8e72b81e913a2069.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263154335/825ba40fb60449efbc590ca618f1b05e.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263192028/6049c1afb8504f83b655b56ebcc018ed.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263156000/24a21c0734d748d48face3bd996d662b.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263162150/8c41c17cd2a8410cbbfd6e8ec0c5e953.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263123600/401b2b5ad7e0492187a5b9edc16e8040.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263185681/692e040f62774888bae21e9fc878c8d7.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263206049/e274db0938614cdc8e203795a2d06344.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263170852/cbd64bbaeeb74274ac90868aa24779df.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263193251/0ec8a78071b24f79b380ce20803ab0ed.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263199615/3ceab87ea8874c02841e34eaba53ab14.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://media.realtylink.org/images/consumersite/property/263126128/bbbc2047df6d43168c589c8dcc36aae4.jpeg?width=320&amp;height=240&amp;fit=cover",
+   "https://cdn.realtylink.org/public/bc/consumersite/images/logos/powered-by-centris.svg",
+   "https://cdn.realtylink.org/public/bc/consumersite/images/",
+   "https://cdn.locallogic.co/sdk/?token=864c447d9dc235a87e0169d0163eabcc86e9610d427ebd06762acf88b74e8aeb3a092df412f1360a"
+  ]
+ },
+ "dump https://wahi.com/ca/en/real-estate/bc/squamish-lillooet/1470-fraser-ro": {
+  "size": 46284,
+  "links": [
+   "https://cdn.propriodirect.com/jd/logo/favicon-32x32.max.png",
+   "https://cdn.propriodirect.com/jd/logo/favicon-192x192.max.png",
+   "https://cdn.propriodirect.com/jd/logo/favicon-180x180.max.png",
+   "https://cdn.propriodirect.com/jd/logo/favicon-270x270.max.png",
+   "https://cdn.tailwindcss.com",
+   "https://cdn.propriodirect.com/jd/styles.css",
+   "https://cdn.propriodirect.com/jd/logo/jd-logo-full.png",
+   "https://cdn.propriodirect.com/jd/assets/images/find-your-dream-home-hero.jpg",
+   "https://cdn.propriodirect.com/jd/assets/images/our-story-vase-background.jpg",
+   "https://cdn.propriodirect.com/jd/assets/images/toronto.jpg",
+   "https://cdn.propriodirect.com/jd/assets/images/oakville.jpg",
+   "https://cdn.propriodirect.com/jd/assets/images/when-you-want-the-world-hero.jpg",
+   "https://cdn.propriodirect.com/jd/assets/wahi/wp-content/uploads/2026/10/Condo-red_flag.jpg",
+   "https://cdn.propriodirect.com/jd/assets/wahi/wp-content/uploads/2026/10/fastest-slowest-gta.jpg",
+   "https://cdn.propriodirect.com/jd/assets/wahi/wp-content/uploads/2026/10/how-to-tell-if-fixer-upper-is-good-deal.jpg",
+   "https://cdn.propriodirect.com/jd/assets/images/career-subscribe-section-bg.jpg"
+  ]
+ }
 }
