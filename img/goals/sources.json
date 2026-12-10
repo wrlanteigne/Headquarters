@@ -699,47 +699,37 @@
   "from": [
    [
     "page",
-    "https://cooperostapykteam.evrealestate.com/listing-detail/1166977011/9115_PEMBERTON_MEADOWS_ROAD-Pemberton-BC"
+    "https://realtylink.org/en/house~for-sale~pemberton/263073996"
    ],
    [
     "page",
-    "https://sothebysrealty.ca/en/property/british-columbia/region-whistler-and-squamish/pemberton-real-estate/3132433/7395-clover-road/"
+    "https://realtylink.org/en/house~for-sale~pemberton/263073996/photos"
+   ],
+   [
+    "page",
+    "https://www.rew.ca/properties/1985-highway-99-pemberton-bc"
    ],
    [
     "search",
-    "Pemberton Meadows farm Mount Currie"
+    "Pemberton Meadows"
+   ],
+   [
+    "search",
+    "Pemberton BC farm"
    ]
   ]
  },
  {
-  "id": "pem-dump",
+  "id": "pem-dump2",
   "dump": true,
   "from": [
    [
     "page",
-    "https://cooperostapykteam.evrealestate.com/listing-detail/1166977011/9115_PEMBERTON_MEADOWS_ROAD-Pemberton-BC"
+    "https://realtylink.org/en/house~for-sale~pemberton/263073996"
    ],
    [
     "page",
-    "https://sothebysrealty.ca/en/property/british-columbia/region-whistler-and-squamish/pemberton-real-estate/3132433/7395-clover-road/"
-   ]
-  ]
- },
- {
-  "id": "pem",
-  "all": 3,
-  "from": [
-   [
-    "search",
-    "Pemberton British Columbia Mount Currie"
-   ],
-   [
-    "search",
-    "Lillooet Lake British Columbia"
-   ],
-   [
-    "search",
-    "Pemberton Valley horses"
+    "https://wahi.com/ca/en/real-estate/bc/squamish-lillooet/1470-fraser-road-pemberton-v0n2l0-british-columbia-canada"
    ]
   ]
  }
