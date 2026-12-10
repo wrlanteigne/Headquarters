@@ -1775,3 +1775,18 @@ body.no-motion .gx-slide, body.no-motion .gx-pin > i::after { animation: none; }
   .jr-reward img { width: 70px; height: 48px; }
   .jr-reward img + img { margin-left: -26px; }
 }
+
+/* ───────── The HQ mark: an H with a peak for a crossbar and the sun between its pillars ───────── */
+.logo-mark { flex: none; display: block; width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(242, 176, 97, .32), 0 6px 20px rgba(224, 138, 60, .28); transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s; }
+.brand:hover .logo-mark { transform: translateY(-1px) scale(1.06); box-shadow: 0 0 0 1px rgba(242, 176, 97, .6), 0 8px 26px rgba(224, 138, 60, .45); }
+.login-mark { display: block; width: 64px; height: 64px; margin: 0 0 16px; border-radius: 17px; box-shadow: 0 0 0 1px rgba(242, 176, 97, .32), 0 10px 30px rgba(224, 138, 60, .3); }
+.boot-logo { position: relative; width: 128px; height: 128px; margin-bottom: 4px; overflow: visible; filter: drop-shadow(0 0 22px rgba(242, 176, 97, .45)); }
+.boot-logo path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: markDraw .3s cubic-bezier(.6, 0, .2, 1) forwards; }
+.boot-logo path:nth-child(2) { animation-delay: .06s; }
+.boot-logo path:nth-child(3) { animation-delay: .16s; animation-duration: .28s; }
+.boot-logo circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: markSun .34s .28s cubic-bezier(.22, 1.4, .36, 1) forwards, markGlow 1.6s .7s ease-in-out infinite alternate; }
+@keyframes markDraw { to { stroke-dashoffset: 0; } }
+@keyframes markSun { from { opacity: 0; transform: translateY(70px) scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes markGlow { from { filter: drop-shadow(0 0 4px rgba(255, 241, 214, .6)); } to { filter: drop-shadow(0 0 16px rgba(255, 241, 214, 1)); } }
+body.no-motion .boot-logo path { animation: none; stroke-dashoffset: 0; }
+body.no-motion .boot-logo circle { animation: none; opacity: 1; }

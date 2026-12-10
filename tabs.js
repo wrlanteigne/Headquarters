@@ -862,7 +862,7 @@
     const stopFor = (a) => (a.st.k === 'family' ? null : lvlFor(a.g) || savedLv.find((x) => x.amount >= a.st.at) || savedLv[savedLv.length - 1]);
     LV.forEach((x, i) => {
       const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
-      const li = el('li', (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later') + ' gx-rv'); li.title = x.takes || '';
+      const li = el('li', (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later') + ' gx-rv');
       const lt = el('div', 'lg-lt'); lt.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
       li.append(lt);
       if (i === curIdx) li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%'));
@@ -875,7 +875,7 @@
       const won = last ? slides.slice(0, 5) : all.filter((a) => stopFor(a) === x);
       if (won.length) {
         const r = el('div', 'jr-reward');
-        won.slice(0, 5).forEach((a) => { if (a.g.photo) { const im = pic(a.g.photo, a.g.name); im.title = a.g.name; r.append(im); } });
+        won.slice(0, 5).forEach((a) => { if (a.g.photo) { r.append(pic(a.g.photo, a.g.name)); } });
         r.append(el('span', '', last ? 'All of it, paid for by your investments' : won.length <= 2 ? won.map((a) => short(a.g)).join(' + ') : short(won[0].g) + ' + ' + (won.length - 1) + ' more'));
         li.append(r);
       }
