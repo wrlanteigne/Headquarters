@@ -47,10 +47,15 @@
     $('login-msg').textContent = error ? (error.message === 'Invalid login credentials' ? 'Wrong password.' : error.message) : '';
     if (!error) $('ppass').value = '';
   });
-  $('signout').addEventListener('click', () => sb.auth.signOut());
+  // 'local' locks this device straight away, even with no connection, and leaves your other devices signed in
+  $('signout').addEventListener('click', () => sb.auth.signOut({scope: 'local'}));
 
+  // Locking or signing out leaves nothing of yours on this device: the saved copy of your data and the
+  // Google token are removed, and the page restarts so nothing stays in memory or on screen either.
+  const wipeDevice = () => { store.del('hq_snap'); store.del('hq_gtoken'); };
   sb.auth.onAuthStateChange((_evt, session) => {
     const u = session ? session.user : null;
+    if (!u) { wipeDevice(); if (user) { user = null; location.reload(); return; } }
     const same = (u && u.id) === (user && user.id);
     user = u;
     if (same && !$('login').hidden === !user) return;
@@ -70,9 +75,13 @@
 
   // ---------- Data ----------
   const SNAP = 'hq_snap';
-  let loadedAt = 0, fresh = false;
+  let loadedAt = 0, fresh = false, loadSeq = 0;
+  // One name per query below, in the same order
+  const KEYS = ['shifts', 'tasks', 'ticks', 'countdowns', 'accounts', 'paycheques', 'income', 'costs', 'expenses', 'attention', 'outreach', 'clients', 'log', 'invest',
+    'leads', 'docs', 'notes', 'settings', 'gym', 'focus', 'briefs', 'etsy', 'overnight', 'rgreq', 'todos', 'rgclaims', 'rgout', 'tickHist'];
   async function load() {
     loadedAt = Date.now();
+    const seq = ++loadSeq, uid = user && user.id;
     const q = (t, f) => (f ? f(sb.from(t).select('*')) : sb.from(t).select('*'));
     // Supabase returns at most 1,000 rows per request, so big tables are fetched page by page
     const all = async (t, f) => {
@@ -84,40 +93,48 @@
         if (!r.data || r.data.length < 1000) return {data: rows, error: null};
       }
     };
-    const res = await Promise.all([
-      q('shifts', (x) => x.order('date')),
-      q('school_tasks', (x) => x.order('date').order('seq', {nullsFirst: false})),
-      q('day_ticks', (x) => x.eq('date', today())),
-      q('countdowns', (x) => x.order('at')),
-      q('accounts'), q('paycheques'), q('income'), q('costs'), q('expenses'),
-      q('attention'), q('outreach'), q('clients'),
-      q('activity_log', (x) => x.order('date', {ascending: false}).limit(30)),
-      q('invest_snapshot'),
-      all('leads', (x) => x.order('updated_at', {ascending: false}).order('id')),
-      q('docs', (x) => x.order('updated_at', {ascending: false})),
-      q('notes', (x) => x.order('created_at', {ascending: false})),
-      q('settings'),
-      q('gym', (x) => x.gte('date', addDays(today(), -60)).order('date')),
-      q('focus_sessions', (x) => x.gte('date', addDays(today(), -14))),
-      q('briefs', (x) => x.order('date', {ascending: false}).order('created_at', {ascending: false}).limit(3)),
-      q('etsy_stats', (x) => x.order('date', {ascending: false}).limit(2)),
-      q('overnight_runs', (x) => x.order('date', {ascending: false}).order('id', {ascending: false}).limit(3)),
-      q('rebateguard_requests', (x) => x.order('created_at', {ascending: false}).limit(100)),
-      q('biz_todos', (x) => x.order('sort').order('created_at')),
-      q('rebateguard_claims', (x) => x.order('created_at', {ascending: false}).limit(500)),
-      all('rebateguard_outreach', (x) => x.order('id')),
-      q('day_ticks', (x) => x.eq('done', true).gte('date', addDays(today(), -45)).lt('date', today()))
-    ]);
-    const err = res.find((r) => r.error);
-    if (err) toast('Could not load: ' + err.error.message);
-    const v = res.map((r) => r.data || []);
-    Object.assign(data, {shifts: v[0], tasks: v[1], ticks: v[2], countdowns: v[3], accounts: v[4], paycheques: v[5], income: v[6], costs: v[7], expenses: v[8],
-      attention: v[9], outreach: v[10], clients: v[11], log: v[12], invest: v[13][0] || null,
-      leads: v[14], docs: v[15], notes: v[16], settings: v[17], gym: v[18], focus: v[19], briefs: v[20], etsy: v[21], overnight: v[22], rgreq: v[23], todos: v[24], rgclaims: v[25], rgout: v[26], tickHist: v[27]});
+    let res;
+    try {
+      res = await Promise.all([
+        q('shifts', (x) => x.order('date')),
+        q('school_tasks', (x) => x.order('date').order('seq', {nullsFirst: false})),
+        q('day_ticks', (x) => x.eq('date', today())),
+        q('countdowns', (x) => x.order('at')),
+        q('accounts'), q('paycheques'), q('income'), q('costs'), q('expenses'),
+        q('attention'), q('outreach'), q('clients'),
+        q('activity_log', (x) => x.order('date', {ascending: false}).limit(30)),
+        q('invest_snapshot'),
+        all('leads', (x) => x.order('updated_at', {ascending: false}).order('id')),
+        q('docs', (x) => x.order('updated_at', {ascending: false})),
+        q('notes', (x) => x.order('created_at', {ascending: false})),
+        q('settings'),
+        q('gym', (x) => x.gte('date', addDays(today(), -60)).order('date')),
+        q('focus_sessions', (x) => x.gte('date', addDays(today(), -14))),
+        q('briefs', (x) => x.order('date', {ascending: false}).order('created_at', {ascending: false}).limit(3)),
+        q('etsy_stats', (x) => x.order('date', {ascending: false}).limit(2)),
+        q('overnight_runs', (x) => x.order('date', {ascending: false}).order('id', {ascending: false}).limit(3)),
+        q('rebateguard_requests', (x) => x.order('created_at', {ascending: false}).limit(100)),
+        q('biz_todos', (x) => x.order('sort').order('created_at')),
+        q('rebateguard_claims', (x) => x.order('created_at', {ascending: false}).limit(500)),
+        all('rebateguard_outreach', (x) => x.order('id')),
+        q('day_ticks', (x) => x.eq('done', true).gte('date', addDays(today(), -45)).lt('date', today()))
+      ]);
+    } catch (e) { toast('HQ couldn’t reach the database. Showing the last saved copy.'); bootDone(); return; }
+    // A newer refresh, or a lock, started while this one was on its way: drop this one
+    if (seq !== loadSeq || !user || user.id !== uid) return;
+    // A query that failed keeps what was already on screen. It never turns into an empty list.
+    const NAMES = {tasks: 'school tasks', ticks: 'today’s ticks', log: 'activity', invest: 'investments', focus: 'focus sessions', etsy: 'Etsy', overnight: 'overnight runs', rgreq: 'RebateGuard requests', todos: 'business to-dos', rgclaims: 'RebateGuard claims', rgout: 'RebateGuard outreach', tickHist: 'past ticks'};
+    const failed = [];
+    res.forEach((r, i) => {
+      const k = KEYS[i];
+      if (!r || r.error) { failed.push(NAMES[k] || k); return; }
+      data[k] = k === 'invest' ? ((r.data || [])[0] || null) : (r.data || []);
+    });
+    if (failed.length) toast(failed.length === KEYS.length ? 'HQ couldn’t reach the database. Showing the last saved copy.' : 'Couldn’t refresh ' + failed.slice(0, 3).join(', ') + (failed.length > 3 ? ' and ' + (failed.length - 3) + ' more' : '') + '. Showing the last saved copy.');
     fresh = true;
     render();
     bootDone();
-    if (!err) store.set(SNAP, {u: user.id, d: data});
+    if (!failed.length) store.set(SNAP, {u: user.id, d: data});
   }
   // Coming back to the app refreshes the data, at most once a minute
   document.addEventListener('visibilitychange', () => { if (!document.hidden && user && Date.now() - loadedAt > 60000) load(); });

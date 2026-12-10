@@ -81,7 +81,7 @@
     if (error) { ctx.toast('Couldn’t create: ' + error.message); return null; }
     ctx.D.docs.unshift(data);
     open(data, true);
-    window.HQ_UI.undoable('Created “' + data.title + '”.', async () => { await ctx.sb.from('docs').delete().eq('id', data.id); ctx.D.docs = ctx.D.docs.filter((x) => x.id !== data.id); if (S.open && S.open.id === data.id) S.open = null; draw(); });
+    window.HQ_UI.undoable('Created “' + data.title + '”.', async () => { await ctx.sb.from('docs').delete().eq('id', data.id).throwOnError(); ctx.D.docs = ctx.D.docs.filter((x) => x.id !== data.id); if (S.open && S.open.id === data.id) S.open = null; draw(); });
     return data;
   }
   async function patch(d, row, quiet) {
@@ -95,7 +95,7 @@
     const {data, error} = await ctx.sb.from('docs').insert(Object.assign({user_id: ctx.user.id}, row)).select().single();
     if (error) { ctx.toast(error.message); return; }
     ctx.D.docs.unshift(data); draw();
-    window.HQ_UI.undoable('Made a copy.', async () => { await ctx.sb.from('docs').delete().eq('id', data.id); ctx.D.docs = ctx.D.docs.filter((x) => x.id !== data.id); draw(); });
+    window.HQ_UI.undoable('Made a copy.', async () => { await ctx.sb.from('docs').delete().eq('id', data.id).throwOnError(); ctx.D.docs = ctx.D.docs.filter((x) => x.id !== data.id); draw(); });
   }
   async function remove(d) {
     const copy = Object.assign({}, d);

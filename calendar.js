@@ -28,7 +28,9 @@
     const D = ctx.D; D.settings = D.settings || [];
     const i = D.settings.findIndex((s) => s.key === key); const row = {user_id: ctx.user.id, key, value};
     if (i >= 0) D.settings[i] = row; else D.settings.push(row);
-    await ctx.sb.from('settings').upsert(row, {onConflict: 'user_id,key'});
+    const {error} = await ctx.sb.from('settings').upsert(row, {onConflict: 'user_id,key'});
+    if (error) ctx.toast('Setting not saved: ' + error.message);
+    return !error;
   }
 
   // ---------- Google ----------

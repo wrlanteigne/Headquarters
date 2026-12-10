@@ -9,7 +9,5 @@ window.HQ_CONFIG = {
   // Meadow Park pays every second Friday; this is one known payday.
   paydayAnchor: '2026-12-04',
   // Google sign-in for Gmail + Calendar. Leave blank: it's set from the app (Settings or Mail tab).
-  googleClientId: '',
-  // The auto shops from the invoice research (their mail counts as Important)
-  shopDomains: ['localautomotive.com', 'callahanautomotiveinc@gmail.com', 'newportauto.ca', 'tirecraft.ca', 'rpmalignment@mechanicnet.com', 'carsonauto.ca', 'carsonauto@outlook.com', 'diamondheadmotors.com', 'jbautocare.com']
+  googleClientId: ''
 };

@@ -1,0 +1,124 @@
+// Tests for the money maths in calc.js. Run with: node tests/calc.test.js
+// Every number here is made up. No real paycheques or balances belong in this file (the repo is public).
+process.env.TZ = 'America/Vancouver';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+// A clock the tests control, so "today" is the same on every run
+const RealDate = Date;
+function setNow(iso) {
+  const fixed = new RealDate(iso).getTime();
+  global.Date = class extends RealDate {
+    constructor(...a) { if (a.length) super(...a); else super(fixed); }
+    static now() { return fixed; }
+  };
+}
+global.window = {};
+require(path.join(__dirname, '..', 'calc.js'));
+const C = global.window.HQ_CALC;
+
+let failed = 0, ran = 0;
+function test(name, fn) {
+  ran++;
+  try { fn(); console.log('  ok   ' + name); }
+  catch (e) { failed++; console.log('  FAIL ' + name + '\n       ' + String(e.message).split('\n').join('\n       ')); }
+}
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.005, (msg || '') + ' expected ' + b + ', got ' + a);
+const shift = (date, more) => Object.assign({date, hours: 10, gross_cad: 300, pay_hours: null, extra: null}, more);
+const base = (more) => Object.assign({shifts: [], paycheques: [], income: [], costs: [], expenses: [], accounts: [], outreach: [], clients: [], tasks: [], attention: [], invest: null}, more);
+
+// ---------- Pay periods: 14 days, ending on a Sunday, paid the Friday after ----------
+setNow('2026-12-10T12:00:00');
+test('pay period: last day of a period', () => assert.deepEqual(C.payPeriod('2026-11-15'), {start: '2026-11-02', end: '2026-11-15', pay: '2026-11-20'}));
+test('pay period: first day of the next one', () => assert.deepEqual(C.payPeriod('2026-11-16'), {start: '2026-11-16', end: '2026-11-29', pay: '2026-12-04'}));
+test('pay period: crosses the new year', () => assert.deepEqual(C.payPeriod('2026-12-31'), {start: '2026-12-28', end: '2027-01-10', pay: '2027-01-15'}));
+test('pay period: the day clocks go back (Nov 1, 2026)', () => assert.deepEqual(C.payPeriod('2026-11-01'), {start: '2026-10-19', end: '2026-11-01', pay: '2026-11-06'}));
+test('pay period: the day clocks go forward (Mar 14, 2027)', () => assert.deepEqual(C.payPeriod('2027-03-14'), {start: '2027-03-08', end: '2027-03-21', pay: '2027-03-26'}));
+test('pay period: every day for two years lands in a 14-day period paid on a Friday', () => {
+  const day = 864e5, utc = (s) => RealDate.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  for (let t = utc('2026-10-01'); t < utc('2028-10-01'); t += day) {
+    const d = new RealDate(t).toISOString().slice(0, 10), p = C.payPeriod(d);
+    assert.ok(p.start <= d && d <= p.end, d + ' is outside ' + p.start + ' to ' + p.end);
+    assert.equal((utc(p.end) - utc(p.start)) / day, 13, d + ': period is not 14 days');
+    assert.equal((utc(p.pay) - utc(p.end)) / day, 5, d + ': payday is not 5 days after the period ends');
+    assert.equal(new RealDate(utc(p.pay)).getUTCDay(), 5, d + ': payday ' + p.pay + ' is not a Friday');
+  }
+});
+
+// ---------- One made-up December ----------
+// One cheque so far: $800 for 40 hours, so take-home is $20 an hour.
+const pay = [{paid: '2026-12-04', hours: 40, net_cad: 800, covers_through: '2026-11-29'}];
+const shifts = [
+  shift('2026-11-20'), shift('2026-11-21'), shift('2026-11-27'), shift('2026-11-28'), // on the Dec 4 cheque
+  shift('2026-12-01'),                                               // 10 h
+  shift('2026-12-02', {hours: 2, pay_hours: 2, gross_cad: 60, extra: 'Training'}), // 2 h, not a real shift
+  shift('2026-12-05', {pay_hours: 20, gross_cad: 600}),              // double time: 10 h worked, 20 h paid
+  shift('2026-12-08'),                                               // 10 h
+  shift('2026-12-12'),                                               // not worked yet, same pay period
+  shift('2026-12-15')                                                // next pay period, paid Jan 1
+];
+const D = base({
+  shifts, paycheques: pay,
+  income: [{month: '2026-12', source: 'Etsy', amount_cad: '50.50', passive: true}],
+  costs: [{kind: 'business', monthly: 20}],
+  accounts: [{type: 'checking', balance_cad: 1500}, {type: 'savings', balance_cad: 2000, goal: 'future'}],
+  invest: {total_equity_cad: 500}
+});
+const out = C.compute(D);
+
+test('take-home rate comes from real cheques', () => near(out.job.nph, 20));
+test('next cheque: date, paid hours x rate, and real shifts only', () => {
+  assert.equal(out.job.nextPay.date, '2026-12-18');
+  near(out.job.nextPay.est, 52 * 20); // 10 + 2 + 20 + 10 + 10 paid hours
+  assert.equal(out.job.nextPay.shifts, 4);
+});
+test('this month so far: the cheque received plus worked, unpaid shifts (never counted twice)', () => near(out.job.net, 800 + 42 * 20));
+test('this month projected: adds booked shifts paid this month, leaves out the one paid in January', () => near(out.job.projected, 800 + 52 * 20));
+test('shift counts ignore extras; paid hours include double time', () => {
+  assert.equal(out.job.shifts, 3); assert.equal(out.job.hours, 30); assert.equal(out.job.hoursPaid, 42); assert.equal(out.job.upcoming, 2);
+});
+test('income this month = job + business; passive and business kept apart', () => {
+  near(out.thisMonthIncome, 800 + 840 + 50.5); near(out.businessMonth, 50.5); near(out.businessNet, 30.5);
+  near(out.goalProgress.find((g) => g.passive).current, 50.5);
+});
+test('paycheque split adds up to the cheque; Claude Max only comes off the first cheque of a month', () => {
+  const row = (name) => out.paySplit.find((r) => r.bucket.startsWith(name));
+  assert.deepEqual([row('Switzerland').next, row('TFSA').next, row('Claude').next, row('Spending').next], [624, 156, 0, 260]);   // $1,040 on Dec 18
+  assert.deepEqual([row('Switzerland').last, row('TFSA').last, row('Claude').last, row('Spending').last], [480, 120, 155, 45]); // $800 on Dec 4
+  assert.equal(624 + 156 + 0 + 260, 1040); assert.equal(480 + 120 + 155 + 45, 800);
+});
+test('money to move: chequing minus the $750 cap', () => assert.equal(out.sweep.move, 750));
+test('savings: goal progress and total with investments', () => {
+  assert.equal(out.goals[0].saved, 2000); assert.equal(out.goals[0].left, 13500); assert.equal(out.goals[0].pct, 13); assert.equal(out.savingsTotal, 2500);
+});
+
+test('a one-time cost comes off the top of the next cheque, and is held back from the sweep', () => {
+  const o = C.compute(Object.assign({}, D, {expenses: [{id: 'e1', type: 'planned', item: 'Gift (one time)', amount_cad: 100, month: '2026-12', from_pay: '2026-12-18'}]}));
+  const row = (name) => o.paySplit.find((r) => r.bucket.startsWith(name));
+  assert.equal(o.payDeduct, 100);
+  assert.deepEqual([row('Switzerland').next, row('TFSA').next, row('Spending').next], [564, 141, 235]); // split of $940
+  assert.equal(o.sweep.move, 650);
+});
+test('money to move is never negative', () => {
+  const o = C.compute(Object.assign({}, D, {accounts: [{type: 'checking', balance_cad: 500}]}));
+  assert.equal(o.sweep.move, 0);
+});
+
+// ---------- Before the first cheque: the tax estimate ----------
+test('with no cheques yet, take-home is estimated from the tax tables and stays in a sane range', () => {
+  const three = []; // three shifts a week for six weeks
+  for (let w = 0; w < 6; w++) ['2026-10-26', '2026-10-28', '2026-10-30'].forEach((d0) => { const d = C.parse(d0); d.setDate(d.getDate() + 7 * w); three.push(shift(C.ymd(d))); });
+  const r = C.netRate(three);
+  assert.ok(r > 0.75 && r < 0.9, 'take-home share was ' + r);
+  const o = C.compute(base({shifts: three}));
+  assert.equal(o.job.nph, null);
+  assert.ok(o.job.net > 0 && o.job.net < 300 * three.length);
+});
+test('nothing logged at all: no crash, zeros not NaN', () => {
+  const o = C.compute(base());
+  assert.equal(o.thisMonthIncome, 0); assert.equal(o.job.net, 0); assert.equal(o.sweep.move, 0);
+  assert.ok(Number.isFinite(o.job.nextPay.est));
+});
+
+console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
+process.exit(failed ? 1 : 0);

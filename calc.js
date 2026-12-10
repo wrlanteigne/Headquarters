@@ -184,5 +184,5 @@
       swissPct: Math.round(businessNet / G.SWISS_TARGET_CAD * 100), funded
     };
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, G};
 })();

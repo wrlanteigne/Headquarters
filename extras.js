@@ -104,14 +104,16 @@
     let row = D.outreach.find((r) => r.date === t);
     if (!row) { row = {user_id: ctx.user.id, date: t, contacted: 0, replies: 0, previews: 0, signed: 0}; D.outreach.push(row); }
     row[key] = (+row[key] || 0) + 1;
-    await ctx.sb.from('outreach').upsert({user_id: ctx.user.id, date: t, contacted: row.contacted, replies: row.replies, previews: row.previews, signed: row.signed}, {onConflict: 'user_id,date'});
+    const {error} = await ctx.sb.from('outreach').upsert({user_id: ctx.user.id, date: t, contacted: row.contacted, replies: row.replies, previews: row.previews, signed: row.signed}, {onConflict: 'user_id,date'});
+    if (error) { row[key] = Math.max(0, row[key] - 1); ctx.toast('Outreach count not saved: ' + error.message); return null; }
     return {key, date: t};
   }
   async function unbump(b) {
     if (!b) return;
     const row = ctx.D.outreach.find((r) => r.date === b.date); if (!row) return;
     row[b.key] = Math.max(0, (+row[b.key] || 0) - 1);
-    await ctx.sb.from('outreach').upsert({user_id: ctx.user.id, date: b.date, contacted: row.contacted, replies: row.replies, previews: row.previews, signed: row.signed}, {onConflict: 'user_id,date'});
+    const {error} = await ctx.sb.from('outreach').upsert({user_id: ctx.user.id, date: b.date, contacted: row.contacted, replies: row.replies, previews: row.previews, signed: row.signed}, {onConflict: 'user_id,date'});
+    if (error) { row[b.key] = (+row[b.key] || 0) + 1; throw error; }
   }
   async function moveLead(l, stage, silent) {
     const was = l.stage; if (was === stage) return;
@@ -465,7 +467,7 @@
     const {data, error} = await ctx.sb.from('notes').insert(Object.assign({user_id: ctx.user.id, kind: 'idea'}, row)).select().single();
     if (error) { ctx.toast('Not saved: ' + error.message); return; }
     ctx.D.notes.push(data); ideas();
-    window.HQ_UI.undoable('Idea saved to Ideas.', async () => { await ctx.sb.from('notes').delete().eq('id', data.id); ctx.D.notes = ctx.D.notes.filter((q) => q.id !== data.id); ideas(); });
+    window.HQ_UI.undoable('Idea saved to Ideas.', async () => { await ctx.sb.from('notes').delete().eq('id', data.id).throwOnError(); ctx.D.notes = ctx.D.notes.filter((q) => q.id !== data.id); ideas(); });
   }
 
   // =========================================================
@@ -541,7 +543,7 @@
     const g = window.HQ_MAIL && window.HQ_MAIL.google;
     const p1 = el('div', 'panel'); p1.append((() => { const h = el('div', 'panel-h'); h.append(el('h2', '', 'Google (Gmail + Calendar)'), el('span', 'state ' + (g && g.connected() ? 'on' : 'warn'), g && g.connected() ? '● Connected' : g && g.ready() ? '● Not connected' : '● Not set up')); return h; })());
     const cid = U.field('Client ID', 'cid', 'text', S('google_client_id') || '');
-    p1.append(cid, (() => { const r = el('div', 'hrow'); r.append(btn('Save', 'mini primary', async () => { const v = cid.querySelector('input').value.trim(); await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'google_client_id', value: v || null}, {onConflict: 'user_id,key'}); const i = D.settings.findIndex((x) => x.key === 'google_client_id'); if (i >= 0) D.settings[i].value = v || null; else D.settings.push({key: 'google_client_id', value: v}); ctx.toast('Saved.'); ctx.rerender(); }), btn('Open setup steps', 'mini', () => go('mail'))); return r; })());
+    p1.append(cid, (() => { const r = el('div', 'hrow'); r.append(btn('Save', 'mini primary', async () => { const v = cid.querySelector('input').value.trim(); const {error} = await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'google_client_id', value: v || null}, {onConflict: 'user_id,key'}); if (error) { ctx.toast('Not saved: ' + error.message); return; } const i = D.settings.findIndex((x) => x.key === 'google_client_id'); if (i >= 0) D.settings[i].value = v || null; else D.settings.push({key: 'google_client_id', value: v}); ctx.toast('Saved.'); ctx.rerender(); }), btn('Open setup steps', 'mini', () => go('mail'))); return r; })());
     out.push(p1);
     // Mail rules
     const p2 = el('div', 'panel'); p2.append((() => { const h = el('div', 'panel-h'); h.append(el('h2', '', 'Mail rules')); return h; })());
@@ -550,7 +552,7 @@
       p2.append(el('p', 'mgroup', label));
       const ul = el('div', 'chips left');
       if (!list.length) ul.append(el('span', 'muted small', 'None yet. Open an email to add a sender.'));
-      list.forEach((e) => { const c = el('button', 'chip on', e + ' ✕'); c.type = 'button'; c.setAttribute('aria-label', 'Remove ' + e); c.addEventListener('click', async () => { const v = list.filter((x) => x !== e); await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: k, value: v}, {onConflict: 'user_id,key'}); D.settings.find((x) => x.key === k).value = v; settings(); }); ul.append(c); });
+      list.forEach((e) => { const c = el('button', 'chip on', e + ' ✕'); c.type = 'button'; c.setAttribute('aria-label', 'Remove ' + e); c.addEventListener('click', async () => { const v = list.filter((x) => x !== e); const {error} = await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: k, value: v}, {onConflict: 'user_id,key'}); if (error) { ctx.toast('Not saved: ' + error.message); return; } D.settings.find((x) => x.key === k).value = v; settings(); }); ul.append(c); });
       p2.append(ul);
     });
     out.push(p2);
@@ -575,11 +577,11 @@
       ['✦', 'Idea', () => ideaForm()],
       ['⚑', 'Reminder', () => simple('Remind me', [U.field('What', 'title', 'text', ''), U.field('Priority', 'priority', 'select', null, {options: [['med', 'Medium'], ['high', 'High'], ['low', 'Low']]})], async (v) => {
         if (!v.title) return; const row = {id: nid('w'), priority: v.priority, area: 'Me', title: v.title.slice(0, 60), item: v.title, status: 'open'};
-        if (await save('attention', row)) { ctx.D.attention.push(Object.assign({user_id: ctx.user.id, created_at: new Date().toISOString()}, row)); ctx.rerender(); window.HQ_UI.undoable('Added to Needs you.', async () => { await ctx.sb.from('attention').delete().eq('id', row.id); ctx.D.attention = ctx.D.attention.filter((q) => q.id !== row.id); ctx.rerender(); }); }
+        if (await save('attention', row)) { ctx.D.attention.push(Object.assign({user_id: ctx.user.id, created_at: new Date().toISOString()}, row)); ctx.rerender(); window.HQ_UI.undoable('Added to Needs you.', async () => { await ctx.sb.from('attention').delete().eq('id', row.id).throwOnError(); ctx.D.attention = ctx.D.attention.filter((q) => q.id !== row.id); ctx.rerender(); }); }
       })],
       ['$', 'Spent', () => simple('Log spending', [U.field('What', 'item', 'text', ''), U.field('Amount (CAD)', 'amt', 'number', ''), U.field('Kind', 'cat', 'select', null, {options: [['Food', 'Food'], ['Fun', 'Fun'], ['Transport', 'Transport'], ['Shopping', 'Shopping'], ['Other', 'Other']]})], async (v) => {
         if (!v.item || !v.amt) return; const row = {id: nid('x'), month: today().slice(0, 7), item: v.item, category: v.cat, type: 'spent', amount_cad: +v.amt, note: 'Logged in HQ ' + today()};
-        if (await save('expenses', row)) { ctx.D.expenses.push(row); ctx.rerender(); window.HQ_UI.undoable('Logged ' + money(+v.amt, 2) + ' for ' + v.item + '.', async () => { await ctx.sb.from('expenses').delete().eq('id', row.id); ctx.D.expenses = ctx.D.expenses.filter((q) => q.id !== row.id); ctx.rerender(); }); }
+        if (await save('expenses', row)) { ctx.D.expenses.push(row); ctx.rerender(); window.HQ_UI.undoable('Logged ' + money(+v.amt, 2) + ' for ' + v.item + '.', async () => { await ctx.sb.from('expenses').delete().eq('id', row.id).throwOnError(); ctx.D.expenses = ctx.D.expenses.filter((q) => q.id !== row.id); ctx.rerender(); }); }
       })]
     ];
     let sh;

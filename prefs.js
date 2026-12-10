@@ -118,7 +118,9 @@
   async function saveSetting(key, value) {
     const D = ctx.D; const row = {user_id: ctx.user.id, key, value};
     const i = D.settings.findIndex((x) => x.key === key); if (i >= 0) D.settings[i] = row; else D.settings.push(row);
-    await ctx.sb.from('settings').upsert(row, {onConflict: 'user_id,key'});
+    const {error} = await ctx.sb.from('settings').upsert(row, {onConflict: 'user_id,key'});
+    if (error) ctx.toast('Setting not saved: ' + error.message);
+    return !error;
   }
 
   // ---------- The page ----------
@@ -224,7 +226,7 @@
           const cid = setting('google_client_id') || '';
           const row = el('div', 'srow col'); const t = el('div', 'srow-t'); t.append(el('b', '', 'Google Client ID'), el('span', '', 'Only change this if you make a new one in Google Cloud'));
           const i = el('input', 'sin'); i.value = cid; i.setAttribute('aria-label', 'Google Client ID');
-          i.addEventListener('change', async () => { await saveSetting('google_client_id', i.value.trim() || null); ctx.toast('Saved.'); });
+          i.addEventListener('change', async () => { if (await saveSetting('google_client_id', i.value.trim() || null)) ctx.toast('Saved.'); });
           row.append(t, i); return row;
         })(),
         action('Morning refresh', (() => { const l = (ctx.D.log || [])[0]; return l ? 'Claude last updated HQ on ' + new Date(l.date + 'T12:00').toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'}) : 'No runs yet'; })(), btn('See activity', 'mini', () => { const t = document.querySelector('.tab[data-tab="automations"]'); if (t) t.click(); }))

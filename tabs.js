@@ -194,7 +194,7 @@
         Object.assign(r, {type: 'paid', paid_on: now}); b.closest('.spot-goal').remove(); ctx.rerender();
         const {error} = await ctx.sb.from('expenses').update({type: 'paid', paid_on: now}).eq('id', r.id);
         if (error) { Object.assign(r, prev); ctx.rerender(); ctx.toast('Could not save.'); return; }
-        window.HQ_UI.undoable(r.item + ' marked paid. It is under Spent now.', async () => { Object.assign(r, prev); ctx.rerender(); await ctx.sb.from('expenses').update(prev).eq('id', r.id); });
+        window.HQ_UI.undoable(r.item + ' marked paid. It is under Spent now.', async () => { await ctx.sb.from('expenses').update(prev).eq('id', r.id).throwOnError(); Object.assign(r, prev); ctx.rerender(); });
       }); return b; };
       sheet('Coming up',
         one('Planned, not paid yet', 'set aside from checking until you mark it paid', money(plannedTot)),
@@ -455,7 +455,7 @@
           const prev = e.type, prevOn = e.paid_on || null; e.type = cb.checked ? 'paid' : 'planned'; e.paid_on = cb.checked ? ymdLocal(new Date()) : null; ctx.rerender();
           const {error} = await ctx.sb.from('expenses').update({type: e.type, paid_on: e.paid_on}).eq('id', e.id);
           if (error) { e.type = prev; e.paid_on = prevOn; ctx.rerender(); ctx.toast('Not saved: ' + error.message); return; }
-          window.HQ_UI.undoable(cb.checked ? tr.k + ' marked booked.' : tr.k + ' marked not booked.', async () => { e.type = prev; e.paid_on = prevOn; ctx.rerender(); await ctx.sb.from('expenses').update({type: prev, paid_on: prevOn}).eq('id', e.id); });
+          window.HQ_UI.undoable(cb.checked ? tr.k + ' marked booked.' : tr.k + ' marked not booked.', async () => { await ctx.sb.from('expenses').update({type: prev, paid_on: prevOn}).eq('id', e.id).throwOnError(); e.type = prev; e.paid_on = prevOn; ctx.rerender(); });
         });
         c.append(lb);
       }

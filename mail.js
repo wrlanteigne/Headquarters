@@ -147,7 +147,7 @@
     const leadMail = (D.leads || []).map((l) => (l.email || '').toLowerCase()).filter(Boolean);
     const leadDom = leadMail.map((e) => e.split('@')[1]).filter((d) => d && !/gmail|outlook|hotmail|yahoo|icloud|shaw|telus/.test(d));
     if (leadMail.includes(f.email) || leadDom.includes(f.domain)) tags.push('Lead');
-    if (hit(C.shopDomains || [])) tags.push('Shop');
+    if (hit(setting('shop_domains') || [])) tags.push('Shop');
     if (hit(SCHOOL)) tags.push('School');
     if (hit(WORK)) tags.push('Work');
     if (hit(MONEY_SENDERS) || MONEY.test(s)) tags.push('Money');

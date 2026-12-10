@@ -51,7 +51,7 @@
       const {error} = await ctx.sb.from('attention').insert(Object.assign({user_id: ctx.user.id}, row));
       if (error) { ctx.toast(error.message); return; }
       ctx.D.attention.push(Object.assign({created_at: new Date().toISOString()}, row)); ctx.rerender();
-      U.undoable('Added to Needs you.', async () => { await ctx.sb.from('attention').delete().eq('id', row.id); ctx.D.attention = ctx.D.attention.filter((x) => x.id !== row.id); ctx.rerender(); });
+      U.undoable('Added to Needs you.', async () => { await ctx.sb.from('attention').delete().eq('id', row.id).throwOnError(); ctx.D.attention = ctx.D.attention.filter((x) => x.id !== row.id); ctx.rerender(); });
     }));
     mv.append(mvb); paper.append(mv);
     const q = el('div', 'ls-box ask'); q.append(el('b', '', 'Think about it'), el('p', '', l.ask));

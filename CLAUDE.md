@@ -1,0 +1,70 @@
+# HQ: working notes for Claude
+
+Read this first. This repo is **public**: never put private details in code, comments, tests or this file (real balances, paycheques, contacts, personal goals). Private context lives in the Claude project doc `claude/hq-handoff.md`.
+
+## What HQ is
+
+William's personal dashboard. Plain HTML, CSS and JavaScript: no framework, no build step, no bundler.
+
+- Live: https://wrlanteigne.github.io/Headquarters/ (GitHub Pages; a push to `main` deploys in about a minute)
+- Data: Supabase project `gwjpyqimqnubyjyrgonx`. Every table has row-level security: only the owner's login can read or write.
+- Theme in use: dusk (`body.theme-dusk`).
+
+## Release steps (every change)
+
+1. `git pull --rebase`
+2. `bash scripts/bump.sh` (moves every `?v=N` in `index.html` and `sw.js`, and `hq-vN` in `sw.js`, to the next number)
+3. `bash scripts/check.sh` (syntax, one version everywhere, offline list complete, no unpinned outside scripts, money tests). The `Checks` GitHub Action runs the same script on every push.
+4. Commit, then `git -c push.negotiate=true push origin HEAD:main`
+5. Wait 60 to 75 seconds, then look at the live site at desktop size and at 390×844. Check the feature you changed, signed in.
+
+## Rules
+
+- Never send anything to clients from HQ. Drafts only.
+- Never move money, make transfers or trades. Only calculate and log.
+- No investment advice about what to buy.
+- Tests use made-up numbers only. Check against real data locally and don't commit it.
+- Whenever a car, house, boat or plane is added to Goals, add a working photo in the same change.
+- Edit Goals data by id or name, never by array position.
+- No hover tooltips on the Goals road.
+
+## Where things are
+
+| File | What it does |
+|---|---|
+| `app.js` | Boots, signs in, loads all data (`load()`), day plan, focus mode, `render()` calls every module |
+| `calc.js` | All money maths (`compute`, `payPeriod`, `netRate`). Pure: no DOM, no network. Tested in `tests/calc.test.js` |
+| `tabs.js` | Most tabs: Money, Sales, Goals (`renderLife`) |
+| `mail.js`, `calendar.js` | Gmail and Google Calendar, straight from the browser with a Google token |
+| `docs.js`, `school.js`, `learn.js`, `biz.js`, `deck.js`, `extras.js`, `more.js`, `prefs.js` | One module each; every module exposes `render(ctx)` |
+| `ui.js` | Shared pieces: sheets, fields, `undoable()` |
+| `styles.css`, `deck.css`, `trail.css`, `dusk.css`, `tabs.css` | Loaded in that order; later files override earlier ones |
+| `sw.js` | Offline shell. Versioned files and photos are cache first; the page is network first |
+| `vendor/` | The Supabase library, a fixed copy served from HQ itself |
+| `supabase/functions/zoho-mail` | Owner-only Zoho Mail bridge. The Zoho key is encrypted on the server |
+| `scripts/` | `check.sh`, `bump.sh`, `fetch_photos.py` |
+
+Settings and Goals content live in the Supabase `settings` table (`key`, `value` jsonb): `life_goals`, `prefs`, `shop_domains`, `mail_vip`, `mail_mute`, `school_links`, `worth_log` and others.
+
+Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.yml` Action downloads and shrinks them into `img/goals/`. Look at every fetched photo before using it.
+
+## How data is meant to behave (decided in v126)
+
+- **Loading.** `load()` runs every query at once. A query that fails keeps what was already on screen; it never becomes an empty list. A refresh that finishes after a newer one started is dropped. The device copy (`hq_snap`) is only saved when everything loaded.
+- **Lock and sign-out.** Both sign out on this device only (`scope: 'local'`, works offline), remove `hq_snap` and the Google token from storage, and reload the page so nothing stays in memory.
+- **Saving.** A save that fails must say so. Check `error` on every write. Inside an `undoable()` step, do the database change first with `.throwOnError()` and only then change what's on screen.
+- **Outside code.** Nothing is loaded from another site without a fixed version. To update the Supabase library, drop the new `dist/umd/supabase.js` from npm into `vendor/` under its version number and change the two references (`index.html`, `sw.js`).
+
+## Decided against (don't re-propose without a new reason)
+
+- A framework, TypeScript or a bundler: 10,000 lines, one user, no build step is a feature.
+- Lazy-loading tabs' data: the tables are tiny and the queries run in parallel.
+- Keeping the Google token in memory only: it would mean a sign-in pop-up on every open.
+- A chat assistant inside HQ: it needs a paid API key and a server function, and Claude already works on HQ from outside.
+
+## Known small bugs (not requested yet)
+
+- Weather can read "Wind calm km/h".
+- The + button covers Done on the to-do list.
+- Timed tasks from earlier days can linger.
+- There is no Content-Security-Policy. Adding one needs care: Google sign-in, fonts, the mail frame's inline script and the weather call all have to be allowed.

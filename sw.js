@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. The page is network first; versioned files and photos are cache first.
-const CACHE = 'hq-v125';
-const SHELL = ['./', 'index.html', 'styles.css?v=125', 'config.js?v=125', 'plans.js?v=125', 'calc.js?v=125', 'tabs.js?v=125', 'app.js?v=125', 'swipe.js?v=125', 'fx.js?v=125', 'bottomnav.js?v=125', 'ui.js?v=125', 'mail.js?v=125', 'calendar.js?v=125', 'learn-data.js?v=125', 'learn.js?v=125', 'docs.js?v=125', 'school.js?v=125', 'prefs.js?v=125', 'extras.js?v=125', 'more.js?v=125', 'website.js?v=125', 'deck.js?v=125', 'biz.js?v=125', 'deck.css?v=125', 'trail.css?v=125', 'dusk.css?v=125', 'tabs.css?v=125', 'icons/contours.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'hq-v126';
+const SHELL = ['./', 'index.html', 'vendor/supabase-2.120.0.js?v=126', 'styles.css?v=126', 'config.js?v=126', 'plans.js?v=126', 'calc.js?v=126', 'tabs.js?v=126', 'app.js?v=126', 'swipe.js?v=126', 'fx.js?v=126', 'bottomnav.js?v=126', 'ui.js?v=126', 'mail.js?v=126', 'calendar.js?v=126', 'learn-data.js?v=126', 'learn.js?v=126', 'docs.js?v=126', 'school.js?v=126', 'prefs.js?v=126', 'extras.js?v=126', 'more.js?v=126', 'website.js?v=126', 'deck.js?v=126', 'biz.js?v=126', 'deck.css?v=126', 'trail.css?v=126', 'dusk.css?v=126', 'tabs.css?v=126', 'icons/contours.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
@@ -8,7 +8,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const req = e.request.mode === 'navigate' ? new Request(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}) : new Request(e.request, {cache: 'no-cache'});
   const keep = (r) => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; };
-  // Versioned files (?v=125N) and photos never change under the same name: serve them from the cache instantly
+  // Versioned files (?v=126N) and photos never change under the same name: serve them from the cache instantly
   if (u.searchParams.has('v') || /\/(img|icons)\//.test(u.pathname)) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(keep)));
     return;
