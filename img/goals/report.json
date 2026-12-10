@@ -68,8 +68,18 @@
  "pista-5": "kept",
  "pista-6": "kept",
  "pista-7": "kept",
- "zug-house": {
-  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Walchwil_Sunset.jpg/1280px-Walchwil_Sunset.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-  "bytes": 21610
- }
+ "zug-house": "kept",
+ "okan-house:errors": [
+  "page https://www.rew.ca/properties/4840-lakeshore-road-kelowna-bc: HTTP Error 403: Forbidden"
+ ],
+ "okan-house": {
+  "ok": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Okanagan_Lakeshore_and_Farmland_-_Lake_Country_-_Kelowna_-_BC_-_Canada_%2825704241081%29_%282%29.jpg/1280px-Okanagan_Lakeshore_and_Farmland_-_Lake_Country_-_Kelowna_-_BC_-_Canada_%2825704241081%29_%282%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "bytes": 125874
+ },
+ "okan-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Okanagan_Lake%2C_Kelowna%2C_BC%2C_Canada2.jpg/1280px-Okanagan_Lake%2C_Kelowna%2C_BC%2C_Canada2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "okan-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Okanagan_Lake%2C_Kelowna%2C_BC%2C_Canada3.jpg/1280px-Okanagan_Lake%2C_Kelowna%2C_BC%2C_Canada3.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "okan-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Kelowna_Vineyard_overlooking_Okanagan_Lake.jpg/1280px-Kelowna_Vineyard_overlooking_Okanagan_Lake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "f350-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Ford_F-350_Platinum_1_%2832546900892%29.jpg/1280px-Ford_F-350_Platinum_1_%2832546900892%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "f350-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Ford_F-350_Platinum_2_%2832577166221%29.jpg/1280px-Ford_F-350_Platinum_2_%2832577166221%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "f350-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/2023_Ford_F-350_Super_Duty_front_view.jpg/1280px-2023_Ford_F-350_Super_Duty_front_view.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
 }
