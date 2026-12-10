@@ -707,5 +707,15 @@
    ]
   ],
   "refresh": true
+ },
+ {
+  "id": "okan-dump",
+  "dump": true,
+  "from": [
+   [
+    "page",
+    "https://www.engelvoelkers.com/de/en/exposes/68acf26d-5649-5ed8-b2c7-148e4435a735"
+   ]
+  ]
  }
 ]
