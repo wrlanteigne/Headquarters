@@ -29,9 +29,10 @@
   let mq = null;
   function apply() {
     const root = document.documentElement, b = document.body;
-    const dusk = get('theme') === 'dusk', mission = get('theme') === 'mission' || dusk, trail = get('theme') === 'trail';
+    // Obsidian is Dusk with different colour tokens, so it carries both classes
+    const obsidian = get('theme') === 'obsidian', dusk = get('theme') === 'dusk' || obsidian, mission = get('theme') === 'mission' || dusk, trail = get('theme') === 'trail';
     const dark = mission || trail || get('theme') === 'dark' || (get('theme') === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-dusk', dusk); b.classList.toggle('theme-trail', trail);
+    b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-dusk', dusk); b.classList.toggle('theme-obsidian', obsidian); b.classList.toggle('theme-trail', trail);
     // Barlow is the Trail theme's typeface: fetched only when that theme is on
     if (trail && !document.getElementById('font-barlow')) { const l = document.createElement('link'); l.id = 'font-barlow'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap'; document.head.append(l); }
     const acc = get('accent'), useAcc = trail ? '#E8590C' : dusk ? '#E8AC68' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
@@ -137,7 +138,7 @@
         text('Location', 'Shown under your name', 'place')
       ])],
       ['appearance', 'Appearance', section('appearance', 'Appearance', 'How HQ looks on this account, on every device.', [
-        seg('Theme', 'Auto follows your Mac or phone', 'theme', [['dusk', 'Dusk'], ['trail', 'Night ski'], ['mission', 'Mission'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]),
+        seg('Theme', 'Auto follows your Mac or phone', 'theme', [['dusk', 'Dusk'], ['obsidian', 'Obsidian'], ['trail', 'Night ski'], ['mission', 'Mission'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]),
         (() => {
           const row = el('div', 'srow'); const t = el('div', 'srow-t'); t.append(el('b', '', 'Accent colour'), el('span', '', 'Buttons, highlights and progress bars'));
           const sw = el('div', 'swatches');

@@ -395,6 +395,7 @@
       ctx.clearRect(0, 0, W, H);
       if (!dark || document.body.classList.contains('theme-trail')) return; // Night ski has its contour lines instead
       const live = moving();
+      if (document.body.classList.contains('theme-obsidian')) return; // Obsidian is plain: no sky
       if (document.body.classList.contains('theme-dusk')) {
         // Dusk: a quiet sky. Stars twinkle in the upper sky only, above the mountains.
         const t = performance.now() / 1000;

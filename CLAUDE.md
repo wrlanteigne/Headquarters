@@ -63,7 +63,9 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **New.** Under Search in the sidebar on a laptop, in the middle of the bottom bar on a phone. Nothing floats over the page; don't bring back a floating button.
 - **Sidebar groups.** Workspace, Strategy, Learning, System. Swiping on a phone follows this order.
 - **Money wording.** Money received and money still to come are always labelled apart (`job.received` vs the estimate).
-- Still in the old warm style, to be done one release each: the hero cards on Money, Goals, School, Automations (`tabs.css`), and Mail.
+- **Lead cards (v129).** Each tab opens with one flat graphite card (the shared rule at the top of `tabs.css`). Big figures are ivory, never gradient text. Hover changes a border; nothing lifts or glows. Goals keeps its photography and was left as it was.
+- **Automations.** One lead card per job, then Run history: one row per `activity_log` entry, the first sentence as the headline, the rest on opening the row. Status comes from the log's dates, never from a hard-coded label.
+- **Obsidian** (Settings › Theme) is Dusk with other tokens: `body.theme-dusk.theme-obsidian` at the end of `dusk.css`. Near-black, no sky or mountains. Anything built for Dusk works in Obsidian as long as it uses the tokens.
 - To look at a change before it is live: serve the repo locally and swap `vendor/supabase-*.js` for a stand-in that returns made-up rows (Playwright `route`). The real site needs William's login.
 
 ## Decided against (don't re-propose without a new reason)

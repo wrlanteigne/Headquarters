@@ -493,12 +493,23 @@
       const ok = last && (Date.now() - parse(last.date)) < 2.5 * 864e5;
       h.append(t, el('span', 'state ' + (ok ? 'on' : 'warn'), ok ? '● Running' : last ? '● Last seen ' + dayName(last.date) : '● No runs logged yet'));
       p.append(h, el('p', 'muted small', what));
-      if (last) p.append(el('p', 'small', 'Latest: ' + last.did));
+      if (last) p.append(el('p', 'small auto-last', 'Last run ' + dayName(last.date) + ': ' + String(last.did || '').split(/\.\s+(?=[A-Z])/)[0].replace(/\.$/, '') + '.'));
       out.push(p);
     });
-    const p = el('div', 'panel'); p.append((() => { const h = el('div', 'panel-h'); h.append(el('h2', '', 'Everything Claude did lately')); return h; })());
-    const ul = el('ul', 'log');
-    log.slice(0, 30).forEach((r) => { const li = el('li'); li.append(el('span', 'k', dayName(r.date) + ' · ' + (r.area || '')), el('div', '', r.did)); ul.append(li); });
+    // Run history: one row per run. The first line is the headline; open a row for the rest.
+    const p = el('div', 'panel');
+    const week = log.filter((r) => Date.now() - parse(r.date) < 7 * 864e5).length;
+    p.append((() => { const h = el('div', 'panel-h'); h.append(el('h2', '', 'Run history'), el('span', 'muted small', log.length ? week + (week === 1 ? ' run' : ' runs') + ' in the last 7 days' : '')); return h; })());
+    const ul = el('ul', 'runs');
+    log.slice(0, 30).forEach((r, i) => {
+      const parts = String(r.did || '').split(/\.\s+(?=[A-Z])/).map((x) => x.trim().replace(/\.$/, '')).filter(Boolean);
+      const li = el('li'); const d = el('details'); if (i === 0) d.open = true;
+      const sm = el('summary');
+      sm.append(el('span', 'run-d', dayName(r.date)), el('span', 'run-a', r.area || 'Claude'), el('span', 'run-s', parts[0] || 'No details logged'));
+      d.append(sm);
+      if (parts.length > 1) { const more = el('ul', 'run-more'); parts.slice(1).forEach((x) => more.append(el('li', '', x))); d.append(more); } else d.classList.add('one');
+      li.append(d); ul.append(li);
+    });
     if (!log.length) ul.append(el('li', 'muted', 'Nothing logged yet.'));
     p.append(ul); out.push(p);
     box.replaceChildren(...out);

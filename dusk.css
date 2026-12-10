@@ -73,7 +73,7 @@ body.theme-dusk .nt-chip, body.theme-dusk .ws-facts > div { background: rgba(224
 body.theme-dusk .plan li.next { background: rgba(160, 180, 220, .09) !important; box-shadow: none !important; border-radius: 8px; }
 body.theme-dusk .plan li.next .t-time { color: var(--honey); }
 body.theme-dusk .stat.hot { border-color: rgba(242, 176, 97, .5) !important; box-shadow: 0 0 18px rgba(242, 176, 97, .15) !important; }
-body.theme-dusk .mrow.picked { background: rgba(224, 138, 60, .10); box-shadow: inset 2px 0 0 var(--honey); }
+body.theme-dusk .mrow.picked, body.theme-dusk .mrow.open { background: rgba(160, 180, 220, .09) !important; box-shadow: none !important; border-radius: 8px; }
 body.theme-dusk .cs-research { border-left-color: var(--honey); }
 
 /* Inputs, sheets */
@@ -104,3 +104,23 @@ body.theme-dusk .main::before { content: ""; position: fixed; inset: 0; pointer-
   background: linear-gradient(90deg, transparent 0, rgba(6, 10, 22, .55) 18%, rgba(6, 10, 22, .55) 82%, transparent 100%); }
 body.theme-dusk .muted, body.theme-dusk .small.muted, body.theme-dusk .n, body.theme-dusk .k { color: var(--muted); }
 body.theme-dusk .top .eyebrow, body.theme-dusk .top p { color: var(--muted) !important; }
+
+/* ───────── Obsidian: the same layout and amber as Dusk, on near-black graphite with no sky or mountains ───────── */
+body.theme-dusk.theme-obsidian {
+  --bg: #0B0D12; --bg2: #0B0D12; --panel: rgba(19, 22, 30, .98); --panel2: rgba(25, 28, 36, .98); --input: rgba(14, 16, 22, .98);
+  --line: rgba(255, 255, 255, .08); --line2: rgba(255, 255, 255, .17); --muted: #A0A7B4;
+  --shadow: none;
+}
+html:has(body.theme-obsidian) { background: #0B0D12 !important; }
+body.theme-dusk.theme-obsidian { background: #0B0D12 !important; }
+body.theme-dusk.theme-obsidian #fx-bg { background: #0B0D12 !important; }
+body.theme-dusk.theme-obsidian .main::before { display: none; }
+body.theme-dusk.theme-obsidian .side { background: #0E1016 !important; }
+body.theme-dusk.theme-obsidian .side .tab:hover { background: rgba(255, 255, 255, .04) !important; }
+body.theme-dusk.theme-obsidian .side .tab.on { background: rgba(255, 255, 255, .08) !important; }
+body.theme-dusk.theme-obsidian .nav-g { color: #89919F !important; }
+body.theme-dusk.theme-obsidian .side-search, body.theme-dusk.theme-obsidian .side-new { background: rgba(255, 255, 255, .03) !important; }
+body.theme-dusk.theme-obsidian .panel, body.theme-dusk.theme-obsidian .dk-tile, body.theme-dusk.theme-obsidian .stat, body.theme-dusk.theme-obsidian .week-strip > *, body.theme-dusk.theme-obsidian details.fold, body.theme-dusk.theme-obsidian .bz-kpi { box-shadow: none !important; }
+body.theme-dusk.theme-obsidian .plan li.next { background: rgba(255, 255, 255, .06) !important; }
+body.theme-dusk.theme-obsidian .btn:hover { background: rgba(255, 255, 255, .06) !important; }
+body.theme-dusk.theme-obsidian .boot { background: #0B0D12 !important; }
