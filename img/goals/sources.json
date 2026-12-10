@@ -817,5 +817,27 @@
    ]
   ],
   "done": true
+ },
+ {
+  "id": "alize",
+  "all": 4,
+  "from": [
+   [
+    "page",
+    "https://ca.boats.com/power-boats/2025-windy-34-alize-9881182"
+   ],
+   [
+    "page",
+    "https://www.yachtbuyer.com/en-us/windy-boats/for-sale/w34-alize"
+   ],
+   [
+    "search",
+    "Windy 34 Alizé"
+   ],
+   [
+    "search",
+    "Windy Alize boat"
+   ]
+  ]
  }
 ]
