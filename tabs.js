@@ -473,6 +473,9 @@
     const box = $('life-goals'); if (!box) return;
     if (!L || !L.buy) { box.replaceChildren(); return; }
     const C = ctx.C, rate = +L.rate || 0.035, yrs = +L.years || 10, have = C.savingsTotal || 0;
+    const sig = JSON.stringify([L, Math.round(have), Math.round(C.businessNet || 0), document.body.classList.contains('no-motion')]);
+    if (sig === lifeSig && box.firstChild) return;
+    lifeSig = sig;
     const items = [...L.buy, ...(L.yearly || []).map((g) => ({...g, cost: 0, yearly: g.cost}))];
     const once = items.reduce((a, g) => a + g.cost, 0), yearly = items.reduce((a, g) => a + (g.yearly || 0), 0);
     // Investments pay out before tax: draw enough that the yearly costs are covered after ~invTax
@@ -484,12 +487,8 @@
     const stat = (k, v, n) => { const d = el('div', 'lg-stat'); d.append(el('div', 'lg-k', k), el('div', 'lg-big', v)); if (n) d.append(n); return d; };
 
     const p = el('div', 'panel lg');
-    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Life goals'), el('span', 'muted small', 'Prices ' + day(L.checked))); p.append(h);
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'The numbers'), el('span', 'muted small', 'Prices ' + day(L.checked))); p.append(h);
 
-    const saved = el('div'); saved.append(bar(have / number * 100), el('div', 'lg-n', money(have) + ' saved'));
-    const hero = el('div', 'lg-hero');
-    hero.append(stat('Your number', big(number), saved));
-    p.append(hero);
 
     // Spots: one small tile per kind of goal (Houses, Cars, Boat…). Tap one to see every goal in it and real listings with average prices.
     const R = Object.assign({usd: 1.4, eur: 1.6, chf: 1.75}, L.rates || {});
@@ -531,8 +530,23 @@
       // Price, same math as the spot sheet
       const extra = ((g.spec && g.spec.items) || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0);
       const full = (gAvg(g) || 0) + extra;
-      const pr = el('div', 'veh-price'); pr.append(el('b', '', big(full)), el('span', '', s.id === 'boat' ? 'asking price, before tax' : 'fully specced · ≈ ' + big(taxed(full)) + ' with BC taxes'));
+      const home = s.id === 'homes';
+      const pr = el('div', 'veh-price');
+      const plan = home ? (s.items || []).find((x) => x.what.toLowerCase().startsWith(g.name.toLowerCase())) : null;
+      pr.append(el('b', '', plan && plan.cost ? big(plan.cost) : full ? big(full) : 'In the family'), el('span', '', home ? (plan && plan.cost && full ? 'in your plan · real listings average ' + big(full) : full ? 'average of real asking prices' : 'Already yours') : s.id === 'boat' ? 'asking price, before tax' : 'fully specced · ≈ ' + big(taxed(full)) + ' with BC taxes'));
       w.append(pr);
+      if (g.note) w.append(el('p', 'veh-note', g.note.replace(/^📍\s*/u, '')));
+      if (home) {
+        const it = plan;
+        if (it && it.note) w.append(el('p', 'veh-note', it.note));
+        const rows = (g.picks || []).filter((x) => cad(x) > 0);
+        if (rows.length) {
+          const sec = el('section', 'veh-sec'); sec.append(el('h4', '', 'Real listings'));
+          const dl = el('dl');
+          rows.forEach((x) => { const dt = el('dt'); const nm = x.url ? el('a', '', x.name) : el('span', '', x.name); if (x.url) { nm.href = x.url; nm.target = '_blank'; nm.rel = 'noopener'; } dt.append(nm); dl.append(dt, el('dd', '', big(cad(x)))); });
+          sec.append(dl); w.append(sec);
+        }
+      }
       // Every spec, in sections
       (g.specs || []).forEach(([head, rows]) => {
         const sec = el('section', 'veh-sec'); sec.append(el('h4', '', head));
@@ -550,9 +564,9 @@
         sec.append(dl); w.append(sec);
       }
       // More photos from the web, inside and out
-      const q = g.search || g.name;
+      const q = g.search || (s.id === 'homes' ? g.name + ' modern house' : g.name);
       const links = el('div', 'veh-links');
-      [['Inside photos', q + ' interior'], ['More photos', q]].forEach(([t, qq]) => { const a = el('a', 'btn ghost', t + ' ↗'); a.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(qq); a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
+      (s.id === 'homes' ? [['More like this', q]] : [['Inside photos', q + ' interior'], ['More photos', q]]).forEach(([t, qq]) => { const a = el('a', 'btn ghost', t + ' ↗'); a.href = 'https://www.google.com/search?tbm=isch&q=' + encodeURIComponent(qq); a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
       w.append(links);
       if (g.specSrc) w.append(el('p', 'lg-foot', g.specSrc));
       window.HQ_UI.sheet(g.name, w, {noFocus: true, wide: true});
@@ -690,37 +704,179 @@
       });
       grid.append(b);
     }
-    p.append(grid);
+    p.append(grid, el('p', 'lg-foot', 'Tap a tile for the full breakdown and real listings. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
 
-    // Dream reel: big swipeable photo cards for every car and place, tap one to open its spot
-    const photoSrc = (ph) => ph.url || 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(ph.file) + '?width=900';
-    const reel = el('div', 'reel'); reel.setAttribute('data-noswipe', '');
-    spots.forEach((sp) => (sp.groups || []).forEach((g) => {
-      const v = gVal(g, sp); if (!v && !g.photo) return;
-      const c = el('button', 'reel-card'); c.type = 'button';
-      if (g.photo && (g.photo.file || g.photo.url)) { const img = el('img'); img.loading = 'lazy'; img.alt = g.name; img.referrerPolicy = 'no-referrer'; img.src = photoSrc(g.photo); img.addEventListener('error', () => img.remove()); c.append(img); }
-      const t = el('div', 'reel-t');
-      t.append(el('span', 'reel-k', isVeh(sp) ? (sp.id === 'boat' ? 'Boat' : 'Car') : 'Home'), el('b', '', g.name), el('span', 'reel-p', v ? big(v) + (isVeh(sp) ? ' fully specced' : ' avg') : ''));
-      c.append(t);
-      c.addEventListener('click', () => openSpot(sp));
-      reel.append(c);
-    }));
-    const reelWrap = el('div', 'reel-wrap');
-    const rh = el('div', 'reel-h'); rh.append(el('h2', '', 'The dream'), el('span', 'muted small', 'Swipe · tap to open'));
-    reelWrap.append(rh, reel);
-
-    const lv = el('ol', 'lg-levels journey');
+    // ── The showroom: the life in pictures. Hero, map, then each place with its garage. ──
+    const still = () => document.body.classList.contains('no-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10V8a4.5 4.5 0 0 1 9 0v2M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"/></svg>';
+    const pic = (ph, alt, eager) => { const img = el('img'); img.alt = alt || ''; img.referrerPolicy = 'no-referrer'; img.loading = eager ? 'eager' : 'lazy'; img.decoding = 'async'; img.src = imgSrc(ph, 1000); img.addEventListener('error', () => img.remove()); return img; };
+    const homesS = spots.find((s) => s.id === 'homes'), rideS = spots.filter(isVeh);
     const curIdx = L.levels.findIndex((x) => (x.kind === 'profit' ? C.businessNet : have) < x.amount);
+    const freeAt = (L.levels.find((x) => /never have to work/i.test(x.name)) || {}).amount || 1500000;
+    const locOf = (g) => { const m = /^📍\s*([^·]+?)\s*·/u.exec(g.note || ''); return m ? m[1].trim() : ''; };
+    const cleanNote = (g) => (g.note || '').replace(/^📍\s*[^·]+·\s*/u, '').replace(/^Already in the family\s*·\s*/i, '');
+    const short = (g) => g.short || g.name.replace(/ · .*/, '');
+    // A thing unlocks at its own stop on the road if it has one; otherwise once you hold the never-work money plus its price
+    const lvlFor = (g) => {
+      if (/ · /.test(g.name)) return null;
+      const w = g.name.split(' '), keys = [g.name, ...(g.name.match(/\b\d{3}\b/g) || []), ...(w.length > 2 ? [w.slice(0, 2).join(' ')] : [])].map((k) => k.toLowerCase());
+      return L.levels.find((x) => x.kind !== 'profit' && keys.some((k) => x.name.toLowerCase().includes(k))) || null;
+    };
+    // Price shown on a card: what it costs in your plan (taxes and extras in), or the average listing if it isn't in the plan
+    const planOf = (g, s) => (s.items || []).find((x) => x.what === g.name) || (s.id === 'homes' ? (s.items || []).find((x) => x.what.toLowerCase().startsWith(g.name.toLowerCase())) : null);
+    const stateOf = (g, s) => { const it = planOf(g, s), v = (it && it.cost) || gVal(g, s); if (!v) return {k: 'family', at: 0, v: 0}; const lv = lvlFor(g), at = lv ? lv.amount : freeAt + v; return {k: have >= at ? 'open' : 'locked', at, v}; };
+    const badge = (st, small) => {
+      const b = el('span', 'gx-badge ' + st.k);
+      if (st.k === 'locked') { const i = el('i'); i.innerHTML = LOCK; b.append(i, (small ? '' : 'Unlocks at ') + big(st.at)); }
+      else b.textContent = st.k === 'family' ? 'In the family' : 'Unlocked';
+      return b;
+    };
+    const places = ((homesS && homesS.groups) || []).map((g) => ({g, s: homesS, st: stateOf(g, homesS), rides: []}));
+    const loose = [];
+    rideS.forEach((s) => (s.groups || []).forEach((g) => {
+      const at = locOf(g).toLowerCase();
+      const pl = at && places.find((x) => { const n = x.g.name.toLowerCase(); return n === at || n.startsWith(at) || at.startsWith(n); });
+      (pl ? pl.rides : loose).push({g, s, st: stateOf(g, s)});
+    }));
+    const all = [...places, ...places.flatMap((x) => x.rides), ...loose];
+
+    // Hero: the dream, full bleed, slowly crossfading. Your number sits on top of it.
+    const named = (L.hero || []).map((n) => all.find((x) => x.g.name === n)).filter(Boolean);
+    const slides = (named.length ? named : places.filter((x) => x.st.k !== 'family')).filter((x) => x.g.photo && (x.g.photo.url || x.g.photo.file));
+    const hero = el('section', 'gx-hero');
+    const stage = el('div', 'gx-stage');
+    const imgs = slides.map((x, i) => { const im = pic(x.g.photo, x.g.name, i < 2); im.className = 'gx-slide'; stage.append(im); return im; });
+    const cap = el('button', 'gx-cap'); cap.type = 'button';
+    const capK = el('span'), capN = el('b'); cap.append(capK, capN, el('i', '', '›'));
+    const dots = el('div', 'gx-dots');
+    const show = (i) => {
+      if (!slides.length) return;
+      heroIdx = (i + slides.length) % slides.length;
+      imgs.forEach((im, k) => im.classList.toggle('on', k === heroIdx));
+      [...dots.children].forEach((d, k) => d.classList.toggle('on', k === heroIdx));
+      const x = slides[heroIdx];
+      capK.textContent = isVeh(x.s) ? (locOf(x.g) || x.s.name) : (x.st.k === 'family' ? 'Yours already' : 'Home');
+      capN.textContent = short(x.g);
+    };
+    slides.forEach((x, i) => { const d = el('button'); d.type = 'button'; d.setAttribute('aria-label', 'Show ' + x.g.name); d.addEventListener('click', () => show(i)); dots.append(d); });
+    cap.addEventListener('click', () => { const x = slides[heroIdx]; if (x) openVehicle(x.g, x.s); });
+    const pctThere = number ? have / number * 100 : 0;
+    const pctTxt = (pctThere >= 10 ? Math.round(pctThere) : pctThere >= 0.1 ? pctThere.toFixed(1) : pctThere > 0 ? pctThere.toFixed(4) : 0) + '%';
+    const stopN = (curIdx < 0 ? L.levels.length : curIdx + 1);
+    const bigN = el('div', 'gx-num', big(number));
+    const hbar = el('div', 'gx-bar'); const hfill = el('i'); hfill.style.width = Math.max(0, Math.min(100, pctThere)) + '%'; hbar.append(hfill);
+    const info = el('div', 'gx-info');
+    info.append(el('div', 'gx-kick', 'Your number · everything, forever'), bigN, hbar, el('div', 'gx-sub', money(have) + ' saved · ' + pctTxt + ' there · stop ' + stopN + ' of ' + L.levels.length));
+    const top = el('div', 'gx-top'); top.append(el('span', 'gx-kick', 'The life you’re building'), cap);
+    hero.append(stage, top, info, dots);
+    show(heroIdx);
+    clearInterval(heroTimer);
+    if (slides.length > 1 && !still()) heroTimer = setInterval(() => { if (!hero.isConnected) { clearInterval(heroTimer); return; } if (document.hidden || hero.offsetParent === null) return; show(heroIdx + 1); }, 5200);
+
+    // Map: where it all is. Tap a pin to jump to that place.
+    const MAPS = [{id: 'eu', name: 'Switzerland & Sardinia', lon: [0.5, 17.5], lat: [38.6, 48.2], ar: '84 / 66'}, {id: 'bc', name: 'British Columbia', lon: [-130.5, -117.5], lat: [46.8, 53.5], ar: '84 / 68'}];
+    const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+    const inMap = (m, geo) => geo && geo[1] >= m.lon[0] && geo[1] <= m.lon[1] && geo[0] >= m.lat[0] && geo[0] <= m.lat[1];
+    const jump = (pl) => { if (!pl.node) return; pl.node.classList.add('in'); pl.node.scrollIntoView({behavior: still() ? 'auto' : 'smooth', block: 'center'}); pl.node.classList.remove('flash'); void pl.node.offsetWidth; pl.node.classList.add('flash'); };
+    const maps = el('div', 'gx-maps'); maps.setAttribute('data-noswipe', '');
+    MAPS.forEach((m) => {
+      const here = places.filter((x) => inMap(m, x.g.geo)), you = L.you && inMap(m, L.you.geo) ? L.you : null;
+      if (!here.length && !you) return;
+      const f = el('figure', 'gx-map'); f.style.setProperty('--ar', m.ar);
+      const im = el('img'); im.alt = 'Map of ' + m.name; im.loading = 'lazy'; im.src = 'img/goals/map-' + m.id + '.svg'; f.append(im, el('figcaption', '', m.name));
+      const put = (node, geo) => { node.style.left = ((geo[1] - m.lon[0]) / (m.lon[1] - m.lon[0]) * 100).toFixed(2) + '%'; node.style.top = ((merc(m.lat[1]) - merc(geo[0])) / (merc(m.lat[1]) - merc(m.lat[0])) * 100).toFixed(2) + '%'; };
+      if (you) { const y = el('span', 'gx-pin you' + (you.geo[2] === 'l' ? ' l' : '')); y.append(el('i'), el('span', '', you.name)); put(y, you.geo); f.append(y); }
+      here.forEach((pl) => {
+        const b = el('button', 'gx-pin ' + pl.st.k + (pl.g.geo[2] === 'l' ? ' l' : '')); b.type = 'button';
+        b.append(el('i'), el('span', '', short(pl.g))); put(b, pl.g.geo);
+        b.addEventListener('click', () => jump(pl)); f.append(b);
+      });
+      maps.append(f);
+    });
+    const hav = (a, b) => { const r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+    const ends = MAPS.map((m) => places.find((x) => x.st.k !== 'family' && inMap(m, x.g.geo))).filter(Boolean);
+    const count = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const nCars = all.filter((x) => x.s.id === 'cars').length, nBoats = all.filter((x) => x.s.id === 'boat').length;
+    const mapSec = el('section', 'gx-sec gx-rv');
+    const mh = el('div', 'gx-h'); mh.append(el('h2', '', 'Your world'), el('span', 'muted small', [count(places.length, 'place'), count(nCars, 'car'), count(nBoats, 'boat')].join(' · ')));
+    const legend = el('div', 'gx-legend');
+    [['', 'The dream'], ['family', 'In the family'], ['you', 'You, today']].forEach(([c, t]) => { if (c === 'you' && !L.you) return; const s = el('span', c); s.append(el('i'), t); legend.append(s); });
+    if (ends.length === 2) legend.append(el('span', 'far', '✈ ' + (Math.round(hav(ends[0].g.geo, ends[1].g.geo) / 100) * 100).toLocaleString('en-CA') + ' km apart'));
+    if (maps.children.length) mapSec.append(mh, maps, legend);
+
+    // Places: each home with the cars and boats that live there. Locked ones stay dim until your money gets there.
+    const seen = (() => { try { return JSON.parse(localStorage.getItem('hq-goals-open') || 'null'); } catch (e) { return null; } })();
+    const openNow = all.filter((x) => x.st.k === 'open').map((x) => x.g.name);
+    const fresh = seen ? openNow.filter((n) => !seen.includes(n)) : [];
+    try { localStorage.setItem('hq-goals-open', JSON.stringify(openNow)); } catch (e) { /* private mode */ }
+    if (fresh.length && window.HQ_UI.notice) window.HQ_UI.notice('Unlocked: ' + fresh.join(', '));
+    const wrap = el('div', 'gx-places' + (peek ? ' peek' : ''));
+    const rideCard = (r) => {
+      const c = el('button', 'gx-ride ' + r.st.k + (fresh.includes(r.g.name) ? ' just' : '')); c.type = 'button';
+      if (r.g.photo) c.append(pic(r.g.photo, r.g.name));
+      const t = el('div', 'gx-ride-t'); t.append(el('b', '', short(r.g)), el('span', '', r.st.v ? big(r.st.v) : ''));
+      c.append(badge(r.st, true), t);
+      c.addEventListener('click', () => openVehicle(r.g, r.s));
+      return c;
+    };
+    places.forEach((pl, i) => {
+      const sec = el('section', 'gx-place gx-rv ' + pl.st.k + (pl.rides.length ? '' : ' solo')); pl.node = sec;
+      const home = el('button', 'gx-home ' + pl.st.k + (fresh.includes(pl.g.name) ? ' just' : '')); home.type = 'button';
+      if (pl.g.photo) home.append(pic(pl.g.photo, pl.g.name, i === 0));
+      const t = el('div', 'gx-home-t');
+      t.append(el('span', 'gx-k', pl.st.k === 'family' ? 'Yours already' : 'Home ' + (places.filter((x) => x.st.k !== 'family').indexOf(pl) + 1)), el('b', '', pl.g.name), el('span', 'gx-note', cleanNote(pl.g)));
+      if (pl.st.v) t.append(el('span', 'gx-price', big(pl.st.v)));
+      home.append(badge(pl.st), t);
+      home.addEventListener('click', () => openVehicle(pl.g, pl.s));
+      sec.append(home);
+      if (pl.rides.length) {
+        const gar = el('div', 'gx-garage');
+        const gh = el('div', 'gx-gh'); gh.append(el('span', '', pl.rides.some((r) => r.s.id === 'boat') ? 'Garage & dock' : 'Garage'), el('span', '', String(pl.rides.length)));
+        const rw = el('div', 'gx-rides'); rw.setAttribute('data-noswipe', '');
+        pl.rides.forEach((r) => rw.append(rideCard(r)));
+        gar.append(gh, rw); sec.append(gar);
+      }
+      wrap.append(sec);
+    });
+    if (loose.length) {
+      const sec = el('section', 'gx-place gx-rv solo'); const gar = el('div', 'gx-garage');
+      const gh = el('div', 'gx-gh'); gh.append(el('span', '', 'No home yet'), el('span', '', String(loose.length)));
+      const rw = el('div', 'gx-rides'); rw.setAttribute('data-noswipe', ''); loose.forEach((r) => rw.append(rideCard(r)));
+      gar.append(gh, rw); sec.append(gar); wrap.append(sec);
+    }
+    const placeSec = el('section', 'gx-sec');
+    const ph = el('div', 'gx-h'); ph.append(el('h2', '', 'Homes & garages'));
+    if (all.some((x) => x.st.k === 'locked')) {
+      const pk = el('button', 'gx-peek' + (peek ? ' on' : ''), peek ? 'Lock them again' : 'Peek in colour'); pk.type = 'button';
+      pk.addEventListener('click', () => { peek = !peek; wrap.classList.toggle('peek', peek); pk.classList.toggle('on', peek); pk.textContent = peek ? 'Lock them again' : 'Peek in colour'; });
+      ph.append(pk);
+    }
+    placeSec.append(ph, wrap);
+
+    // ── The road: a glowing path from today to everything, with what's waiting at each stop ──
+    const lv = el('ol', 'lg-levels journey gx-road');
+    // Each thing waits at its own stop, or at the first savings stop that covers it
+    const savedLv = L.levels.filter((x) => x.kind !== 'profit');
+    const stopFor = (a) => (a.st.k === 'family' ? null : lvlFor(a.g) || savedLv.find((x) => x.amount >= a.st.at) || savedLv[savedLv.length - 1]);
     L.levels.forEach((x, i) => {
       const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
-      const li = el('li', i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later'); li.title = x.takes || '';
-      const top = el('div', 'lg-lt'); top.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
-      li.append(top);
+      const li = el('li', (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later') + ' gx-rv'); li.title = x.takes || '';
+      const lt = el('div', 'lg-lt'); lt.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
+      li.append(lt);
       if (i === curIdx) li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%'));
       // Every stop says what it gives you and how to get there, so the whole road reads as a plan
       if (x.takes) li.append(el('p', 'jr-takes', x.takes));
       const ahead = !(i < curIdx || curIdx < 0);
       if (x.how && ahead) li.append(el('p', 'jr-how', 'How: ' + x.how));
+      // What's waiting at this stop
+      const last = i === L.levels.length - 1;
+      const won = last ? slides.slice(0, 5) : all.filter((a) => stopFor(a) === x);
+      if (won.length) {
+        const r = el('div', 'jr-reward');
+        won.slice(0, 5).forEach((a) => { if (a.g.photo) { const im = pic(a.g.photo, a.g.name); im.title = a.g.name; r.append(im); } });
+        r.append(el('span', '', last ? 'All of it, paid for by your investments' : won.length <= 2 ? won.map((a) => short(a.g)).join(' + ') : short(won[0].g) + ' + ' + (won.length - 1) + ' more'));
+        li.append(r);
+      }
       // Tap a stop for the full plan: the steps, a rough timeline, what changes and what to watch out for
       if (ahead && (x.steps || x.when || x.watch)) {
         const d = el('div', 'jr-detail');
@@ -736,13 +892,21 @@
       }
       lv.append(li);
     });
-    const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Level ' + ((curIdx < 0 ? L.levels.length : curIdx) + 1) + ' of ' + L.levels.length));
-    p.append(jh, lv, el('p', 'lg-foot', 'Tap a spot to see your goals and real listings. Includes ~' + Math.round((+L.invTax || 0) * 100) + '% tax on what your investments pay you. Rough numbers, not financial advice.'));
-    box.replaceChildren(reelWrap, p);
-    // Count the big number up when Goals opens
-    const bigN = p.querySelector('.lg-hero .lg-big');
-    if (bigN && window.HQ_DECK && window.HQ_DECK.countUp && !document.body.classList.contains('no-motion')) window.HQ_DECK.countUp(bigN, number, big, 1400);
+    const road = el('div', 'panel lg gx-roadp');
+    const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Stop ' + stopN + ' of ' + L.levels.length));
+    road.append(jh, lv);
+    box.replaceChildren(...[hero, mapSec.children.length ? mapSec : null, placeSec, p, road].filter(Boolean));
+
+    // Things fade up as you reach them; the big number counts up the first time you see it
+    const rv = [...box.querySelectorAll('.gx-rv')];
+    if (still() || !('IntersectionObserver' in window)) rv.forEach((n) => n.classList.add('in'));
+    else {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin: '0px 0px -6% 0px'});
+      rv.forEach((n) => io.observe(n));
+      if (window.HQ_DECK && window.HQ_DECK.countUp) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); window.HQ_DECK.countUp(bigN, number, big, 1600); } }); once.observe(hero); }
+    }
   }
+  let lifeSig = '', heroIdx = 0, heroTimer = 0, peek = false;
 
   window.HQ_TABS = {
     render(ctx) {
