@@ -694,27 +694,52 @@
   ]
  },
  {
-  "id": "okan-house",
-  "note": "Modern lakeview home above Okanagan Lake, Kelowna (Engel & Völkers listing photo)",
+  "id": "pem-house",
+  "note": "Pemberton Meadows equestrian estate (listing photo), else Pemberton Valley (Wikimedia Commons)",
   "from": [
    [
     "page",
-    "https://www.engelvoelkers.com/de/en/exposes/68acf26d-5649-5ed8-b2c7-148e4435a735"
+    "https://cooperostapykteam.evrealestate.com/listing-detail/1166977011/9115_PEMBERTON_MEADOWS_ROAD-Pemberton-BC"
    ],
    [
     "page",
-    "https://www.engelvoelkers.com/ch/en/exposes/310322da-36db-5c80-a8dc-c6678b4a7b58"
+    "https://sothebysrealty.ca/en/property/british-columbia/region-whistler-and-squamish/pemberton-real-estate/3132433/7395-clover-road/"
+   ],
+   [
+    "search",
+    "Pemberton Meadows farm Mount Currie"
    ]
-  ],
-  "refresh": true
+  ]
  },
  {
-  "id": "okan-dump",
+  "id": "pem-dump",
   "dump": true,
   "from": [
    [
     "page",
-    "https://www.engelvoelkers.com/de/en/exposes/68acf26d-5649-5ed8-b2c7-148e4435a735"
+    "https://cooperostapykteam.evrealestate.com/listing-detail/1166977011/9115_PEMBERTON_MEADOWS_ROAD-Pemberton-BC"
+   ],
+   [
+    "page",
+    "https://sothebysrealty.ca/en/property/british-columbia/region-whistler-and-squamish/pemberton-real-estate/3132433/7395-clover-road/"
+   ]
+  ]
+ },
+ {
+  "id": "pem",
+  "all": 3,
+  "from": [
+   [
+    "search",
+    "Pemberton British Columbia Mount Currie"
+   ],
+   [
+    "search",
+    "Lillooet Lake British Columbia"
+   ],
+   [
+    "search",
+    "Pemberton Valley horses"
    ]
   ]
  }
