@@ -85,10 +85,11 @@
  "chav-2": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Karte_Gemeinde_Chavannes-pr%C3%A8s-Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
  "chav-3": "https://upload.wikimedia.org/wikipedia/commons/6/67/Karte_Gemeinde_Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
  "windy-main": "kept",
- "alize:errors": [
-  "https://ca.boats.com/power-boats/2025-windy-34-alize-9881182: HTTP Error 403: Forbidden",
-  "https://www.yachtbuyer.com/en-us/windy-boats/for-sale/w34-alize: HTTP Error 404: Not Found"
+ "shamal:errors": [
+  "https://image.yachtbuyer.com/w450/h258/q90/cs320-220-4210-2420/m3/ow-1/kb84bdd39/model/photo/2093596.jpg: too small (450px)",
+  "https://image.yachtbuyer.com/w450/h258/q90/cs320-220-4210-2420/m3/ow-1/kcdfe9435/model/photo/2093596/windy-37-shamal-boa: too small (450px)"
  ],
- "alize-1": "https://upload.wikimedia.org/wikipedia/commons/0/0a/New_Years_2007_-_Birmingham_%28340259038%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
- "alize-2": "https://upload.wikimedia.org/wikipedia/commons/6/60/The_Stork_In_A_Storm_-_geograph.org.uk_-_1733291.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+ "shamal-1": "https://image.yachtbuyer.com/w1440/h672/q90/cs200-370-4520-2110/m2/ow-1/kdeb0a923/model/photo/2093596.jpg",
+ "shamal-2": "https://image.yachtbuyer.com/w1920/h620/q90/cs0-620-5000-1610/m1/ow-1/ka4d1c332/model/photo/2093596.jpg",
+ "shamal-3": "https://image.yachtbuyer.com/w914/h524/qh/ca/k8febce36/vessel/sale/listing/photo/3731492/one-more-for-sale-1.jpg"
 }
