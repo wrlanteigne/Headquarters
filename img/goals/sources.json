@@ -819,24 +819,20 @@
   "done": true
  },
  {
-  "id": "alize",
-  "all": 4,
+  "id": "shamal",
+  "all": 3,
   "from": [
    [
     "page",
-    "https://ca.boats.com/power-boats/2025-windy-34-alize-9881182"
+    "https://www.yachtbuyer.com/en-gb/windy-boats/for-sale/w37-shamal"
    ],
    [
     "page",
-    "https://www.yachtbuyer.com/en-us/windy-boats/for-sale/w34-alize"
+    "https://www.yachtbuyer.com/en/windy-boats/for-sale/one-more-57671cb9"
    ],
    [
-    "search",
-    "Windy 34 Alizé"
-   ],
-   [
-    "search",
-    "Windy Alize boat"
+    "page",
+    "https://www.yachtbuyer.com/en-us/windy-boats/for-sale/lady-zara-448c1485"
    ]
   ]
  }
