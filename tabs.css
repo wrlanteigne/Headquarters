@@ -6,7 +6,6 @@ body.theme-dusk #learn-root > .panel.continue,
 body.theme-dusk #auto-root > .panel.auto,
 body.theme-dusk #french > .panel,
 body.theme-dusk #mail-root > .panel.connect,
-body.theme-dusk #cal-root > .panel.connect,
 body.theme-dusk #ideas-root > .panel:first-child,
 body.theme-dusk #docs-root > .gd-band {
   position: relative; isolation: isolate; overflow: hidden; box-sizing: border-box; border: 0 !important; border-radius: 24px !important; padding: 26px 26px 24px !important; max-width: none;
@@ -21,9 +20,8 @@ body.theme-dusk #learn-root > .panel.continue::before,
 body.theme-dusk #auto-root > .panel.auto::before,
 body.theme-dusk #french > .panel::before,
 body.theme-dusk #mail-root > .panel.connect::before,
-body.theme-dusk #cal-root > .panel.connect::before,
 body.theme-dusk #ideas-root > .panel:first-child::before,
-body.theme-dusk #docs-root > .gd-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(icons/contours.svg) 70% 40% / 1500px auto no-repeat; opacity: .16; -webkit-mask-image: linear-gradient(105deg, transparent 20%, #000 95%); mask-image: linear-gradient(105deg, transparent 20%, #000 95%); pointer-events: none; }
+body.theme-dusk #docs-root > .gd-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(icons/contours.svg) 70% 40% / 1500px auto no-repeat; opacity: .3; -webkit-mask-image: linear-gradient(105deg, transparent 20%, #000 95%); mask-image: linear-gradient(105deg, transparent 20%, #000 95%); pointer-events: none; }
 
 /* Page titles */
 body.theme-dusk .page-h h2.big { font-size: clamp(30px, 5vw, 40px) !important; letter-spacing: -.03em; line-height: 1.05; }
@@ -42,14 +40,14 @@ body.theme-dusk .pl-empty::before, body.theme-dusk .gd-wrap .empty::before { con
 /* Money and Subscriptions: the big number is the hero, the chart glows behind it */
 body.theme-dusk #money-top > .panel.lg:first-child, body.theme-dusk #subs-root > .panel.lg { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.theme-dusk #money-top > .panel.lg:first-child > .panel-h, body.theme-dusk #subs-root > .panel.lg > .panel-h { margin: 2px 4px 14px; align-items: baseline; }
-body.theme-dusk #money-top > .panel.lg:first-child > .panel-h h2, body.theme-dusk #subs-root > .panel.lg > .panel-h h2 { font-family: var(--sans); font-size: clamp(30px, 5vw, 40px); font-weight: 750; letter-spacing: -.03em; text-transform: none; color: var(--fg) !important; }
+body.theme-dusk #money-top > .panel.lg:first-child > .panel-h h2, body.theme-dusk #subs-root > .panel.lg > .panel-h h2 { font-family: var(--sans) !important; font-size: clamp(30px, 5vw, 40px) !important; font-weight: 750 !important; letter-spacing: -.03em !important; text-transform: none !important; color: var(--fg) !important; }
 body.theme-dusk #money-top .lg-hero, body.theme-dusk #subs-root .lg-hero { margin-bottom: 12px; }
-body.theme-dusk #money-top > .panel.lg:first-child .lg-stat { min-height: 250px; display: flex; flex-direction: column; justify-content: flex-end; }
+body.theme-dusk #money-top > .panel.lg:first-child .lg-stat { padding-bottom: 120px !important; }
 body.theme-dusk #money-top > .panel.lg:first-child .lg-stat .lg-k, body.theme-dusk #subs-root .lg-stat .lg-k { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #F2B061; }
 body.theme-dusk #money-top > .panel.lg:first-child .lg-stat .lg-big, body.theme-dusk #subs-root .lg-stat .lg-big { margin: 6px 0 8px -2px; font-size: clamp(58px, 12vw, 104px); font-weight: 750; letter-spacing: -.05em; line-height: .92; background: linear-gradient(180deg, #fff 35%, #F6D7A8 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 8px 26px rgba(0, 0, 0, .5)); }
 body.theme-dusk #money-top > .panel.lg:first-child .lg-stat .lg-n, body.theme-dusk #subs-root .lg-stat .lg-n { font-size: 13.5px; color: rgba(255, 255, 255, .82); margin-top: 2px; }
 body.theme-dusk #money-top .lg-stat .nw { margin: 0; }
-body.theme-dusk #money-top .lg-stat .nw-svg { position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; width: 100%; height: 72%; overflow: visible; }
+body.theme-dusk #money-top .lg-stat .nw-svg { position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; width: 100%; height: 104px; overflow: visible; }
 body.theme-dusk #money-top .lg-stat .nw-line { stroke: #F2B061; stroke-width: 2.5; filter: drop-shadow(0 0 8px rgba(242, 176, 97, .9)); }
 body.theme-dusk #money-top .lg-stat .nw-area { fill: rgba(242, 176, 97, .10); }
 body.theme-dusk #money-top .lg-stat .nw .lg-n { display: inline-block; margin-top: 10px; padding: 4px 11px; border-radius: 999px; font-size: 12px; color: #1A1206; font-weight: 650; background: linear-gradient(90deg, #E08A3C, #F2B061); }
@@ -99,16 +97,15 @@ body.theme-dusk .state.on { display: inline-flex; align-items: center; gap: 4px;
 
 /* French, Mail, Ideas, Docs */
 body.theme-dusk #french > .panel .panel-h { flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 12px; }
-body.theme-dusk #french > .panel .panel-h h2 { order: 2; font-family: var(--sans); font-size: clamp(34px, 6vw, 52px); font-weight: 750; letter-spacing: -.035em; line-height: 1; text-transform: none; color: #fff !important; }
-body.theme-dusk #french > .panel .panel-h .muted { order: 1; font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #F2B061 !important; }
+body.theme-dusk #french > .panel .panel-h h2 { order: 2; font-family: var(--sans) !important; font-size: clamp(34px, 6vw, 52px) !important; font-weight: 750 !important; letter-spacing: -.035em !important; line-height: 1 !important; text-transform: none !important; color: #fff !important; }
+body.theme-dusk #french > .panel .panel-h .muted { order: 1; font-size: 11px !important; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #F2B061 !important; }
 body.theme-dusk #french > .panel > p { max-width: 60ch; font-size: 15px; line-height: 1.5; }
 body.theme-dusk #french > .panel .btn.primary { padding: 13px 22px; border-radius: 14px; font-size: 15px; }
-body.theme-dusk #french > .panel::after { content: "Bonjour."; position: absolute; right: 18px; bottom: -22px; z-index: -1; font-size: clamp(80px, 17vw, 170px); font-weight: 800; letter-spacing: -.06em; line-height: 1; color: rgba(255, 255, 255, .055); pointer-events: none; }
+body.theme-dusk #french > .panel::after { content: "Bonjour."; position: absolute; right: 18px; bottom: -22px; z-index: -1; font-size: clamp(80px, 17vw, 170px); font-weight: 800; letter-spacing: -.06em; line-height: 1; color: rgba(255, 255, 255, .08); pointer-events: none; }
 body.theme-dusk #french > .panel { border-top: 0 !important; background-image: linear-gradient(90deg, #5B8DEF 0 33.3%, #F4F1EA 33.3% 66.6%, #EF6A5B 66.6%), radial-gradient(70% 120% at 100% 115%, rgba(224, 138, 60, .36), transparent 62%), radial-gradient(55% 80% at 0% 0%, rgba(127, 166, 219, .18), transparent 62%), linear-gradient(160deg, #1B2444 0%, #0C1124 58%, #090C18 100%) !important; background-size: 100% 4px, auto, auto, auto !important; background-repeat: no-repeat !important; }
-body.theme-dusk #mail-root > .panel.connect h2, body.theme-dusk #cal-root > .panel.connect h2 { font-family: var(--sans); font-size: 26px; font-weight: 750; letter-spacing: -.02em; text-transform: none; color: #fff !important; margin: 0 0 8px; }
-body.theme-dusk #mail-root > .panel.connect p, body.theme-dusk #cal-root > .panel.connect p { max-width: 60ch; line-height: 1.5; }
-body.theme-dusk #cal-root > .panel.connect { padding: 18px 22px !important; }
-body.theme-dusk #ideas-root > .panel:first-child > .panel-h h2 { font-family: var(--sans); font-size: clamp(30px, 5vw, 40px); font-weight: 750; letter-spacing: -.03em; text-transform: none; color: #fff !important; }
+body.theme-dusk #mail-root > .panel.connect h2 { font-family: var(--sans) !important; font-size: 26px !important; font-weight: 750 !important; letter-spacing: -.02em !important; text-transform: none !important; color: #fff !important; margin: 0 0 8px; }
+body.theme-dusk #mail-root > .panel.connect p { max-width: 60ch; line-height: 1.5; }
+body.theme-dusk #ideas-root > .panel:first-child > .panel-h h2 { font-family: var(--sans) !important; font-size: clamp(30px, 5vw, 40px) !important; font-weight: 750 !important; letter-spacing: -.03em !important; text-transform: none !important; color: #fff !important; }
 body.theme-dusk #ideas-root .idea-add { gap: 10px; margin: 14px 0; }
 body.theme-dusk #ideas-root .idea-add .pl-search { min-height: 54px; padding: 0 18px; border-radius: 16px; font-size: 17px; }
 body.theme-dusk #ideas-root .idea-add .mini-sel, body.theme-dusk #ideas-root .idea-add .btn { min-height: 54px; border-radius: 16px; }
@@ -126,12 +123,15 @@ body.theme-dusk #learn-root > .panel.continue,
 body.theme-dusk #auto-root > .panel.auto,
 body.theme-dusk #french > .panel,
 body.theme-dusk #mail-root > .panel.connect,
-body.theme-dusk #cal-root > .panel.connect,
 body.theme-dusk #ideas-root > .panel:first-child,
 body.theme-dusk #docs-root > .gd-band { padding: 20px 18px 20px !important; border-radius: 22px !important; }
   body.theme-dusk #learn-root > .week-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.theme-dusk #school-root .courses > .course:only-child .course-open { position: static; align-self: flex-start; }
   body.theme-dusk #ideas-root .idea-add { flex-wrap: wrap; }
   body.theme-dusk #ideas-root .idea-add .pl-search { flex: 1 1 100%; }
-  body.theme-dusk #money-top > .panel.lg:first-child .lg-stat { min-height: 220px; }
+  body.theme-dusk #money-top > .panel.lg:first-child .lg-stat { padding-bottom: 104px !important; }
+  body.theme-dusk #money-top .lg-stat .nw-svg { height: 88px; }
+  body.theme-dusk .spot-v { font-size: 21px; }
+  body.theme-dusk .io-now b { font-size: 19px; }
+  body.theme-dusk .io-now > div { padding: 12px; }
 }
