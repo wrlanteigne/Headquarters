@@ -732,5 +732,23 @@
     "https://wahi.com/ca/en/real-estate/bc/squamish-lillooet/1470-fraser-road-pemberton-v0n2l0-british-columbia-canada"
    ]
   ]
+ },
+ {
+  "id": "pem",
+  "all": 3,
+  "from": [
+   [
+    "search",
+    "Mount Currie British Columbia mountain"
+   ],
+   [
+    "search",
+    "Joffre Lakes Provincial Park"
+   ],
+   [
+    "search",
+    "Lillooet Lake British Columbia mountains"
+   ]
+  ]
  }
 ]
