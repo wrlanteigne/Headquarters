@@ -799,5 +799,27 @@
    ]
   ],
   "done": true
+ },
+ {
+  "id": "windy",
+  "all": 5,
+  "from": [
+   [
+    "page",
+    "https://www.theyachtmarket.com/en/boats-for-sale/windy/sr52/id3298766/"
+   ],
+   [
+    "search",
+    "Windy SR52 Blackbird"
+   ],
+   [
+    "search",
+    "Windy Boats SR52"
+   ],
+   [
+    "search",
+    "Windy boat Norway"
+   ]
+  ]
  }
 ]
