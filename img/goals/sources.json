@@ -761,5 +761,23 @@
    ]
   ],
   "done": true
+ },
+ {
+  "id": "ross",
+  "all": 3,
+  "from": [
+   [
+    "search",
+    "Rossinière village"
+   ],
+   [
+    "search",
+    "Rossinière Grand Chalet"
+   ],
+   [
+    "search",
+    "Pays-d'Enhaut Rossinière"
+   ]
+  ]
  }
 ]
