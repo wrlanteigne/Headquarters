@@ -801,25 +801,6 @@
   "done": true
  },
  {
-  "id": "shamal",
-  "all": 3,
-  "from": [
-   [
-    "page",
-    "https://www.yachtbuyer.com/en-gb/windy-boats/for-sale/w37-shamal"
-   ],
-   [
-    "page",
-    "https://www.yachtbuyer.com/en/windy-boats/for-sale/one-more-57671cb9"
-   ],
-   [
-    "page",
-    "https://www.yachtbuyer.com/en-us/windy-boats/for-sale/lady-zara-448c1485"
-   ]
-  ],
-  "done": true
- },
- {
   "id": "boeschw",
   "all": 4,
   "from": [
@@ -838,6 +819,18 @@
    [
     "search",
     "mahogany runabout Lake Zurich"
+   ]
+  ],
+  "done": true
+ },
+ {
+  "id": "boesch-1",
+  "done": true,
+  "note": "Boesch 750 Portofino de Luxe · YachtBuyer",
+  "from": [
+   [
+    "url",
+    "https://image.yachtbuyer.com/w1200/h630/qh/ca/m1/kd058f088/model/photo/1708413.jpg"
    ]
   ]
  }
