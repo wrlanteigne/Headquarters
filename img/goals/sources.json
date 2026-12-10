@@ -801,24 +801,33 @@
   "done": true
  },
  {
-  "id": "windy",
-  "all": 5,
+  "id": "windy-main",
   "from": [
    [
     "page",
-    "https://www.theyachtmarket.com/en/boats-for-sale/windy/sr52/id3298766/"
+    "https://www.yachtbuyer.com/en-us/windy/for-sale/sr52-blackbird"
    ],
    [
-    "search",
-    "Windy SR52 Blackbird"
+    "page",
+    "https://www.theyachtmarket.com/en/boats-for-sale/windy/sr52/id3207341/?showvideo=1"
    ],
    [
-    "search",
-    "Windy Boats SR52"
+    "page",
+    "https://www.mby.com/news/windy-sr44-blackhawk-performance-dayboat-cannes-show-2019-106939"
+   ]
+  ]
+ },
+ {
+  "id": "windy-dump",
+  "dump": true,
+  "from": [
+   [
+    "page",
+    "https://www.yachtbuyer.com/en-us/windy/for-sale/sr52-blackbird"
    ],
    [
-    "search",
-    "Windy boat Norway"
+    "page",
+    "https://www.theyachtmarket.com/en/boats-for-sale/windy/sr52/id3207341/?showvideo=1"
    ]
   ]
  }
