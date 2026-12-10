@@ -711,8 +711,10 @@
     const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10V8a4.5 4.5 0 0 1 9 0v2M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z"/></svg>';
     const pic = (ph, alt, eager) => { const img = el('img'); img.alt = alt || ''; img.referrerPolicy = 'no-referrer'; img.loading = eager ? 'eager' : 'lazy'; img.decoding = 'async'; img.src = imgSrc(ph, 1000); img.addEventListener('error', () => img.remove()); return img; };
     const homesS = spots.find((s) => s.id === 'homes'), rideS = spots.filter(isVeh);
-    const curIdx = L.levels.findIndex((x) => (x.kind === 'profit' ? C.businessNet : have) < x.amount);
-    const freeAt = (L.levels.find((x) => /never have to work/i.test(x.name)) || {}).amount || 1500000;
+    // The last stop is the whole plan, so it always matches your number
+    const LV = L.levels.map((x, i) => (i === L.levels.length - 1 && x.kind !== 'profit' ? {...x, amount: number} : x));
+    const curIdx = LV.findIndex((x) => (x.kind === 'profit' ? C.businessNet : have) < x.amount);
+    const freeAt = (LV.find((x) => /never have to work/i.test(x.name)) || {}).amount || 1500000;
     const locOf = (g) => { const m = /^📍\s*([^·]+?)\s*·/u.exec(g.note || ''); return m ? m[1].trim() : ''; };
     const cleanNote = (g) => (g.note || '').replace(/^📍\s*[^·]+·\s*/u, '').replace(/^Already in the family\s*·\s*/i, '');
     const short = (g) => g.short || g.name.replace(/ · .*/, '');
@@ -720,7 +722,7 @@
     const lvlFor = (g) => {
       if (/ · /.test(g.name)) return null;
       const w = g.name.split(' '), keys = [g.name, ...(g.name.match(/\b\d{3}\b/g) || []), ...(w.length > 2 ? [w.slice(0, 2).join(' ')] : [])].map((k) => k.toLowerCase());
-      return L.levels.find((x) => x.kind !== 'profit' && keys.some((k) => x.name.toLowerCase().includes(k))) || null;
+      return LV.find((x) => x.kind !== 'profit' && keys.some((k) => x.name.toLowerCase().includes(k))) || null;
     };
     // Price shown on a card: what it costs in your plan (taxes and extras in), or the average listing if it isn't in the plan
     const planOf = (g, s) => (s.items || []).find((x) => x.what === g.name) || (s.id === 'homes' ? (s.items || []).find((x) => x.what.toLowerCase().startsWith(g.name.toLowerCase())) : null);
@@ -762,11 +764,11 @@
     cap.addEventListener('click', () => { const x = slides[heroIdx]; if (x) openVehicle(x.g, x.s); });
     const pctThere = number ? have / number * 100 : 0;
     const pctTxt = (pctThere >= 10 ? Math.round(pctThere) : pctThere >= 0.1 ? pctThere.toFixed(1) : pctThere > 0 ? pctThere.toFixed(4) : 0) + '%';
-    const stopN = (curIdx < 0 ? L.levels.length : curIdx + 1);
+    const stopN = (curIdx < 0 ? LV.length : curIdx + 1);
     const bigN = el('div', 'gx-num', big(number));
     const hbar = el('div', 'gx-bar'); const hfill = el('i'); hfill.style.width = Math.max(0, Math.min(100, pctThere)) + '%'; hbar.append(hfill);
     const info = el('div', 'gx-info');
-    info.append(el('div', 'gx-kick', 'Your number · everything, forever'), bigN, hbar, el('div', 'gx-sub', money(have) + ' saved · ' + pctTxt + ' there · stop ' + stopN + ' of ' + L.levels.length));
+    info.append(el('div', 'gx-kick', 'Your number · everything, forever'), bigN, hbar, el('div', 'gx-sub', money(have) + ' saved · ' + pctTxt + ' there · stop ' + stopN + ' of ' + LV.length));
     const top = el('div', 'gx-top'); top.append(el('span', 'gx-kick', 'The life you’re building'), cap);
     hero.append(stage, top, info, dots);
     show(heroIdx);
@@ -856,9 +858,9 @@
     // ── The road: a glowing path from today to everything, with what's waiting at each stop ──
     const lv = el('ol', 'lg-levels journey gx-road');
     // Each thing waits at its own stop, or at the first savings stop that covers it
-    const savedLv = L.levels.filter((x) => x.kind !== 'profit');
+    const savedLv = LV.filter((x) => x.kind !== 'profit');
     const stopFor = (a) => (a.st.k === 'family' ? null : lvlFor(a.g) || savedLv.find((x) => x.amount >= a.st.at) || savedLv[savedLv.length - 1]);
-    L.levels.forEach((x, i) => {
+    LV.forEach((x, i) => {
       const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
       const li = el('li', (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later') + ' gx-rv'); li.title = x.takes || '';
       const lt = el('div', 'lg-lt'); lt.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
@@ -869,7 +871,7 @@
       const ahead = !(i < curIdx || curIdx < 0);
       if (x.how && ahead) li.append(el('p', 'jr-how', 'How: ' + x.how));
       // What's waiting at this stop
-      const last = i === L.levels.length - 1;
+      const last = i === LV.length - 1;
       const won = last ? slides.slice(0, 5) : all.filter((a) => stopFor(a) === x);
       if (won.length) {
         const r = el('div', 'jr-reward');
@@ -893,7 +895,7 @@
       lv.append(li);
     });
     const road = el('div', 'panel lg gx-roadp');
-    const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Stop ' + stopN + ' of ' + L.levels.length));
+    const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Stop ' + stopN + ' of ' + LV.length));
     road.append(jh, lv);
     box.replaceChildren(...[hero, mapSec.children.length ? mapSec : null, placeSec, p, road].filter(Boolean));
 

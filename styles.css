@@ -1760,6 +1760,10 @@ body.no-motion .gx-slide, body.no-motion .gx-pin > i::after { animation: none; }
   .gx-hero { min-height: clamp(420px, 66vh, 560px); border-radius: 22px; }
   .gx-info { padding: 20px 18px 20px; }
   .gx-dots { right: 16px; bottom: auto; top: 58px; }
+  .gx-top { left: 14px; right: 14px; }
+  .gx-top .gx-kick { display: none; }
+  .gx-cap { max-width: 100%; }
+  .gx-info .gx-kick { letter-spacing: .14em; }
   .gx-maps { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 88%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .gx-maps::-webkit-scrollbar, .gx-rides::-webkit-scrollbar { display: none; }
   .gx-map { scroll-snap-align: center; }
