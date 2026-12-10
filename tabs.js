@@ -495,7 +495,7 @@
     const cad = (x) => x.cad || (x.eur ? x.eur * R.eur : x.chf ? x.chf * R.chf : x.usd ? x.usd * R.usd : 0);
     const avg = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
     const gAvg = (g) => avg((g.picks || []).map(cad).filter((v) => v > 0));
-    const isVeh = (s) => s.id === 'cars' || s.id === 'boat';
+    const isVeh = (s) => s.id === 'cars' || s.id === 'boat' || s.id === 'air';
     // Value of one place/car: a car counts fully specced (base + its build options); a place is its average listing
     const gVal = (g, s) => gAvg(g) + (isVeh(s) ? ((g.spec && g.spec.items) || []).reduce((t, [, v]) => t + (typeof v === 'number' ? v : 0), 0) : 0);
     const taxed = (v) => v + v * 0.25 + Math.max(0, Math.min(v * 0.10, (v - 100000) * 0.20));
@@ -533,7 +533,7 @@
       const home = s.id === 'homes';
       const pr = el('div', 'veh-price');
       const plan = home ? (s.items || []).find((x) => x.what.toLowerCase().startsWith(g.name.toLowerCase())) : null;
-      pr.append(el('b', '', plan && plan.cost ? big(plan.cost) : full ? big(full) : 'In the family'), el('span', '', home ? (plan && plan.cost && full ? 'in your plan · real listings average ' + big(full) : full ? 'average of real asking prices' : 'Already yours') : s.id === 'boat' ? 'asking price, before tax' : 'fully specced · ≈ ' + big(taxed(full)) + ' with BC taxes'));
+      pr.append(el('b', '', plan && plan.cost ? big(plan.cost) : full ? big(full) : 'In the family'), el('span', '', home ? (plan && plan.cost && full ? 'in your plan · real listings average ' + big(full) : full ? 'average of real asking prices' : 'Already yours') : s.id !== 'cars' ? 'asking price, before tax' : 'fully specced · ≈ ' + big(taxed(full)) + ' with BC taxes'));
       w.append(pr);
       if (g.note) w.append(el('p', 'veh-note', g.note.replace(/^📍\s*/u, '')));
       if (home) {
@@ -574,7 +574,7 @@
     const openSpot = (s) => {
       const w = el('div', 'spot-sheet');
       // One average for the whole spot (average of each place's or car's average), not one per group
-      const vehicle = s.id === 'cars' || s.id === 'boat';
+      const vehicle = isVeh(s);
       const T = spotTotal(s);
       if (T.n) {
         // Total for everything in this spot (e.g. 4 places at ~$7.3M = ~$29M)
@@ -798,9 +798,9 @@
     const hav = (a, b) => { const r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
     const ends = MAPS.map((m) => places.find((x) => x.st.k !== 'family' && inMap(m, x.g.geo))).filter(Boolean);
     const count = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-    const nCars = all.filter((x) => x.s.id === 'cars').length, nBoats = all.filter((x) => x.s.id === 'boat').length;
+    const nCars = all.filter((x) => x.s.id === 'cars').length, nBoats = all.filter((x) => x.s.id === 'boat').length, nAir = all.filter((x) => x.s.id === 'air').length;
     const mapSec = el('section', 'gx-sec gx-rv');
-    const mh = el('div', 'gx-h'); mh.append(el('h2', '', 'Your world'), el('span', 'muted small', [count(places.length, 'place'), count(nCars, 'car'), count(nBoats, 'boat')].join(' · ')));
+    const mh = el('div', 'gx-h'); mh.append(el('h2', '', 'Your world'), el('span', 'muted small', [count(places.length, 'place'), count(nCars, 'car'), count(nBoats, 'boat'), nAir ? count(nAir, 'plane') : ''].filter(Boolean).join(' · ')));
     const legend = el('div', 'gx-legend');
     [['', 'The dream'], ['family', 'In the family'], ['you', 'You, today']].forEach(([c, t]) => { if (c === 'you' && !L.you) return; const s = el('span', c); s.append(el('i'), t); legend.append(s); });
     if (ends.length === 2) legend.append(el('span', 'far', '✈ ' + (Math.round(hav(ends[0].g.geo, ends[1].g.geo) / 100) * 100).toLocaleString('en-CA') + ' km apart'));
@@ -833,7 +833,7 @@
       sec.append(home);
       if (pl.rides.length) {
         const gar = el('div', 'gx-garage');
-        const gh = el('div', 'gx-gh'); gh.append(el('span', '', pl.rides.some((r) => r.s.id === 'boat') ? 'Garage & dock' : 'Garage'), el('span', '', String(pl.rides.length)));
+        const gh = el('div', 'gx-gh'); gh.append(el('span', '', ['Garage', pl.rides.some((r) => r.s.id === 'boat') ? 'dock' : '', pl.rides.some((r) => r.s.id === 'air') ? 'hangar' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' & $1')), el('span', '', String(pl.rides.length)));
         const rw = el('div', 'gx-rides'); rw.setAttribute('data-noswipe', '');
         pl.rides.forEach((r) => rw.append(rideCard(r)));
         gar.append(gh, rw); sec.append(gar);
