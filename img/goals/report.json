@@ -83,5 +83,10 @@
  "ross-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Grand_Chalet.jpg/1280px-Grand_Chalet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "chav-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Chavannes-pr%C3%A8s-Renens_vers_le_quartier_de_la_plaine.jpg/1280px-Chavannes-pr%C3%A8s-Renens_vers_le_quartier_de_la_plaine.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "chav-2": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Karte_Gemeinde_Chavannes-pr%C3%A8s-Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
- "chav-3": "https://upload.wikimedia.org/wikipedia/commons/6/67/Karte_Gemeinde_Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+ "chav-3": "https://upload.wikimedia.org/wikipedia/commons/6/67/Karte_Gemeinde_Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+ "windy:errors": [
+  "https://www.theyachtmarket.com/en/boats-for-sale/windy/sr52/id3298766/: HTTP Error 403: Forbidden"
+ ],
+ "windy-1": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Windy_Grand_Mistral.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+ "windy-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Kulturminne_konkuranse-5240852_Log_house_from_the_Middle_Ages_01.jpg/1280px-Kulturminne_konkuranse-5240852_Log_house_from_the_Middle_Ages_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
 }
