@@ -92,7 +92,7 @@
     const nph = netPerHour(pay);
     const job = {
       hours: sum(wm.filter((s) => !s.extra), (s) => s.hours), shifts: wm.filter((s) => !s.extra).length,
-      gross: sum(wm, (s) => s.gross_cad), net: jobMonth, projected: jobProjected,
+      gross: sum(wm, (s) => s.gross_cad), net: jobMonth, received: sum(inM(pay, 'paid'), (p) => p.net_cad), projected: jobProjected,
       grossPaid: sum(worked(shifts).filter((s) => payPeriod(s.date).pay.slice(0, 7) === m), (s) => s.gross_cad),
       laterGross: sum(wm.filter((s) => payPeriod(s.date).pay.slice(0, 7) > m), (s) => s.gross_cad),
       laterPay: (wm.filter((s) => payPeriod(s.date).pay.slice(0, 7) > m).map((s) => payPeriod(s.date).pay).sort()[0]) || null,
@@ -184,5 +184,18 @@
       swissPct: Math.round(businessNet / G.SWISS_TARGET_CAD * 100), funded
     };
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, G};
+  // Which step of today's plan is "the next move" at a given minute of the day.
+  // It is the latest step that has already started and isn't ticked; before anything has started, the first unticked one.
+  // Steps after midnight (a night shift's bedtime) count as tomorrow, so they never look "started" in the afternoon.
+  function clockMin(s) { const m = /(\d{1,2}):(\d{2})\s*(am|pm)/i.exec(s || ''); return m ? (+m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + +m[2] : null; }
+  function pickNext(rows, nowM) {
+    let prev = -1, add = 0;
+    const at = rows.map((r) => { const m = clockMin(r.time); if (m == null) return null; if (m + add < prev) add += 1440; prev = m + add; return prev; });
+    const open = rows.map((r, i) => i).filter((i) => !rows[i].done);
+    const started = open.filter((i) => at[i] != null && at[i] <= nowM);
+    const n = started.length ? started[started.length - 1] : (open.length ? open[0] : -1);
+    if (n < 0) return {next: null, behind: 0, started: false};
+    return {next: rows[n], behind: open.filter((i) => i !== n && at[i] != null && at[n] != null && at[i] < at[n]).length, started: at[n] != null && at[n] <= nowM};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, G};
 })();

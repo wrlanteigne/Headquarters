@@ -13,6 +13,10 @@
     b.addEventListener('click', () => { src.click(); window.scrollTo(0, 0); });
     bar.append(b); items[k] = b;
   });
+  // New, in the middle of the bar: it never covers anything
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'bn bn-add'; add.dataset.act = 'add'; add.setAttribute('aria-label', 'New');
+  add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  bar.insertBefore(add, bar.children[2] || null);
   const more = document.createElement('button'); more.type = 'button'; more.className = 'bn bn-more';
   more.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span>';
   bar.append(more);

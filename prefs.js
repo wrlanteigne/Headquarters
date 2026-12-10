@@ -32,7 +32,9 @@
     const dusk = get('theme') === 'dusk', mission = get('theme') === 'mission' || dusk, trail = get('theme') === 'trail';
     const dark = mission || trail || get('theme') === 'dark' || (get('theme') === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-dusk', dusk); b.classList.toggle('theme-trail', trail);
-    const acc = get('accent'), useAcc = trail ? '#E8590C' : dusk ? '#E08A3C' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
+    // Barlow is the Trail theme's typeface: fetched only when that theme is on
+    if (trail && !document.getElementById('font-barlow')) { const l = document.createElement('link'); l.id = 'font-barlow'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap'; document.head.append(l); }
+    const acc = get('accent'), useAcc = trail ? '#E8590C' : dusk ? '#E8AC68' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
     root.style.setProperty('--cyan', useAcc); root.style.setProperty('--acc-rgb', hexRgb(useAcc));
     // Trail map prints the countdowns on the day-pass header; other themes keep them under it
     const st = $('status'), top = document.querySelector('.top');

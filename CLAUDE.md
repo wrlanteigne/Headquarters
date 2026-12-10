@@ -55,6 +55,17 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Saving.** A save that fails must say so. Check `error` on every write. Inside an `undoable()` step, do the database change first with `.throwOnError()` and only then change what's on screen.
 - **Outside code.** Nothing is loaded from another site without a fixed version. To update the Supabase library, drop the new `dist/umd/supabase.js` from npm into `vendor/` under its version number and change the two references (`index.html`, `sw.js`).
 
+## Look and layout (Dusk 2.0, started in v127)
+
+- **Colours.** Every dusk colour starts from the tokens at the top of `dusk.css`: ink navy `--bg #0A1020`, graphite panels, text `--fg #F1EFE9`, secondary `--muted #A3ACBD`, one amber `--amber #E8AC68`, `--green #69BE98`, `--red #D77D78`, `--blue #829DC8`. Change a colour there, not with a new override. Flat fills: no glows, no gradient buttons, no inset accent bars.
+- **Today.** Top to bottom: the next move (`#hero`), four tiles (`#today-tiles`, drawn by `tiles()` in `deck.js`), then the plan with Coming up under it, beside Needs you. Weather is a chip beside the clock; tapping it opens the forecast.
+- **The next move** is chosen by `pickNext()` in `calc.js` (tested): the latest step that has started and isn't ticked.
+- **New.** Under Search in the sidebar on a laptop, in the middle of the bottom bar on a phone. Nothing floats over the page; don't bring back a floating button.
+- **Sidebar groups.** Workspace, Strategy, Learning, System. Swiping on a phone follows this order.
+- **Money wording.** Money received and money still to come are always labelled apart (`job.received` vs the estimate).
+- Still in the old warm style, to be done one release each: the hero cards on Money, Goals, School, Automations (`tabs.css`), and Mail.
+- To look at a change before it is live: serve the repo locally and swap `vendor/supabase-*.js` for a stand-in that returns made-up rows (Playwright `route`). The real site needs William's login.
+
 ## Decided against (don't re-propose without a new reason)
 
 - A framework, TypeScript or a bundler: 10,000 lines, one user, no build step is a feature.
@@ -64,7 +75,5 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 ## Known small bugs (not requested yet)
 
-- Weather can read "Wind calm km/h".
-- The + button covers Done on the to-do list.
 - Timed tasks from earlier days can linger.
 - There is no Content-Security-Policy. Adding one needs care: Google sign-in, fonts, the mail frame's inline script and the weather call all have to be allowed.

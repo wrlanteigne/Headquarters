@@ -275,7 +275,8 @@
     const tile = (k, v, n, fn, hot, to = grid) => { const b = el('button', 'spot' + (hot === true ? ' hot' : hot ? ' ' + hot : '')); b.type = 'button'; b.append(el('span', 'spot-k', k), el('span', 'spot-v', v), el('span', 'spot-n', n)); b.addEventListener('click', fn); to.append(b); };
     // Only tiles with a number in them; empty ones show up once they have one
     if (Math.round(C.thisMonthIncome) !== Math.round(J.net)) tile('Income', kmoney(C.thisMonthIncome), 'this month · ~' + kmoney(C.projectedMonth) + ' by the end', openIncome);
-    tile('Meadow Park', kmoney(J.net), 'paid in ' + new Date().toLocaleString('en-CA', {month: 'short'}) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' worked so far', openJob);
+    const jMon = new Date().toLocaleString('en-CA', {month: 'short'}), jDue = Math.max(0, J.net - (J.received || 0));
+    tile('Meadow Park', kmoney(J.net), (jDue >= 1 ? kmoney(J.received || 0) + ' received · about ' + kmoney(jDue) + ' still to come' : 'received in ' + jMon) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' in ' + jMon, openJob);
     tile('Checking', money(C.sweep.checking), C.sweep.move > 0 ? 'Move ' + money(C.sweep.move) + ' to savings' : 'Under the ' + money(C.G.CHECKING_CAP) + ' cap', openAccounts, C.sweep.move > 0);
     if (g && g.saved > 0) tile('Saved', kmoney(g ? g.saved : 0), g ? g.pct + '% of ' + kmoney(g.target) : '', openAccounts);
     tile('TFSA', inv ? kmoney(tfsa) : '—', inv ? (inv.open_pnl_cad >= 0 ? '+' : '') + money(inv.open_pnl_cad) + ' gain' : 'updated each morning', openTfsa);

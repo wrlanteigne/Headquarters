@@ -203,7 +203,8 @@
 
   function renderPlan() {
     const {plan, rows, t} = buildPlan();
-    const next = rows.find((r) => !r.done);
+    const nowD = new Date();
+    const {next, behind, started: nextStarted} = window.HQ_CALC.pickNext(rows, nowD.getHours() * 60 + nowD.getMinutes());
     const doneN = rows.filter((r) => r.done).length;
     $('day-kind').textContent = plan.label;
     $('day-done').textContent = doneN;
@@ -211,7 +212,12 @@
     $('day-bed').textContent = plan.bed;
     $('day-bar').style.width = (rows.length ? doneN / rows.length * 100 : 0) + '%';
     // Hero: the one thing to do now
-    $('hero-time').textContent = next ? next.time : 'Done';
+    $('hero-time').textContent = !next ? '' : nextStarted ? 'Started ' + String(next.time).split('–')[0] : next.time;
+    $('hero-behind').hidden = !behind;
+    $('hero-behind').textContent = behind ? behind + (behind === 1 ? ' earlier step isn’t ticked yet.' : ' earlier steps aren’t ticked yet.') : '';
+    $('hero').classList.toggle('all-done', !next);
+    $('hero-focus').hidden = !(next && next.mins);
+    $('hero-focus').onclick = () => next && openFocus(next, t);
     $('hero-what').textContent = next ? next.what : 'Everything’s done today.';
     $('hero-note').textContent = next ? next.note : 'Wind down, screens off, and get to bed on time.';
     $('focus-next').hidden = !(next && next.mins);

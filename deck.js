@@ -127,7 +127,7 @@
     const ts = cc.timestamp ? new Date(en(cc.timestamp)) : null;
     const hr = new Date().getHours();
     return {src: 'Environment Canada', t, feels, cond: en(cc.condition) || '', kind: ECC_KIND(val(cc.iconCode) ?? (cc.iconCode && cc.iconCode.value), hr < 7 || hr >= 17),
-      hi: hi && hi.v, lo: lo && lo.v, wind: ws != null ? (ws === 0 ? 'calm' : ws + ' km/h' + (wd ? ' ' + wd : '')) : '', per, warn,
+      hi: hi && hi.v, lo: lo && lo.v, wind: ws != null ? (ws === 0 || /calm/i.test(String(ws)) ? 'calm' : ws + ' km/h' + (wd ? ' ' + wd : '')) : '', per, warn,
       at: ts && !isNaN(ts) ? ts.toLocaleTimeString('en-CA', {hour: 'numeric', minute: '2-digit'}).replace('a.m.', 'am').replace('p.m.', 'pm') : ''};
   }
   // Backup: Open-Meteo model (used only if Environment Canada can't be reached)
@@ -287,36 +287,17 @@
   function glance(ctx) {
     const box = $('today-glance'); if (!box) return;
     const D = ctx.D, C = ctx.C || {}, now = new Date(), r = (n) => (n == null || isNaN(n) ? null : Math.round(n));
-    // Weather side
-    const w = el('button', 'gl-wx' + (wx ? ' sky-' + wx.kind : '')); w.type = 'button'; w.title = 'Tap for the full Whistler forecast';
-    w.addEventListener('click', openWeather);
-    if (wx && moving() && (wx.kind === 'snow' || wx.kind === 'rain' || wx.kind === 'storm')) { const fx = el('div', 'gl-fx ' + (wx.kind === 'snow' ? 'snow' : 'rain')); for (let i = 0; i < 18; i++) { const f = el('i'); f.style.left = (i * 5.7 + (i % 3) * 1.3) + '%'; f.style.animationDelay = -(i * 0.37 % 4).toFixed(2) + 's'; f.style.animationDuration = (wx.kind === 'snow' ? 5 + (i % 4) : 1.1 + (i % 3) * .2) + 's'; fx.append(f); } w.append(fx); }
-    if (!wx) w.append(el('p', 'gl-k', 'Whistler'), el('p', 'muted', wxAt ? 'Weather is offline right now.' : 'Reading the sky…'));
-    else {
-      const top = el('div', 'gl-wx-top');
-      const t = el('b', 'gl-t', r(wx.t) + '°'); if (glanceFirst && moving()) countUp(t, r(wx.t), (v) => Math.round(v) + '°', 900);
-      const info = el('div', 'gl-wx-info');
-      info.append(el('b', '', wx.cond || ''), el('span', '', [r(wx.feels) != null && r(wx.feels) !== r(wx.t) ? 'Feels ' + r(wx.feels) + '°' : '', r(wx.hi) != null ? 'H ' + r(wx.hi) + '°' : '', r(wx.lo) != null ? 'L ' + r(wx.lo) + '°' : ''].filter(Boolean).join(' · ')), el('span', '', wx.wind ? 'Wind ' + wx.wind : ''));
-      top.append(wxIcon(wx.kind), t, info);
-      const st = sunTimes(now), dark = now > st.set || now < st.rise;
-      const sun = el('div', 'gl-sun');
-      const track = el('div', 'gl-sun-track'); const dot = el('i'); dot.style.left = Math.max(0, Math.min(100, (now - st.rise) / st.len * 100)) + '%'; if (dark) dot.className = 'down'; track.append(dot);
-      sun.append(el('span', '', '↑ ' + hm(st.rise)), track, el('span', '', '↓ ' + hm(st.set)));
-      w.append(el('p', 'gl-k', 'Whistler · now' + (wx.at ? ' · ' + wx.at : '')), top, sun);
-      if (wx.warn) w.append(el('p', 'gl-warn', '⚠ ' + wx.warn));
-      const per = (wx.per || []).filter((p) => p.name).slice(0, 3);
-      if (per.length) {
-        const strip = el('div', 'gl-per');
-        per.forEach((p) => {
-          const c = el('div', 'gl-p'); const h = el('div', 'gl-p-h');
-          h.append(el('span', '', p.name.replace(' night', ' nt')));
-          if (p.kind) h.append(wxIcon(p.kind));
-          c.append(h, el('b', 'gl-p-t', p.t != null ? (p.hl === 'low' ? 'Low ' : 'High ') + r(p.t) + '°' : ''), el('p', '', p.sum || '')); if (p.acc) c.append(el('p', 'gl-acc', p.acc));
-          strip.append(c);
-        });
-        w.append(strip);
+    // Weather: a chip beside the clock. Tap it for the full Whistler forecast.
+    const chip = $('wx-chip');
+    if (chip) {
+      chip.hidden = !wx;
+      if (wx) {
+        chip.title = 'Tap for the full Whistler forecast';
+        chip.onclick = openWeather;
+        const bits = [el('b', '', r(wx.t) + '°'), el('span', '', wx.cond || 'Whistler')];
+        if (wx.warn) bits.push(el('span', 'wx-warn', wx.warn.replace(/\s*warning\s*-\s*/i, ' warning: ').toLowerCase().replace(/^./, (c) => c.toUpperCase())));
+        chip.replaceChildren(wxIcon(wx.kind), ...bits);
       }
-      w.append(el('p', 'gl-src', wx.src === 'Environment Canada' ? 'Environment Canada · Whistler station' : 'Estimate (Environment Canada offline)'));
     }
     // Good-to-knows side
     const rows = [];
@@ -334,11 +315,39 @@
     if (due.length && !(C.payDeduct && Math.abs(C.payDeduct - dueAmt) < 1)) row('This month', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0)), due.map((e) => e.item.replace(/ \(.*\)$/, '')).join(' · '), '', () => openMonth(due));
     const cds = (D.countdowns || []).map((c) => ({...c, d: new Date(c.at)})).filter((c) => c.d > now).sort((a, b) => a.d - b.d).slice(0, 2);
     cds.forEach((c) => row(c.title.length > 28 ? c.title.slice(0, 27) + '…' : c.title, dayWord(c.d) + (c.d - now < 7 * 864e5 ? ' · ' + hm(c.d) : ''), 'in ' + short(c.d - now), c.d - now < 3 * 864e5 ? 'soon' : '', () => openCountdown(c)));
-    const g = el('div', 'gl-know'); g.append(el('p', 'gl-k', 'Good to know'), ...rows);
+    const g = el('div', 'gl-know'); g.append(el('p', 'gl-k', 'Coming up'), ...rows);
     box.hidden = false;
     box.classList.toggle('enter', glanceFirst && moving());
-    box.replaceChildren(w, g);
+    box.replaceChildren(g);
     glanceFirst = false;
+    tiles(ctx);
+  }
+
+  // Four numbers under the next move. Each one opens the tab it comes from.
+  function tiles(ctx) {
+    const box = $('today-tiles'); if (!box) return;
+    const C = ctx.C || {}, out = [];
+    const tile = (k, v, sub, go, cls, pct) => {
+      const b = el('button', 'tl' + (cls ? ' ' + cls : '')); b.type = 'button'; b.addEventListener('click', go);
+      b.append(el('span', 'tl-k', k), el('b', 'tl-v', v), el('span', 'tl-s', sub));
+      if (pct != null) { const bar = el('span', 'tl-bar'); const i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; bar.append(i); b.append(bar); }
+      out.push(b);
+    };
+    const sc = C.school || {};
+    if (sc.total) tile('School', sc.behind ? sc.behind + ' late' : 'On track', sc.done + ' of ' + sc.total + ' done', () => goTab('school'), sc.behind ? 'warn' : 'good');
+    const np = C.job && C.job.nextPay;
+    if (np && np.date) {
+      const d = new Date(np.date + 'T12:00:00'), days = Math.round((d - new Date(new Date().toDateString())) / 864e5);
+      tile('Next payday', dayWord(d), (days > 1 ? days + ' days' : days === 1 ? 'Tomorrow' : 'Today') + (np.est ? ' · about ' + money(np.est) + ' (estimate)' : ''), () => goTab('money'));
+    }
+    if (C.sweep && (ctx.D.accounts || []).some((a) => a.type === 'checking')) {
+      const cap = (C.G && C.G.CHECKING_CAP) || 0;
+      tile('Chequing', money(C.sweep.checking), C.sweep.move > 0 ? money(C.sweep.move) + ' to move to savings' : 'Under the ' + money(cap) + ' cap', () => goTab('money'));
+    }
+    const sg = (C.goals || [])[0];
+    if (sg) tile('Savings goal', money(sg.saved), sg.pct + '% of ' + money(sg.target), () => goTab('money'), '', sg.pct);
+    box.hidden = !out.length;
+    box.replaceChildren(...out);
   }
 
   // ---------- Typed greeting ----------

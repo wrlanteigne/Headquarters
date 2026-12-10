@@ -74,6 +74,7 @@ test('next cheque: date, paid hours x rate, and real shifts only', () => {
 });
 test('this month so far: the cheque received plus worked, unpaid shifts (never counted twice)', () => near(out.job.net, 800 + 42 * 20));
 test('this month projected: adds booked shifts paid this month, leaves out the one paid in January', () => near(out.job.projected, 800 + 52 * 20));
+test('money received is kept apart from money still to come', () => { near(out.job.received, 800); near(out.job.net - out.job.received, 42 * 20); });
 test('shift counts ignore extras; paid hours include double time', () => {
   assert.equal(out.job.shifts, 3); assert.equal(out.job.hours, 30); assert.equal(out.job.hoursPaid, 42); assert.equal(out.job.upcoming, 2);
 });
@@ -118,6 +119,34 @@ test('nothing logged at all: no crash, zeros not NaN', () => {
   const o = C.compute(base());
   assert.equal(o.thisMonthIncome, 0); assert.equal(o.job.net, 0); assert.equal(o.sweep.move, 0);
   assert.ok(Number.isFinite(o.job.nextPay.est));
+});
+
+// ---------- The next move on Today ----------
+const plan = (ticked) => [['6:00 am', 'Get up'], ['7:30 am', 'School block 1'], ['9:30 am', 'School block 2'], ['12:00 pm', 'School block 3'], ['3:15 pm', 'French'], ['9:30 pm', 'Tick off today']]
+  .map(([time, what]) => ({time, what, done: (ticked || []).includes(what)}));
+const at = (h, m) => h * 60 + m;
+test('next move: before the day starts it is the first step, not yet started', () => {
+  const r = C.pickNext(plan(), at(5, 30));
+  assert.equal(r.next.what, 'Get up'); assert.equal(r.started, false); assert.equal(r.behind, 0);
+});
+test('next move: mid-afternoon with nothing ticked it is the step in progress, and it says how many are behind', () => {
+  const r = C.pickNext(plan(), at(15, 33));
+  assert.equal(r.next.what, 'French'); assert.equal(r.started, true); assert.equal(r.behind, 4);
+});
+test('next move: ticked steps are skipped and not counted as behind', () => {
+  const r = C.pickNext(plan(['Get up', 'School block 1', 'School block 2', 'French']), at(15, 33));
+  assert.equal(r.next.what, 'School block 3'); assert.equal(r.behind, 0);
+});
+test('next move: everything ticked means nothing is next', () => {
+  assert.equal(C.pickNext(plan(['Get up', 'School block 1', 'School block 2', 'School block 3', 'French', 'Tick off today']), at(22, 0)).next, null);
+});
+test('next move: a bedtime after midnight is tomorrow, so it never looks started in the afternoon', () => {
+  const night = [{time: '11:00 am', what: 'Get up', done: true}, {time: '3:00 pm–11:00 pm', what: 'Work', done: false}, {time: '1:15 am', what: 'Bed', done: false}];
+  const r = C.pickNext(night, at(16, 0));
+  assert.equal(r.next.what, 'Work'); assert.equal(r.started, true); assert.equal(r.behind, 0);
+});
+test('next move: a step with no clock time is still picked when it is first', () => {
+  assert.equal(C.pickNext([{time: 'Any time', what: 'Stretch', done: false}], at(9, 0)).next.what, 'Stretch');
 });
 
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');

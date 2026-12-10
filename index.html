@@ -10,16 +10,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="HQ">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icons/logo.svg?v=126">
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg?v=127">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=126">
-  <link rel="stylesheet" href="deck.css?v=126">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="trail.css?v=126">
-  <link rel="stylesheet" href="dusk.css?v=126">
-  <link rel="stylesheet" href="tabs.css?v=126">
+  <link rel="stylesheet" href="styles.css?v=127">
+  <link rel="stylesheet" href="deck.css?v=127">
+  <link rel="stylesheet" href="trail.css?v=127">
+  <link rel="stylesheet" href="dusk.css?v=127">
+  <link rel="stylesheet" href="tabs.css?v=127">
 </head>
 <body>
   <!-- Apply the saved theme before anything paints (no white flash) -->
@@ -41,7 +39,7 @@
   <!-- Sign in -->
   <main class="login" id="login" hidden>
     <div class="panel login-box">
-      <img class="login-mark" src="icons/logo.svg?v=126" alt="" width="64" height="64">
+      <img class="login-mark" src="icons/logo.svg?v=127" alt="" width="64" height="64">
       <p class="eyebrow">Locked</p>
       <h1>William's HQ</h1>
       <form id="login-pass">
@@ -57,19 +55,18 @@
   <!-- The app -->
   <div class="app" id="app" hidden>
     <aside class="side">
-      <div class="brand"><img class="logo-mark" src="icons/logo.svg?v=126" alt="" width="36" height="36"><div><b>William's HQ</b><span>Whistler, BC</span></div></div>
+      <div class="brand"><img class="logo-mark" src="icons/logo.svg?v=127" alt="" width="36" height="36"><div><b>William's HQ</b><span>Whistler, BC</span></div></div>
       <button class="side-search" type="button" data-act="search"><span>Search…</span><kbd>⌘K</kbd></button>
+      <button class="side-new" type="button" data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
       <nav class="tabs" role="tablist" aria-label="Sections">
-        <span class="nav-g">Overview</span>
-        <button class="tab on" role="tab" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></button><button class="tab" role="tab" data-tab="goals" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/></svg><span>Goals</span></button><button class="tab" role="tab" data-tab="learn" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6"/></svg><span>Learn</span></button>
-        <span class="nav-g">Comms</span>
-        <button class="tab" role="tab" data-tab="mail" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Mail</span></button><button class="tab" role="tab" data-tab="calendar" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
-        <span class="nav-g">Work</span>
-        <button class="tab" role="tab" data-tab="money" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Money</span></button><button class="tab" role="tab" data-tab="ideas" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Ideas</span></button><button class="tab" role="tab" data-tab="docs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Docs</span></button><button class="tab" role="tab" data-tab="school" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><span>School</span></button><button class="tab" role="tab" data-tab="french" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>French</span></button>
-        <span class="nav-g">Money</span>
-        <button class="tab" role="tab" data-tab="subs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Subscriptions</span></button>
+        <span class="nav-g">Workspace</span>
+        <button class="tab on" role="tab" data-tab="today" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Today</span></button><button class="tab" role="tab" data-tab="calendar" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button><button class="tab" role="tab" data-tab="mail" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Mail</span></button>
+        <span class="nav-g">Strategy</span>
+        <button class="tab" role="tab" data-tab="money" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg><span>Money</span></button><button class="tab" role="tab" data-tab="goals" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/></svg><span>Goals</span></button><button class="tab" role="tab" data-tab="ideas" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><span>Ideas</span></button>
+        <span class="nav-g">Learning</span>
+        <button class="tab" role="tab" data-tab="school" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg><span>School</span></button><button class="tab" role="tab" data-tab="french" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>French</span></button><button class="tab" role="tab" data-tab="learn" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6"/></svg><span>Learn</span></button><button class="tab" role="tab" data-tab="docs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><span>Docs</span></button>
         <span class="nav-g">System</span>
-        <button class="tab" role="tab" data-tab="automations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Automations</span></button><button class="tab" role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
+        <button class="tab" role="tab" data-tab="subs" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Subscriptions</span></button><button class="tab" role="tab" data-tab="automations" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Automations</span></button><button class="tab" role="tab" data-tab="settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
       </nav>
       <div class="side-foot"><span class="engine" id="engine">—</span><button class="link" type="button" data-act="guide" aria-label="How HQ works">?</button></div>
     </aside>
@@ -81,7 +78,7 @@
         <p class="quote" id="hype"></p>
         <p class="brief-line" id="brief-line" hidden></p>
       </div>
-      <div class="clock" id="clock" aria-label="Current time">--:--:--</div>
+      <div class="top-r"><button class="wx-chip" id="wx-chip" type="button" hidden></button><div class="clock" id="clock" aria-label="Current time">--:--:--</div></div>
     </header>
 
     <div class="status" id="status" aria-label="Countdowns"></div>
@@ -89,19 +86,32 @@
     
 
     <section id="today" class="view">
-      <div class="glance" id="today-glance" hidden></div>
-      <div class="panel" id="needs">
-        <div class="panel-h"><h2>To do</h2><span class="muted small" id="needs-count">—</span></div>
-        <ul class="items" id="needs-list"></ul>
-        <details class="more" id="needs-more-wrap"><summary id="needs-more">Show all</summary><ul class="items" id="needs-rest"></ul></details>
+      <div class="panel move" id="hero">
+        <div class="move-h"><span class="move-k">Your next move</span><span class="move-when" id="hero-time"></span></div>
+        <h2 class="move-t" id="hero-what"></h2>
+        <p class="move-n" id="hero-note"></p>
+        <p class="move-behind" id="hero-behind" hidden></p>
+        <div class="move-btns"><button class="btn primary" id="hero-focus" type="button">Start focus</button><button class="btn" id="hero-done" type="button">Mark done</button></div>
       </div>
-      <div class="panel" id="plan-panel">
-        <div class="panel-h"><h2>Today</h2><button class="btn mini" id="focus-next" type="button">▶ Focus</button></div>
-        <div class="bar day-prog"><i id="day-bar"></i></div>
-        <p class="hero-sub"><b id="day-done">0</b> of <b id="day-total">0</b> done · <span id="day-kind">—</span> · bed by <span id="day-bed">—</span></p>
-        <ul class="plan" id="plan"></ul>
+      <div class="tiles" id="today-tiles"></div>
+      <div class="today-cols">
+        <div class="today-side">
+        <div class="panel" id="plan-panel">
+          <div class="panel-h"><h2>Today’s plan</h2><span class="muted small"><b id="day-done">0</b> of <b id="day-total">0</b> done</span><button class="proxy" id="focus-next" type="button" tabindex="-1" aria-hidden="true"></button></div>
+          <div class="bar day-prog"><i id="day-bar"></i></div>
+          <p class="hero-sub"><span id="day-kind">—</span> · bed by <span id="day-bed">—</span></p>
+          <ul class="plan" id="plan"></ul>
+        </div>
+        <div class="glance" id="today-glance" hidden></div>
+        </div>
+        <div class="today-side">
+          <div class="panel" id="needs">
+            <div class="panel-h"><h2>Needs you</h2><span class="muted small" id="needs-count">—</span></div>
+            <ul class="items" id="needs-list"></ul>
+            <details class="more" id="needs-more-wrap"><summary id="needs-more">Show all</summary><ul class="items" id="needs-rest"></ul></details>
+          </div>
+        </div>
       </div>
-      <div hidden id="hero"><span id="hero-time"></span><span id="hero-what"></span><span id="hero-note"></span><button id="hero-done" type="button"></button></div>
 
       <div class="panel tonight" id="today-tonight" hidden></div>
       <div class="panel" id="today-rg" hidden></div>
@@ -190,7 +200,6 @@
       <button class="link" id="signout" type="button">Lock</button>
     </footer>
     </div>
-    <button class="fab" type="button" data-act="add" aria-label="Quick add">＋</button>
     <p class="toast" id="toast" role="status" hidden></p>
   </div>
 
@@ -219,25 +228,25 @@
     <p class="muted small" id="focus-note">Phone face down. One thing only.</p>
   </div>
 
-  <script src="vendor/supabase-2.120.0.js?v=126"></script>
-  <script src="config.js?v=126"></script>
-  <script src="plans.js?v=126"></script>
-  <script src="calc.js?v=126"></script>
-  <script src="ui.js?v=126"></script>
-  <script src="prefs.js?v=126"></script>
-  <script src="tabs.js?v=126"></script>
-  <script src="mail.js?v=126"></script>
-  <script src="calendar.js?v=126"></script>
-  <script src="learn-data.js?v=126"></script>
-  <script src="learn.js?v=126"></script>
-  <script src="docs.js?v=126"></script>
-  <script src="school.js?v=126"></script>
-  <script src="extras.js?v=126"></script>
-  <script src="more.js?v=126"></script>
-  <script src="deck.js?v=126"></script>
-  <script src="app.js?v=126"></script>
-  <script src="swipe.js?v=126"></script>
-  <script src="fx.js?v=126"></script>
-  <script src="bottomnav.js?v=126"></script>
+  <script src="vendor/supabase-2.120.0.js?v=127"></script>
+  <script src="config.js?v=127"></script>
+  <script src="plans.js?v=127"></script>
+  <script src="calc.js?v=127"></script>
+  <script src="ui.js?v=127"></script>
+  <script src="prefs.js?v=127"></script>
+  <script src="tabs.js?v=127"></script>
+  <script src="mail.js?v=127"></script>
+  <script src="calendar.js?v=127"></script>
+  <script src="learn-data.js?v=127"></script>
+  <script src="learn.js?v=127"></script>
+  <script src="docs.js?v=127"></script>
+  <script src="school.js?v=127"></script>
+  <script src="extras.js?v=127"></script>
+  <script src="more.js?v=127"></script>
+  <script src="deck.js?v=127"></script>
+  <script src="app.js?v=127"></script>
+  <script src="swipe.js?v=127"></script>
+  <script src="fx.js?v=127"></script>
+  <script src="bottomnav.js?v=127"></script>
 </body>
 </html>
