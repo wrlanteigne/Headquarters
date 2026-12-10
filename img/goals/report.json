@@ -90,5 +90,12 @@
  ],
  "shamal-1": "https://image.yachtbuyer.com/w1440/h672/q90/cs200-370-4520-2110/m2/ow-1/kdeb0a923/model/photo/2093596.jpg",
  "shamal-2": "https://image.yachtbuyer.com/w1920/h620/q90/cs0-620-5000-1610/m1/ow-1/ka4d1c332/model/photo/2093596.jpg",
- "shamal-3": "https://image.yachtbuyer.com/w914/h524/qh/ca/k8febce36/vessel/sale/listing/photo/3731492/one-more-for-sale-1.jpg"
+ "shamal-3": "https://image.yachtbuyer.com/w914/h524/qh/ca/k8febce36/vessel/sale/listing/photo/3731492/one-more-for-sale-1.jpg",
+ "boesch:errors": [
+  "https://www.boat24.com/en/powerboats/boesch/boesch-750-portofino-de-luxe/detail/: HTTP Error 403: Forbidden",
+  "https://image.yachtbuyer.com/w450/h258/qh/ca/m3/ow-1/kfc9971ba/model/photo/1708413.jpg: too small (450px)"
+ ],
+ "boesch-1": "https://image.yachtbuyer.com/w1200/h630/qh/ca/m1/kd058f088/model/photo/1708413.jpg",
+ "boesch-2": "https://image.yachtbuyer.com/w1440/h672/qh/ca/m2/ow-1/k0a9795cd/model/photo/1708413.jpg",
+ "boesch-3": "https://image.yachtbuyer.com/w1920/h620/qh/cs246-375-2782-897/m1/ow-1/k3a9a8c8c/model/photo/1708413.jpg"
 }
