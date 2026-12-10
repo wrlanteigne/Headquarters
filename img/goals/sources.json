@@ -695,48 +695,17 @@
  },
  {
   "id": "okan-house",
-  "note": "4840 Lakeshore Rd, Kelowna listing photo, else Okanagan Lake (Wikimedia Commons)",
+  "note": "Modern lakeview home above Okanagan Lake, Kelowna (Engel & Völkers listing photo)",
   "from": [
    [
     "page",
-    "https://www.rew.ca/properties/4840-lakeshore-road-kelowna-bc"
+    "https://www.engelvoelkers.com/de/en/exposes/68acf26d-5649-5ed8-b2c7-148e4435a735"
    ],
    [
-    "search",
-    "Okanagan Lake Kelowna Lakeshore"
+    "page",
+    "https://www.engelvoelkers.com/ch/en/exposes/310322da-36db-5c80-a8dc-c6678b4a7b58"
    ]
-  ]
- },
- {
-  "id": "okan",
-  "all": 3,
-  "from": [
-   [
-    "search",
-    "Okanagan Lake Kelowna"
-   ],
-   [
-    "search",
-    "horse paddock barn Okanagan"
-   ],
-   [
-    "search",
-    "Kelowna vineyard Okanagan Lake"
-   ]
-  ]
- },
- {
-  "id": "f350",
-  "all": 3,
-  "from": [
-   [
-    "search",
-    "Ford Super Duty F-350 Platinum"
-   ],
-   [
-    "search",
-    "Ford F-350 Super Duty 2023"
-   ]
-  ]
+  ],
+  "refresh": true
  }
 ]
