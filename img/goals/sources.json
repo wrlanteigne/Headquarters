@@ -778,6 +778,25 @@
     "search",
     "Pays-d'Enhaut Rossinière"
    ]
+  ],
+  "done": true
+ },
+ {
+  "id": "chav",
+  "all": 3,
+  "from": [
+   [
+    "search",
+    "Chavannes-près-Renens"
+   ],
+   [
+    "search",
+    "Chavannes-près-Renens Lac Léman"
+   ],
+   [
+    "search",
+    "Ouest lausannois Renens"
+   ]
   ]
  }
 ]
