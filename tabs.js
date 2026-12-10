@@ -328,7 +328,7 @@
     const openShift = () => sheet('One shift',
       one('One 9-hour shift', 'Meadow Park, after tax', money(shift)),
       head('What things cost in shifts', '5 shifts a week, 48 weeks a year'),
-      ...[['The Purosangue', cost(/Purosangue/)], ['Lake Zug house', cost(/Lake Zug house/)], ['Never have to work', 1.5e6], [lvTop ? lvTop.name : 'Everything', target]].filter((x) => x[1] && shift)
+      ...[['Her 911 Turbo S', cost(/911 Turbo S/)], ['Lake Zug house', cost(/Lake Zug house/)], ['Never have to work', 1.5e6], [lvTop ? lvTop.name : 'Everything', target]].filter((x) => x[1] && shift)
         .map(([n, c]) => row(n, big(c), Math.round(c / shift).toLocaleString('en-CA') + ' shifts', Math.round(c / shift / 240).toLocaleString('en-CA') + ' years')),
       foot('A job pays per hour. A business can pay while you sleep: that is the way to the big goals.'));
     const openDbl = () => { const rows = []; for (let v = worth, i = 1; v > 0 && v < target && i < 40; i++) { v = Math.min(v * 2, target); rows.push(row('Doubling ' + i, '', big(v))); }
@@ -340,7 +340,7 @@
     const fg = el('div', 'spots');
     tile('Your money’s pay', money(worth * DRAW / 365, 2), 'a day, if it were invested', openDay, '', fg);
     tile('TFSA in 30 years', big(grow(30)), 'adding ' + money(tfsaAdd) + ' a payday', openGrow, '', fg);
-    tile('One shift', shift ? money(shift) : '—', cost(/Purosangue/) && shift ? 'the Purosangue is ' + Math.round(cost(/Purosangue/) / shift).toLocaleString('en-CA') + ' shifts' : 'take-home', openShift, '', fg);
+    tile('One shift', shift ? money(shift) : '—', cost(/911 Turbo S/) && shift ? 'her 911 is ' + Math.round(cost(/911 Turbo S/) / shift).toLocaleString('en-CA') + ' shifts' : 'take-home', openShift, '', fg);
     tile('Doublings to ' + big(target), doubles.toFixed(1), 'money doubles about every 10 years at 7%', openDbl, '', fg);
     fun.append(fg);
     box.replaceChildren(p, iop, fun);
