@@ -69,43 +69,40 @@
  "pista-6": "kept",
  "pista-7": "kept",
  "zug-house": "kept",
- "pem-house:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pem-house": "FAILED",
- "pem-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Mount_Currie_%28British_Columbia%29.jpg/1280px-Mount_Currie_%28British_Columbia%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pem-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/19/Rocky_lake_shore_%28Unsplash%29.jpg/1280px-Rocky_lake_shore_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pem-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/View_from_Joffre_Lakes_Provincial_Park_Trail.jpg/1280px-View_from_Joffre_Lakes_Provincial_Park_Trail.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "pemc-1:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-1": "FAILED",
- "pemc-2:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263205551/4c5fd121b4ad4e3792054f36f77e18d4.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-2": "FAILED",
- "pemc-3:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263171208/6439dc9758ba4496b0da11e89bbe4aee.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-3": "FAILED",
- "pemc-4:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263145870/7416bf75f776423da631d0f1e2bd7322.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-4": "FAILED",
- "pemc-5:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263157012/da8a924b51d14171ab1ffd6f35bc28d9.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-5": "FAILED",
- "pemc-6:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263186321/511176f4cb1f4c5793f384722bd94091.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-6": "FAILED",
- "pemc-7:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263171223/2f7dcb02377b4701a87107269a8473e7.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-7": "FAILED",
- "pemc-8:errors": [
-  "https://media.realtylink.org/images/consumersite/property/263120177/5bcdc95cc1c7400593bd61cf145a4eee.jpeg?width=1200&hei: HTTP Error 400: Bad Request"
- ],
- "pemc-8": "FAILED"
+ "pem-house": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg",
+  "bytes": 113992
+ },
+ "pemc-1": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg",
+  "bytes": 113992
+ },
+ "pemc-2": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263205551/4c5fd121b4ad4e3792054f36f77e18d4.jpeg",
+  "bytes": 142972
+ },
+ "pemc-3": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263171208/6439dc9758ba4496b0da11e89bbe4aee.jpeg",
+  "bytes": 75952
+ },
+ "pemc-4": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263145870/7416bf75f776423da631d0f1e2bd7322.jpeg",
+  "bytes": 91398
+ },
+ "pemc-5": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263157012/da8a924b51d14171ab1ffd6f35bc28d9.jpeg",
+  "bytes": 91990
+ },
+ "pemc-6": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263186321/511176f4cb1f4c5793f384722bd94091.jpeg",
+  "bytes": 125046
+ },
+ "pemc-7": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263171223/2f7dcb02377b4701a87107269a8473e7.jpeg",
+  "bytes": 51420
+ },
+ "pemc-8": {
+  "ok": "https://media.realtylink.org/images/consumersite/property/263120177/5bcdc95cc1c7400593bd61cf145a4eee.jpeg",
+  "bytes": 99960
+ }
 }
