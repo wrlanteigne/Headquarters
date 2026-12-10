@@ -1623,3 +1623,6 @@ body.no-motion .reel-card img { animation: none; }
 /* Today: add a shift form in the Meadow Park shifts sheet */
 .sh-form { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 12px; margin-bottom: 12px; }
 .sh-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 10px; }
+/* Road plans: the steps inside a stop are not stops themselves */
+.lg-levels .jr-steps li { counter-increment: none; }
+.journey .jr-detail, .journey .jr-steps { overflow: visible; max-height: none; }
