@@ -181,7 +181,10 @@ body.theme-dusk #docs-root > .gd-band { padding: 20px 18px 20px !important; bord
 .gl-rv { font-size: 16px; white-space: nowrap; }
 @media (max-width: 1099px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .today-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 899px) {
-  .top-r { flex-direction: column-reverse; align-items: flex-end; gap: 6px; }
+  /* On a phone the chip and clock get their own row, so the date and greeting keep the full width */
+  .top { flex-wrap: wrap; }
+  .top > div:first-child { flex: 1 1 100%; }
+  .top-r { flex: 1 1 100%; justify-content: space-between; }
   .move { padding: 18px; }
   .move-btns .btn.primary { flex: 1 1 100%; }
 }
