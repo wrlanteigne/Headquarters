@@ -719,7 +719,21 @@
       if (i === curIdx) li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%'));
       // Every stop says what it gives you and how to get there, so the whole road reads as a plan
       if (x.takes) li.append(el('p', 'jr-takes', x.takes));
-      if (x.how && !(i < curIdx || curIdx < 0)) li.append(el('p', 'jr-how', 'How: ' + x.how));
+      const ahead = !(i < curIdx || curIdx < 0);
+      if (x.how && ahead) li.append(el('p', 'jr-how', 'How: ' + x.how));
+      // Tap a stop for the full plan: the steps, a rough timeline, what changes and what to watch out for
+      if (ahead && (x.steps || x.when || x.watch)) {
+        const d = el('div', 'jr-detail');
+        if (x.when) d.append(el('p', 'jr-when', '⏱ ' + x.when));
+        if (x.steps && x.steps.length) { const ol = el('ol', 'jr-steps'); x.steps.forEach((t) => ol.append(el('li', '', t))); d.append(ol); }
+        if (x.changes) d.append(el('p', 'jr-changes', '✦ ' + x.changes));
+        if (x.watch) d.append(el('p', 'jr-watch', '⚠ ' + x.watch));
+        li.append(d, el('span', 'jr-toggle', i === curIdx ? 'Hide the plan' : 'See the plan ›'));
+        li.classList.add('has-plan'); if (i === curIdx) li.classList.add('open');
+        li.tabIndex = 0; li.setAttribute('role', 'button');
+        const tog = (e) => { if (e.target.closest('a')) return; li.classList.toggle('open'); li.querySelector('.jr-toggle').textContent = li.classList.contains('open') ? 'Hide the plan' : 'See the plan ›'; };
+        li.addEventListener('click', tog); li.addEventListener('keydown', (e) => { if (e.key === 'Enter') tog(e); });
+      }
       lv.append(li);
     });
     const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Level ' + ((curIdx < 0 ? L.levels.length : curIdx) + 1) + ' of ' + L.levels.length));

@@ -1548,6 +1548,17 @@ body.no-motion .reel-card img { animation: none; }
 .journey .jr-how { margin: 3px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
 .journey li.done .jr-takes { opacity: .7; }
 .journey li.later .lg-lt { opacity: .85; }
+.journey li.has-plan { cursor: pointer; }
+.journey .jr-detail { display: none; margin: 8px 0 2px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.035); border: 1px solid var(--line); }
+.journey li.open .jr-detail { display: block; animation: jrIn .25s ease-out; }
+@keyframes jrIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.journey .jr-when { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: rgb(var(--acc-rgb)); }
+.journey .jr-steps { margin: 0 0 6px; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.journey .jr-steps li { padding: 1px 0; }
+.journey .jr-steps li::before { display: none; }
+.journey .jr-changes, .journey .jr-watch { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.journey .jr-watch { color: #E6A565; }
+.journey .jr-toggle { display: inline-block; margin-top: 4px; font-size: 12px; color: rgb(var(--acc-rgb)); }
 .journey li.done::before { background: rgb(var(--acc-rgb)); border-color: rgb(var(--acc-rgb)); }
 .journey li.here::before { background: rgb(var(--acc-rgb)); border-color: rgba(var(--acc-rgb), .35); box-shadow: 0 0 0 6px rgba(var(--acc-rgb), .18); animation: jrPulse 2s ease-out infinite; }
 @keyframes jrPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc-rgb), .5); } 100% { box-shadow: 0 0 0 12px rgba(var(--acc-rgb), 0); } }
