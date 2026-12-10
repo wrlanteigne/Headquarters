@@ -69,40 +69,9 @@
  "pista-6": "kept",
  "pista-7": "kept",
  "zug-house": "kept",
- "pem-house": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg",
-  "bytes": 113992
- },
- "pemc-1": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263183252/4fce0e6efe3e4f44a07fe545421b5335.jpeg",
-  "bytes": 113992
- },
- "pemc-2": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263205551/4c5fd121b4ad4e3792054f36f77e18d4.jpeg",
-  "bytes": 142972
- },
- "pemc-3": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263171208/6439dc9758ba4496b0da11e89bbe4aee.jpeg",
-  "bytes": 75952
- },
- "pemc-4": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263145870/7416bf75f776423da631d0f1e2bd7322.jpeg",
-  "bytes": 91398
- },
- "pemc-5": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263157012/da8a924b51d14171ab1ffd6f35bc28d9.jpeg",
-  "bytes": 91990
- },
- "pemc-6": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263186321/511176f4cb1f4c5793f384722bd94091.jpeg",
-  "bytes": 125046
- },
- "pemc-7": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263171223/2f7dcb02377b4701a87107269a8473e7.jpeg",
-  "bytes": 51420
- },
- "pemc-8": {
-  "ok": "https://media.realtylink.org/images/consumersite/property/263120177/5bcdc95cc1c7400593bd61cf145a4eee.jpeg",
-  "bytes": 99960
- }
+ "pem-house": "kept",
+ "pem-4": "kept",
+ "pem-5": "kept",
+ "pem-1": "kept",
+ "pem-3": "kept"
 }
