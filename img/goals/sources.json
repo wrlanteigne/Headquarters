@@ -818,5 +818,27 @@
    ]
   ],
   "done": true
+ },
+ {
+  "id": "boesch",
+  "all": 4,
+  "from": [
+   [
+    "page",
+    "https://www.boat24.com/en/powerboats/boesch/boesch-750-portofino-de-luxe/detail/601357/"
+   ],
+   [
+    "page",
+    "https://www.yachtbuyer.com/en-us/boesch/new/b750-portofino-de-luxe"
+   ],
+   [
+    "search",
+    "Boesch motorboat mahogany"
+   ],
+   [
+    "search",
+    "Boesch Portofino"
+   ]
+  ]
  }
 ]
