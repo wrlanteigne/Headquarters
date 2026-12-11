@@ -1140,13 +1140,14 @@
         const d = pts.map(([k, v], i) => (i ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
         g += '<path class="ar" d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0).toFixed(1) + ' L' + X(0) + ' ' + Y(0).toFixed(1) + 'z"/><path class="cv" d="' + d + '"/>';
         // Every road stop the line crosses gets a dot; names only where there is room, and always for the one you picked
-        let lastX = -1e9; const marks = [];
+        let lastX = -1e9, lab = ''; const marks = [];
         targets.forEach((x) => { const m = mTo(x.amount); if (m === Infinity || m > n) return; marks.push({x, m}); });
         marks.forEach(({x, m}) => {
           const cx = X(m), cy = Y(x.amount), sel = tg && x.name === tg.name;
           g += '<circle class="' + (sel ? 'mk sel' : 'mk') + '" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (sel ? 5.5 : 3.5) + '"/>';
-          if (sel || cx - lastX > (ph ? 150 : 130)) { const right = cx > W - (ph ? 130 : 200); g += '<text class="' + (sel ? 'ml sel' : 'ml') + '" x="' + (right ? cx - 6 : cx + 8).toFixed(1) + '" y="' + Math.min(cy + 19, H - B - 8).toFixed(1) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(x.name) + '</text>'; lastX = cx; }
+          if (sel || cx - lastX > (ph ? 150 : 130)) { const right = cx > W - (ph ? 130 : 200); lab += '<text class="' + (sel ? 'ml sel' : 'ml') + '" x="' + (right ? cx - 6 : cx + 8).toFixed(1) + '" y="' + Math.min(cy + 19, H - B - 8).toFixed(1) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(x.name) + '</text>'; lastX = cx; }
         });
+        g += lab; // names after every dot, so no dot sits on top of a name
         if (tg) { const ty = Y(tg.amount); g = '<line class="tgt" x1="' + L + '" x2="' + (W - R) + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"/>' + g; }
         g += '<circle class="st" cx="' + X(0) + '" cy="' + Y(have).toFixed(1) + '" r="4"/>';
         fig.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Projected total from ' + Y0 + ' to ' + (Y0 + yrs)) + '"><defs><linearGradient id="gqsmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B67F" stop-opacity=".22"/><stop offset="1" stop-color="#E0B67F" stop-opacity="0"/></linearGradient></defs>' + g + '</svg>';
