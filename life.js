@@ -60,6 +60,7 @@
     gaps.forEach((g) => c.append(el('p', 'pw-p', nice(g.from) + ' shift, then ' + nice(g.to) + ': about ' + g.hours + ' hours to sleep. Ask to swap one if you can; if not, ' + nice(g.to) + ' becomes a minimum day.')));
     return c;
   }
+  function foodText(kind) { try { return window.HQ_FOOD ? window.HQ_FOOD.today(kind) : null; } catch (e) { return null; } }
   function bodyText(kind) { try { const nb = night(today()); if (nb && nb.short) return 'Mobility · 10 min (short night ahead: save the energy)'; const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
   function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
 
@@ -80,7 +81,7 @@
 
   function threeCard(t, r, P) {
     const approved = !!(r && r.approved_at), hard = !!(r && r.hard_day);
-    const all = approved || hard ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind))));
+    const all = approved || hard ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind), foodText(P.kind))));
     const list = all.filter((x) => !x.displaced), kept = all.filter((x) => x.displaced);
     const {c, h} = card(hard ? 'Hard day' : 'Today’s three',
       hard ? (r.hard_reason ? label(HARD, r.hard_reason) + ' · ' : '') + 'The minimum, and a check-in tonight.' : approved ? '' : 'Suggested from today’s plan. Tap one to change it, then approve.');
@@ -110,7 +111,7 @@
       fb.append(btn('Use a new three', 'btn primary', () => {
         // Keep what's done; fill the rest from the new plan, skipping areas already done; what the shift pushed out is a work clash
         const done = list.filter((x) => x.status === 'done'), areas = new Set(done.map((x) => x.area));
-        const fresh = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind)).filter((x) => !areas.has(x.area)).slice(0, Math.max(1, 3 - done.length)).map((x, j) => Object.assign({}, x, {id: 'n' + Date.now() + j}));
+        const fresh = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind), foodText(P.kind)).filter((x) => !areas.has(x.area)).slice(0, Math.max(1, 3 - done.length)).map((x, j) => Object.assign({}, x, {id: 'n' + Date.now() + j}));
         const out = list.filter((x) => x.status !== 'done').map((x) => Object.assign({}, x, {status: 'conflict', displaced: true}));
         save(t, {mode: P.kind, commitments: done.concat(fresh, kept, out)}, 'New three for the new day.');
       }), btn('Keep mine', 'btn', () => save(t, {mode: P.kind})));

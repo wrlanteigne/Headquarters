@@ -640,3 +640,36 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .bd-sn, .bd-x { color: var(--muted); font-size: 13px; text-align: center; }
 .pw-bad { color: var(--red) !important; }
 .pw-warn { border: 1px solid rgba(217, 138, 127, .35) !important; }
+
+/* ---------- Food (v146) ---------- */
+#food-root { display: flex; flex-direction: column; gap: 18px; max-width: 980px; }
+.fd-v { display: flex; flex-direction: column; gap: 12px; }
+.fd-tabs { margin-top: -4px; }
+.fd-slot { display: grid; grid-template-columns: 120px 1fr; gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+.fd-sl { font-size: 14px; } .fd-sw2 { grid-column: 1; font-size: 12.5px; color: var(--muted); }
+.fd-slot .fd-card { grid-column: 2; grid-row: 1 / span 2; }
+.fd-alt { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.fd-alt .link, .fd-skills .link { background: none; border: 0; color: var(--amber); font: inherit; font-size: 13px; cursor: pointer; padding: 4px 0; min-height: 32px; }
+.fd-card { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; cursor: pointer; min-height: 44px; }
+.fd-card:hover { border-color: var(--line2); }
+.fd-cn { font-size: 15px; } .fd-cm { font-size: 12.5px; color: var(--muted); }
+.fd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.fd-h { margin: 8px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+.fd-ing { list-style: none; margin: 0; padding: 0; }
+.fd-ing li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.fd-ing li > span:first-of-type { flex: 1; }
+.fd-ing li.is-have > span:first-child { color: var(--muted); }
+.fd-ing input { width: 20px; height: 20px; accent-color: var(--amber); }
+.fd-q { color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.fd-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 14.5px; line-height: 1.5; }
+.fd-sw { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--fg); }
+.fd-sec { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.fd-list { display: flex; flex-direction: column; gap: 6px; }
+.fd-r { display: flex; flex-direction: column; gap: 8px; }
+.fd-pre { white-space: pre-line; }
+.fd-skills { list-style: none; margin: 0; padding: 0; }
+.fd-skills li { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.fd-skills .pw-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line2); display: block; }
+.fd-skills li.is-done .pw-dot { background: var(--amber); border-color: var(--amber); }
+.fd-skills li.is-later { opacity: .55; }
+@media (max-width: 899px) { .fd-slot { grid-template-columns: 1fr; } .fd-slot .fd-card, .fd-alt { grid-column: 1; grid-row: auto; } }

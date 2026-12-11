@@ -133,6 +133,12 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Ahead.** `calc.recoveryGaps()` (tested): a shift, then another the next day, with under 7 hours to sleep between, shows "Short recovery ahead" on Today. Before a short night the body commitment becomes mobility.
 - **LiftLog.** Retired Dec 2026. It kept `liftlog.v1` in the browser's storage on the same site; Life › Training offers a one-time import on a device that still has it (sessions with LiftLog's exercise names, ticked runs, bodyweights into days without one). `hq_liftlog_imported` stops the offer.
 
+## Food (Project William Phase B, v146)
+
+- **What.** `food.js` (HQ_FOOD), its own tab after Life: Today (what to eat by the shape of the day: early shift = made last night; late shift = big meal by 2 pm + packed dinner; day off = cook one batch), This week (pick recipes → one grocery list by shop section, minus what's in the pantry; staples are a "check you have"; prep plan), Recipes (11 beginner recipes with quantities, half/double, steps, times, per-serving estimates, storage, swaps, the skill each teaches; "I cooked it", "Save to my recipes", add your own), What I have (pantry → recipes ranked by what's missing), Skills (a ladder: level 2 opens after 3 different level-1 recipes).
+- **Rules.** Protein 110–135 g a day (provisional). No calorie target: kcal are estimates to learn portions. No prices (no budget set). Kept out: honey, bread, Greek and plain yogurt.
+- **State.** `settings.food` = `{pantry, cooked: [{id, date}], saved, custom, week}`. Today's food commitment comes from `HQ_FOOD.today(kind)`; "I cooked it" closes it. Classes `fd-`.
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.

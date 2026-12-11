@@ -251,14 +251,14 @@
   // Pure helpers for the day's three commitments, the minimum day, check-ins and the return protocol. Tested.
   const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
   // Three commitments suggested from the day's plan rows: Economics, body, food. Always editable before they are approved.
-  function proposeThree(rows, kind, task, body) {
+  function proposeThree(rows, kind, task, body, food) {
     const shiftDay = /^shift/.test(kind || '');
     const study = (rows || []).find((r) => r.type === 'study'), move = (rows || []).find((r) => r.type === 'move'), pack = (rows || []).find((r) => r.key === 'pack');
     const t = task ? String(task).replace(/^Late: /, '') : '';
     return [
       {id: 'c1', area: 'econ', text: 'Economics · ' + (t || (study ? 'next lesson' : '20 minutes')), at: study ? study.time : (shiftDay ? 'After work' : ''), status: null},
       {id: 'c2', area: 'body', text: body || (move ? move.what : shiftDay ? 'Stretch · 10 min' : 'Move · 45 min (gym, run or walk)'), at: move ? move.time : '', status: null},
-      {id: 'c3', area: 'food', text: shiftDay ? 'Eat before work, pack food and water' : 'Three real meals', at: pack ? pack.time : '', status: null}
+      {id: 'c3', area: 'food', text: food || (shiftDay ? 'Eat before work, pack food and water' : 'Three real meals'), at: pack ? pack.time : '', status: null}
     ];
   }
   // The minimum day: food and water, one small study step (none when sick), sleep. Accountability stays: it still gets a check-in.
