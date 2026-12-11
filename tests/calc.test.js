@@ -149,5 +149,11 @@ test('next move: a step with no clock time is still picked when it is first', ()
   assert.equal(C.pickNext([{time: 'Any time', what: 'Stretch', done: false}], at(9, 0)).next.what, 'Stretch');
 });
 
+// Goals what-if
+test('what-if: with no growth it is plain addition', () => assert.equal(C.grow(1000, 100, 0, 12), 2200));
+test('what-if: growth compounds monthly', () => assert.ok(Math.abs(C.grow(1000, 0, 0.12, 12) - 1126.83) < 0.01));
+test('what-if: months to a target', () => { assert.equal(C.monthsTo(0, 500, 0, 6000), 12); assert.equal(C.monthsTo(5000, 500, 0, 5000), 0); assert.equal(C.monthsTo(100, 0, 0, 1000), Infinity); });
+test('what-if: the month found is the first one that reaches the target', () => { const n = C.monthsTo(2000, 300, 0.05, 50000); assert.ok(C.grow(2000, 300, 0.05, n) >= 50000 && C.grow(2000, 300, 0.05, n - 1) < 50000); });
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

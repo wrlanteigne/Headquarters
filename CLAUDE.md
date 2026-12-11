@@ -68,6 +68,13 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Obsidian** (Settings › Theme) is Dusk with other tokens: `body.theme-dusk.theme-obsidian` at the end of `dusk.css`. Near-black, no sky or mountains. Anything built for Dusk works in Obsidian as long as it uses the tokens.
 - To look at a change before it is live: serve the repo locally and swap `vendor/supabase-*.js` for a stand-in that returns made-up rows (Playwright `route`). The real site needs William's login.
 
+## Goals (v130)
+
+- **Chapters.** `life_goals.chapters` is a list of `{name, from}`, where `from` is the name of the stop a chapter starts at. A heading is drawn above that stop. No `chapters`, no headings.
+- **Road zoom.** "Next stops" shows the stop before the current one and the three after it; "Whole road" shows all. The choice lives in memory only.
+- **What if.** Two sliders and a growth rate draw the saved total over 30 years against the next stops. The sums are `grow()` and `monthsTo()` in `calc.js` (tested). It never writes to Supabase; the slider values are remembered on the device in `hq_whatif`.
+- **Vision.** The button on the Goals hero opens the hero photos full screen. Arrow keys or a tap move on, Esc leaves. No auto-play, no captions beyond the name and its stop.
+
 ## Decided against (don't re-propose without a new reason)
 
 - A framework, TypeScript or a bundler: 10,000 lines, one user, no build step is a feature.

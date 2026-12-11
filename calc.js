@@ -197,5 +197,16 @@
     if (n < 0) return {next: null, behind: 0, started: false};
     return {next: rows[n], behind: open.filter((i) => i !== n && at[i] != null && at[n] != null && at[i] < at[n]).length, started: at[n] != null && at[n] <= nowM};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, G};
+  // What-if arithmetic for Goals. It never reads or changes real accounts.
+  // The total after n months of one steady monthly amount, growing at a yearly rate.
+  function grow(have, monthly, rate, n) { const m = rate / 12; return m ? have * Math.pow(1 + m, n) + monthly * (Math.pow(1 + m, n) - 1) / m : have + monthly * n; }
+  // Months until the total first reaches a target: 0 if it is already there, Infinity if it isn't reached within 100 years.
+  function monthsTo(have, monthly, rate, target) {
+    if (have >= target) return 0;
+    let lo = 0, hi = 1200; if (grow(have, monthly, rate, hi) < target) return Infinity;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (grow(have, monthly, rate, mid) >= target) hi = mid; else lo = mid; }
+    return hi;
+  }
+
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, grow, monthsTo, G};
 })();

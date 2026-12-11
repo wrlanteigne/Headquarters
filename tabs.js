@@ -861,7 +861,12 @@
     // Each thing waits at its own stop, or at the first savings stop that covers it
     const savedLv = LV.filter((x) => x.kind !== 'profit');
     const stopFor = (a) => (a.st.k === 'family' ? null : lvlFor(a.g) || savedLv.find((x) => x.amount >= a.st.at) || savedLv[savedLv.length - 1]);
+    // Chapters group the stops; they are named in the plan itself (`chapters`: a name and the stop it starts from)
+    const CHP = (L.chapters || []).filter((c) => c && c.name && c.from);
+    const nearStop = (i) => (curIdx < 0 ? i >= LV.length - 4 : i >= curIdx - 1 && i <= curIdx + 3);
     LV.forEach((x, i) => {
+      const chap = CHP.find((c) => c.from === x.name);
+      if (chap) { const h = el('li', 'jr-ch', chap.name); h.setAttribute('role', 'presentation'); lv.append(h); }
       const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
       const li = el('li', (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later') + ' gx-rv');
       const lt = el('div', 'lg-lt'); lt.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
@@ -893,12 +898,70 @@
         const tog = (e) => { if (e.target.closest('a')) return; li.classList.toggle('open'); li.querySelector('.jr-toggle').textContent = li.classList.contains('open') ? 'Hide the plan' : 'See the plan ›'; };
         li.addEventListener('click', tog); li.addEventListener('keydown', (e) => { if (e.key === 'Enter') tog(e); });
       }
+      if (!nearStop(i)) li.classList.add('jr-far');
       lv.append(li);
     });
+    // A chapter heading hides with its stops when the road is zoomed in
+    [...lv.children].forEach((n, k, a) => { if (!n.classList.contains('jr-ch')) return; let far = true; for (let j = k + 1; j < a.length && !a[j].classList.contains('jr-ch'); j++) if (!a[j].classList.contains('jr-far')) far = false; if (far) n.classList.add('jr-far'); });
     const road = el('div', 'panel lg gx-roadp');
     const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Stop ' + stopN + ' of ' + LV.length));
+    // Zoom: the next few stops, or the whole road
+    const zoom = el('div', 'jr-zoom'); zoom.setAttribute('role', 'group'); zoom.setAttribute('aria-label', 'How much of the road to show');
+    const setZoom = (z) => { roadZoom = z; lv.classList.toggle('jr-near', z === 'near'); [...zoom.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.z === z))); };
+    [['near', 'Next stops'], ['all', 'Whole road']].forEach(([z, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.z = z; b.addEventListener('click', () => setZoom(z)); zoom.append(b); });
+    jh.append(zoom); setZoom(roadZoom);
     road.append(jh, lv);
-    box.replaceChildren(...[hero, mapSec.children.length ? mapSec : null, placeSec, p, road].filter(Boolean));
+
+    // ── What if: move two amounts and see when each stop is reached. It only does arithmetic; nothing is saved to the plan or the accounts. ──
+    const wi = el('section', 'panel lg gx-wi'); const calc = window.HQ_CALC;
+    const targets = LV.filter((x) => x.kind !== 'profit' && x.amount > have);
+    if (calc && calc.monthsTo && targets.length) {
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+      const keep = () => { try { localStorage.setItem('hq_whatif', JSON.stringify(wiS)); } catch (e) { /* private mode: the what-if just isn't remembered */ } };
+      const wh = el('div', 'panel-h'); wh.append(el('h2', '', 'What if'), el('span', 'muted small', 'Arithmetic only. Nothing here changes your plan or your accounts.'));
+      const ctl = el('div', 'wi-ctl'), out = el('div', 'wi-out'), chart = el('figure', 'wi-chart'), say = el('p', 'wi-say');
+      const slider = (key, label, max, step) => { const w = el('label', 'wi-sl'); const top = el('span', 'wi-sl-t'); const v = el('b', '', money(wiS[key])); top.append(label, v); const r = el('input'); r.type = 'range'; r.min = 0; r.max = max; r.step = step; r.value = wiS[key]; r.addEventListener('input', () => { wiS[key] = +r.value; v.textContent = money(wiS[key]); keep(); draw(); }); w.append(top, r); return w; };
+      const gr = el('div', 'jr-zoom wi-g'); gr.setAttribute('role', 'group'); gr.setAttribute('aria-label', 'Growth a year');
+      [0.03, 0.05, 0.07].forEach((g) => { const b = el('button', '', Math.round(g * 100) + '%'); b.type = 'button'; b.addEventListener('click', () => { wiS.g = g; keep(); draw(); }); b.dataset.g = g; gr.append(b); });
+      const pickT = el('select', 'wi-pick'); pickT.setAttribute('aria-label', 'Stop to highlight'); targets.forEach((x) => { const o = el('option', '', x.name + ' · ' + big(x.amount)); o.value = x.name; pickT.append(o); });
+      if (!targets.some((x) => x.name === wiS.t)) wiS.t = targets[0].name; pickT.value = wiS.t; pickT.addEventListener('change', () => { wiS.t = pickT.value; keep(); draw(); });
+      const draw = () => {
+        const add = wiS.save + wiS.biz, T = targets.find((x) => x.name === wiS.t) || targets[0], yrs = 30, W = 720, H = 300, Lp = 6, R = 190, Tp = 12, B = 24;
+        const shown = targets.slice(0, 5).concat(targets.includes(T) && targets.indexOf(T) > 4 ? [T] : []);
+        const lo = Math.log10(Math.max(1000, have * 0.8)), hi = Math.log10(Math.max(...shown.map((x) => x.amount)) * 1.4);
+        const X = (y) => Lp + y / yrs * (W - Lp - R), Y = (v) => Tp + (1 - (Math.log10(Math.max(v, 1)) - lo) / (hi - lo)) * (H - Tp - B), now = new Date();
+        const yearAt = (m) => new Date(now.getFullYear(), now.getMonth() + m, 1).getFullYear();
+        let d = ''; for (let m = 0; m <= yrs * 12; m += 3) d += (m ? ' L' : 'M') + X(m / 12).toFixed(1) + ' ' + Math.max(Tp, Y(calc.grow(have, add, wiS.g, m))).toFixed(1);
+        const marks = shown.map((x) => { const mo = calc.monthsTo(have, add, wiS.g, x.amount), y = Y(x.amount).toFixed(1), sel = x === T ? ' sel' : ''; return '<line class="wi-t' + sel + '" x1="' + Lp + '" x2="' + (W - R + 6) + '" y1="' + y + '" y2="' + y + '"/><text class="wi-n' + sel + '" x="' + (W - R + 14) + '" y="' + (+y + 4) + '">' + esc(x.name) + '</text>' + (mo / 12 <= yrs ? '<circle class="wi-d' + sel + '" cx="' + X(mo / 12).toFixed(1) + '" cy="' + y + '" r="4"/><text class="wi-y' + sel + '" x="' + X(mo / 12).toFixed(1) + '" y="' + (+y - 9) + '" text-anchor="middle">' + yearAt(mo) + '</text>' : ''); }).join('');
+        chart.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Savings over thirty years against the next stops on the road">' + [0, 10, 20, 30].map((y) => '<text class="wi-x" x="' + X(y) + '" y="' + (H - 5) + '" text-anchor="' + (y ? 'middle' : 'start') + '">' + (now.getFullYear() + y) + '</text>').join('') + '<line class="wi-ax" x1="' + Lp + '" x2="' + (W - R + 6) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/>' + marks + '<path class="wi-c" d="' + d + '"/></svg>';
+        const mo = calc.monthsTo(have, add, wiS.g, T.amount);
+        say.replaceChildren('Putting away ', el('b', '', money(add) + ' a month'), ', ', el('b', '', T.name), ' (' + big(T.amount) + ') is reached ', el('b', '', mo === Infinity ? 'not within 100 years' : 'in ' + yearAt(mo)), mo === Infinity || !mo ? '.' : ', ' + Math.floor(mo / 12) + ' years and ' + (mo % 12) + ' months from now.');
+        [...gr.children].forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === wiS.g)));
+      };
+      ctl.append(slider('save', 'Saved from pay each month', 3000, 50), slider('biz', 'Added from the business each month', 40000, 500), el('p', 'wi-k', 'Growth a year'), gr, el('p', 'wi-k', 'Stop to highlight'), pickT);
+      out.append(chart, say);
+      const grid = el('div', 'wi-grid'); grid.append(ctl, out);
+      wi.append(wh, grid, el('p', 'wi-fine', 'How this is worked out: one steady monthly amount, growing at the rate chosen, starting from the ' + big(have) + ' saved today. Real returns go up and down from year to year. This is arithmetic, not advice.'));
+      draw();
+    }
+
+    // ── Vision: the photographs alone, full screen. Arrow keys or a tap move on; Esc leaves. ──
+    if (slides.length) {
+      const vb = el('button', 'gx-vision', 'Vision'); vb.type = 'button';
+      vb.addEventListener('click', (ev) => {
+        ev.stopPropagation(); let k = 0; const ov = el('div', 'gx-vz'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Vision'); ov.tabIndex = -1;
+        const ims = slides.map((x) => { const im = pic(x.g.photo, x.g.name, true); im.className = 'gx-vz-im'; ov.append(im); return im; });
+        const prog = el('div', 'gx-vz-p'); slides.forEach(() => prog.append(el('i'))); const cap = el('div', 'gx-vz-t'); const x = el('button', 'gx-vz-x', 'Leave'); x.type = 'button';
+        const show = (n) => { k = (n + slides.length) % slides.length; ims.forEach((im, i) => im.classList.toggle('on', i === k)); [...prog.children].forEach((d, i) => d.classList.toggle('on', i <= k)); const s = slides[k], st = stopFor(s); cap.replaceChildren(el('h2', '', short(s.g)), el('p', '', st ? st.name : '')); };
+        const prevOv = document.body.style.overflow;
+        const close = () => { ov.remove(); document.removeEventListener('keydown', key, true); document.body.style.overflow = prevOv; vb.focus(); };
+        const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); show(k + 1); } else if (e.key === 'ArrowLeft') { e.stopPropagation(); show(k - 1); } };
+        ov.addEventListener('click', (e) => { if (e.target.closest('.gx-vz-x')) close(); else show(k + 1); });
+        ov.append(prog, cap, x); document.body.append(ov); document.body.style.overflow = 'hidden'; document.addEventListener('keydown', key, true); show(0); ov.focus();
+      });
+      hero.append(vb);
+    }
+    box.replaceChildren(...[hero, mapSec.children.length ? mapSec : null, placeSec, p, road, wi.children.length ? wi : null].filter(Boolean));
 
     // Things fade up as you reach them; the big number counts up the first time you see it
     const rv = [...box.querySelectorAll('.gx-rv')];
@@ -909,7 +972,10 @@
       if (window.HQ_DECK && window.HQ_DECK.countUp) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); window.HQ_DECK.countUp(bigN, number, big, 1600); } }); once.observe(hero); }
     }
   }
-  let lifeSig = '', heroIdx = 0, heroTimer = 0, peek = false;
+  let lifeSig = '', heroIdx = 0, heroTimer = 0, peek = false, roadZoom = 'near';
+  // The what-if amounts are remembered on this device only; they are not part of the plan
+  let wiS = {save: 500, biz: 0, g: 0.05, t: ''};
+  try { const w = JSON.parse(localStorage.getItem('hq_whatif') || 'null'); if (w && typeof w.save === 'number' && typeof w.biz === 'number' && [0.03, 0.05, 0.07].includes(w.g)) wiS = {save: w.save, biz: w.biz, g: w.g, t: String(w.t || '')}; } catch (e) { /* keep the defaults */ }
 
   window.HQ_TABS = {
     render(ctx) {
