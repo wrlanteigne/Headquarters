@@ -450,5 +450,22 @@ test('briefing: free time on a late-shift day is the gap before work', () => {
   assert.ok(/Before work: about 11:00 am to 2:28 pm/.test(r.relax.text), r.relax.text);
 });
 
+
+test('independence: profit after costs and tax, not revenue', () => {
+  const r = C.independence({today: '2026-03-15', taxRate: 25, jobMonthly: 1200,
+    revenue: [{date: '2026-03-02', amount: 1000}, {date: '2026-02-10', amount: 400}], costs: [{date: '2026-03-05', amount: 200}]});
+  const mar = r.months[5];
+  assert.equal(mar.m, '2026-03'); assert.equal(mar.profit, 800); assert.equal(mar.tax, 200); assert.equal(mar.avail, 600);
+  assert.equal(r.avg3, Math.round((600 + 300 + 0) / 3)); assert.equal(r.positive, 2); assert.equal(r.stability, 'irregular'); assert.equal(r.share, 25);
+  assert.equal(C.independence({today: '2026-03-15'}).stability, 'none');
+});
+test('opportunity: demand only from logged evidence; next step targets the weak spot', () => {
+  const a = C.opportunity({skills: 'yes', conversations: 0, commitments: 0, cost: 50, remote: 'yes', complexity: 'low', tech: true});
+  assert.equal(a.factors.find((x) => x.k === 'demand').v, 0); assert.ok(/Talk to 3 more people/.test(a.next));
+  const b = C.opportunity({skills: 'yes', conversations: 5, commitments: 1, cost: 50, remote: 'yes', complexity: 'low', price: 100, customers: 5, jobMonthly: 1200});
+  assert.equal(b.monthly, 500); assert.equal(b.factors.find((x) => x.k === 'revenue').v, 1); assert.ok(b.score > a.score);
+  assert.ok(b.unknown.includes('Your time'));
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

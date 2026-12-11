@@ -9,8 +9,10 @@
   const btn = (label, cls, fn) => { const b = el('button', cls || 'btn', label); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
   const K = () => window.HQ_CALC;
   let ctx = null;
+  const openD = new Set();   // which folding panels are open, so a save doesn't fold them shut
+  const keepOpen = (d, k) => { d.open = openD.has(k); d.addEventListener('toggle', () => { if (d.open) openD.add(k); else openD.delete(k); }); return d; };
   // v157: one focus idea (a note id from Ideas) the journey works on, and research findings that carry their source
-  const FO = {stage: 0, evidence: [], hours: 2, skills: [], mobile: null, problem: null, offer: {}, focus: null, research: []};
+  const FO = {stage: 0, evidence: [], hours: 2, skills: [], mobile: null, problem: null, offer: {}, focus: null, research: [], costs: [], taxRate: null, eval: {}};
   const NEED = [10, 5, 1, 1, 3, 3, 6];
   const STAGES = [
     ['Notice problems', 'Ten problems written down that real people or businesses have.'],
@@ -138,15 +140,49 @@
     save({focus: n.id, problem: f.problem || n.text}, 'Focus: ' + n.text.slice(0, 50) + '. The journey now works on this one.');
     if (window.HQ_EXTRAS && window.HQ_EXTRAS.ideaStatus) { window.HQ_EXTRAS.ideaStatus(n, 'testing'); if (was && was.id !== n.id && was.status === 'testing') window.HQ_EXTRAS.ideaStatus(was, 'exploring'); }
   }
-  // Independent income against the job: last 30 days of revenue logged here vs the job's usual take-home a month (estimate)
+  // Independent income (v158): revenue − costs = profit; minus a tax set-aside (his rate, an estimate) = what's left to
+  // live on. Sustained = 3-month average. Only that is compared with the job, never revenue alone.
+  const money = (n) => (n < 0 ? '−$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-CA');
   function independence() {
-    const f = F(), since = K().ymd(new Date(Date.now() - 30 * 864e5));
-    const rev = (f.evidence || []).filter((e) => (e.kind === 'revenue' || e.kind === 'profit') && e.date >= since).reduce((t, e) => t + (+e.amount || 0), 0);
-    let job = null; try { const C = K().compute(ctx.D); job = C && C.typical ? Math.round(C.typical * 26 / 12) : null; } catch (e) { job = null; }
-    const w = el('div', 'fo-ind');
-    const bar = el('i', 'fo-bar'); const fill = el('b'); fill.style.width = (job ? Math.min(100, Math.round(rev / job * 100)) : 0) + '%'; bar.append(fill);
-    w.append(el('span', 'lo-meta', 'Independent income, last 30 days'), el('b', 'fo-amt', '$' + Math.round(rev).toLocaleString('en-CA')), bar,
-      el('span', 'lo-meta', job ? 'Your job brings about $' + job.toLocaleString('en-CA') + ' a month (estimate). Replacing it is stage 7.' : 'Log payments with an amount to see this grow.'));
+    const f = F(); let job = null, C = null; try { C = K().compute(ctx.D); job = C && C.typical ? Math.round(C.typical * 26 / 12) : null; } catch (e) { job = null; }
+    const R = K().independence({today: today(), taxRate: f.taxRate, jobMonthly: job, revenue: (f.evidence || []).filter((e) => (e.kind === 'revenue') && e.amount), costs: f.costs || []});
+    const w = keepOpen(el('details', 'fo-ind2'), 'ind'); const any = R.months.some((m) => m.rev || m.cost);
+    const sm = el('summary'); sm.append(el('span', 'lo-meta', 'Income you could live on (last 3 months, average)'), el('b', 'fo-amt', money(R.avg3) + ' a month'),
+      el('span', 'lo-meta', job ? (R.share ? R.share + '% of your job’s take-home (about ' + money(job) + ' a month, estimate)' : 'Your job brings about ' + money(job) + ' a month (estimate). This counts profit after costs and tax, not sales.') : 'Profit after costs and tax, not sales.'));
+    w.append(sm);
+    if (any) {
+      const tb = el('table', 'fo-tb fo-mt'), hd = el('tr'); ['Month', 'Sales', 'Costs', 'Profit', 'Tax set aside', 'Yours'].forEach((x) => hd.append(el('th', '', x))); tb.append(hd);
+      R.months.slice(-3).forEach((m) => { const tr = el('tr'); [K().parse(m.m + '-01').toLocaleDateString('en-CA', {month: 'short'}), money(m.rev), money(m.cost), money(m.profit), money(m.tax), money(m.avail)].forEach((x) => tr.append(el('td', '', x))); tb.append(tr); });
+      const sc = el('div', 'fo-tbw'); sc.append(tb); w.append(sc);
+      w.append(el('p', 'lo-meta', {none: 'No month with income yet.', irregular: 'Irregular: ' + R.positive + ' of the last 6 months had income. Not something to live on yet.', building: 'Building: the last 3 months all had income.', steady: 'Steady: income in each of the last 6 months.'}[R.stability]));
+    }
+    // Log money in and out (amounts only; nothing is moved or sent)
+    const row1 = el('div', 'fo-q'), a1 = el('input', 'vt-in'), w1 = el('input', 'vt-in'); a1.type = 'number'; a1.inputMode = 'decimal'; a1.placeholder = 'Amount received $'; w1.placeholder = 'From whom, for what';
+    row1.append(a1, w1, btn('Add sale', 'btn', () => { const v = +a1.value; if (!(v > 0)) return; addEv(Math.min(Math.max(F().stage || 0, 3), 6), 'revenue', (w1.value.trim() || 'Payment') + ' · ' + money(v), {amount: v}); }));
+    const row2 = el('div', 'fo-q'), a2 = el('input', 'vt-in'), w2 = el('input', 'vt-in'); a2.type = 'number'; a2.inputMode = 'decimal'; a2.placeholder = 'Business cost $'; w2.placeholder = 'What it was (domain, tools, ads)';
+    row2.append(a2, w2, btn('Add cost', 'btn', () => { const v = +a2.value; if (!(v > 0)) return; save({costs: (F().costs || []).concat([{date: today(), amount: v, what: w2.value.trim() || 'Cost'}])}, 'Cost saved.'); }));
+    const tr = el('div', 'lo-row'); tr.append(el('span', 'lo-meta', 'Tax set-aside (estimate)'));
+    const ch = el('div', 'pw-chips'); [15, 20, 25, 30].forEach((r) => { const b = btn(r + '%', 'pw-chip', () => save({taxRate: r})); b.setAttribute('aria-pressed', String((f.taxRate == null ? 25 : f.taxRate) === r)); ch.append(b); }); tr.append(ch);
+    w.append(row1, row2, tr, el('p', 'lo-meta', 'A set-aside, not a tax calculation: self-employment income is taxed with your job income, and CPP applies to it. An accountant or CRA’s guide can confirm the real number.'));
+    return w;
+  }
+  // Opportunity check for the focus idea: his answers, his evidence, one next step
+  function oppCheck(fn) {
+    const f = F(), E = Object.assign({}, (f.eval || {})[fn.id] || {}), w = keepOpen(el('details', 'fo-opp'), 'opp');
+    let C = null; try { C = K().compute(ctx.D); } catch (e) { C = null; }
+    const job = C && C.typical ? Math.round(C.typical * 26 / 12) : null;
+    const conv = (f.evidence || []).filter((e) => e.kind === 'conversation').length, com = (f.evidence || []).filter((e) => e.kind === 'commitment').length;
+    const R = K().opportunity(Object.assign({}, E, {conversations: conv, commitments: com, savings: C ? C.savingsTotal : null, hoursFree: f.hours || null, mobile: f.mobile === true, jobMonthly: job}));
+    const sm = el('summary'); sm.append(el('span', 'lo-meta', 'Opportunity check'), el('b', 'fo-amt', R.score == null ? 'Not checked yet' : R.score + ' / 100'), el('span', 'lo-meta', R.next)); w.append(sm);
+    const put = (k, v) => { const all = Object.assign({}, f.eval || {}); all[fn.id] = Object.assign({}, E, {[k]: v}); save({eval: all}); };
+    const q = (label, k, opts) => { const r = el('div', 'fo-oq'); r.append(el('span', '', label)); const c = el('div', 'pw-chips'); opts.forEach(([v, l]) => { const b = btn(l, 'pw-chip', () => put(k, E[k] === v ? null : v)); b.setAttribute('aria-pressed', String(E[k] === v)); c.append(b); }); r.append(c); return r; };
+    const n = (label, k, ph) => { const r = el('div', 'fo-oq'); r.append(el('span', '', label)); const i = el('input', 'vt-in fo-num'); i.type = 'number'; i.inputMode = 'decimal'; i.placeholder = ph; if (E[k] != null) i.value = E[k]; i.addEventListener('change', () => put(k, i.value === '' ? null : +i.value)); r.append(i); return r; };
+    w.append(q('Do you have the main skill?', 'skills', [['yes', 'Yes'], ['some', 'Partly'], ['no', 'No']]), q('Would it work after a move abroad?', 'remote', [['yes', 'Yes, online'], ['partly', 'Partly'], ['no', 'No, it’s local']]),
+      q('How complex to start?', 'complexity', [['low', 'Simple'], ['med', 'Medium'], ['high', 'Complex']]), q('Is it technology or systems work?', 'tech', [[true, 'Yes'], [false, 'No']]),
+      n('Cost to start ($)', 'cost', 'e.g. 50'), n('Hours a week it needs', 'hours', 'e.g. 3'), n('Price per customer per month ($)', 'price', 'your guess'), n('Customers you could reach in a month', 'customers', 'your guess'));
+    const ul = el('ul', 'fo-of2'); R.factors.forEach((x) => { const li = el('li', 'is-' + (x.v == null ? 'unk' : ['weak', 'some', 'strong'][x.v])); li.append(el('i'), el('span', '', x.label), el('span', 'lo-meta', x.v == null ? 'not answered' : x.why || ['Weak', 'Some', 'Strong'][x.v])); ul.append(li); }); w.append(ul);
+    w.append(el('p', 'lo-meta', 'Demand counts only what you’ve logged: ' + conv + (conv === 1 ? ' conversation' : ' conversations') + ', ' + com + (com === 1 ? ' commitment' : ' commitments') + '. Prices and customer numbers are your guesses until someone pays.'));
+    if (window.HQ_LIFE && window.HQ_LIFE.addToToday) { const r2 = el('div', 'pw-f'); r2.append(btn('Make the next step today’s commitment', 'pw-act', () => window.HQ_LIFE.addToToday('Founder · ' + R.next.split(':')[0].split('.')[0], 'founder'))); w.append(r2); }
     return w;
   }
   function research(f) {
@@ -169,6 +205,7 @@
     if (s <= 2 && lastEv && (Date.now() - K().parse(lastEv)) / 864e5 >= 14) w.append(el('p', 'ex-check', 'Nothing new in two weeks. Skip the research: one conversation or one written-down problem this week is the whole job.'));
     const fn = focusNote();
     w.append(el('p', 'fo-focus', fn ? 'Working on: ' + fn.text : 'No focus idea yet. In the list below, tap “Focus” on the idea worth testing, or start by noticing problems.'));
+    if (fn) w.append(oppCheck(fn));
     w.append(independence());
     w.append(nextAction(f, s, ev));
     if (s >= 1 && s <= 3) w.append(research(f));

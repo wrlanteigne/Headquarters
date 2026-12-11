@@ -740,5 +740,52 @@
     if (o.screenTarget && sc.length >= 5 && sc.filter((d) => d.screen_social_min > o.screenTarget).length >= 4) return {ready: true, reported: days.length, text: 'Screen time went over your target on ' + sc.filter((d) => d.screen_social_min > o.screenTarget).length + ' of the last ' + sc.length + ' days. Change the setting, not the willpower: phone charging outside the bedroom tonight.', act: 'instead', area: 'screen'};
     return {ready: true, reported: days.length};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, G};
+
+  // ---------- Independent income, honestly (v158) ----------
+  // Revenue isn't independence. Per month: revenue − business costs = profit; a set-aside for tax (his own rate, an
+  // estimate) comes off profit; what's left is income he could actually live on. Sustained = average of the last 3
+  // full-or-current months; stability = how many of the last 6 months had any. Compared with the job's take-home.
+  function independence(o) {
+    const t = o.today, mk = (d) => d.slice(0, 7), months = [];
+    for (let i = 5; i >= 0; i--) { const d = parse(t); d.setDate(1); d.setMonth(d.getMonth() - i); months.push(ymd(d).slice(0, 7)); }
+    const rate = Math.max(0, Math.min(60, o.taxRate == null ? 25 : +o.taxRate)) / 100;
+    const rows = months.map((m) => {
+      const rev = (o.revenue || []).filter((x) => x.date && mk(x.date) === m).reduce((a, x) => a + (+x.amount || 0), 0);
+      const cost = (o.costs || []).filter((x) => x.date && mk(x.date) === m).reduce((a, x) => a + (+x.amount || 0), 0);
+      const profit = rev - cost, tax = profit > 0 ? Math.round(profit * rate) : 0;
+      return {m, rev, cost, profit, tax, avail: profit - tax};
+    });
+    const last3 = rows.slice(-3), avg3 = Math.round(last3.reduce((a, r) => a + r.avail, 0) / 3);
+    const positive = rows.filter((r) => r.avail > 0).length;
+    const stability = positive === 0 ? 'none' : positive >= 6 ? 'steady' : positive >= 3 && last3.every((r) => r.avail > 0) ? 'building' : 'irregular';
+    return {months: rows, avg3, positive, stability, share: o.jobMonthly ? Math.max(0, Math.round(avg3 / o.jobMonthly * 100)) : null, rate: Math.round(rate * 100)};
+  }
+  // ---------- Opportunity check (v158) ----------
+  // Weighs one idea against his situation. Demand comes only from his own logged conversations and commitments,
+  // never from an assumption; revenue potential is his own price × customers, labelled as an estimate.
+  function opportunity(o) {
+    const f = [], add = (k, label, v, why) => f.push({k, label, v, why});   // v: 2 strong, 1 some, 0 weak, null unknown
+    add('skills', 'Your skills', o.skills === 'yes' ? 2 : o.skills === 'some' ? 1 : o.skills === 'no' ? 0 : null, o.skills === 'no' ? 'You’d have to learn the core skill first.' : '');
+    const conv = o.conversations || 0, com = o.commitments || 0;
+    add('demand', 'Real demand', com > 0 ? 2 : conv >= 3 ? 1 : 0, com > 0 ? com + ' commitment' + (com > 1 ? 's' : '') + ' logged.' : conv + ' conversation' + (conv === 1 ? '' : 's') + ' logged, no commitment yet.');
+    const cost = o.cost == null || o.cost === '' ? null : +o.cost;
+    add('money', 'Money to start', cost == null ? null : cost <= 100 ? 2 : o.savings != null && cost <= o.savings * 0.1 ? 1 : 0, cost == null ? '' : '$' + cost + ' to start' + (o.savings != null ? ' (savings about $' + Math.round(o.savings) + ')' : '') + '.');
+    const hrs = o.hours == null || o.hours === '' ? null : +o.hours, have = o.hoursFree || null;
+    add('time', 'Your time', hrs == null ? null : have == null ? (hrs <= 5 ? 1 : 0) : hrs <= have ? 2 : hrs <= have * 2 ? 1 : 0, hrs == null ? '' : hrs + ' h a week needed' + (have ? ' (about ' + have + ' h free)' : '') + '.');
+    add('remote', 'Works if you move', o.remote === 'yes' ? 2 : o.remote === 'partly' ? 1 : o.remote === 'no' ? 0 : null, o.mobile && o.remote === 'no' ? 'Tied to here: it ends when you move.' : '');
+    add('complexity', 'Simple to start', o.complexity === 'low' ? 2 : o.complexity === 'med' ? 1 : o.complexity === 'high' ? 0 : null, '');
+    add('interest', 'Technology / systems', o.tech === true ? 2 : o.tech === false ? 1 : null, '');
+    const monthly = o.price && o.customers ? Math.round(+o.price * +o.customers) : null;
+    add('revenue', 'Revenue potential', monthly == null ? null : o.jobMonthly && monthly >= o.jobMonthly ? 2 : monthly >= 500 ? 1 : 0, monthly == null ? '' : '$' + monthly + ' a month at your own price and customer guess (estimate).');
+    const known = f.filter((x) => x.v != null), score = known.length ? Math.round(known.reduce((a, x) => a + x.v, 0) / (known.length * 2) * 100) : null;
+    const unknown = f.filter((x) => x.v == null).map((x) => x.label);
+    const weakest = known.filter((x) => x.v === 0).map((x) => x.k);
+    const NEXT = {demand: conv < 3 ? 'Talk to ' + (3 - conv) + ' more people who have the problem. Ask about the last time it happened.' : 'Ask one of them for a small commitment: a deposit or a pre-order.',
+      skills: 'Do one small version for free or cheap to find out what you’d need to learn.', money: 'Find a version you could start for under $100.',
+      time: 'Shrink it to something that fits your free hours, or wait for a quieter month.', remote: 'Decide whether it’s worth doing only until you move, or find a version that works online.',
+      complexity: 'Cut it down to the smallest thing someone would pay for.', revenue: 'Check the price: ask 3 people what they pay now for the problem.'};
+    const next = weakest.includes('demand') || !known.some((x) => x.k === 'demand' && x.v === 2) ? NEXT.demand : weakest.length ? NEXT[weakest[0]] : 'Strong on paper. The proof is a payment: ask for one.';
+    return {factors: f, score, unknown, weakest, next, monthly};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, G};
 })();
