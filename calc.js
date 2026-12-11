@@ -111,7 +111,7 @@
     // Savings + sweep
     const acc = D.accounts;
     const typical = nph ? pace(shifts) * 2 * 9 * nph : G.SHIFT_GROSS * netRate(shifts) * pace(shifts) * 2;
-    // One-time costs set to come off the top of the next cheque (e.g. sending Léa money), before the usual split
+    // One-time costs set to come off the top of the next cheque (e.g. a one-off transfer), before the usual split
     const payOff = exp.filter((e) => e.type === 'planned' && e.from_pay && String(e.from_pay).slice(0, 10) === nextPay.date);
     const payDeduct = sum(payOff, (e) => e.amount_cad);
     const afterOff = Math.max(0, nextPay.est - payDeduct);

@@ -139,6 +139,13 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Rules.** Protein 110–135 g a day (provisional). No calorie target: kcal are estimates to learn portions. No prices (no budget set). Kept out: honey, bread, Greek and plain yogurt.
 - **State.** `settings.food` = `{pantry, cooked: [{id, date}], saved, custom, week}`. Today's food commitment comes from `HQ_FOOD.today(kind)`; "I cooked it" closes it. Classes `fd-`.
 
+## Life beyond work (Project William Phase C, v147)
+
+- **What.** `explore.js` (HQ_EXPLORE), in Life after Training: Things to do (Whistler options checked against their own sites on Dec 11, 2026, each with a source link and what still needs checking; two picks first, favouring recurring social ones not yet tried or marked "again"), an experience journal (enjoyed, again, connected, a line), "Instead of scrolling" on Today's three (things to do for 10, 30 or 60–120 minutes), and the Founder journey (seven stages; moving on needs evidence: 10 observed problems, 5 conversations, 1 commitment, 1 payment, 3 months of revenue, 3 of profit, 6 at job level).
+- **State.** `settings.explore` = `{log}`, `settings.founder` = `{stage, evidence, hours}`. Classes `ex-`, `fo-`.
+- **Keep current.** The places list goes stale: re-check each source each season and update the date line.
+- **Public repo.** No names of people in his life in code or copy: anything personal comes from Supabase at run time.
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.

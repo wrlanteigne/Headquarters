@@ -120,6 +120,8 @@
     // A training commitment that isn't done yet gets its logging button right here
     const bc = list.find((x) => x.area === 'body' && x.status !== 'done');
     if (approved && !hard && bc && window.HQ_BODY) { const isRun = /^Run/.test(bc.text), isMob = /^Mobility/.test(bc.text); if (!isMob) { const lf = el('div', 'pw-f'); lf.append(btn(isRun ? 'Log the run' : 'Log the workout', 'btn', () => (isRun ? window.HQ_BODY.logRun() : window.HQ_BODY.logNext()))); c.append(lf); } }
+    // The urge to scroll: one tap to something real, sized to the minutes you have
+    if (window.HQ_EXPLORE) { const ib = el('div', 'pw-f pw-inst'); ib.append(btn('Instead of scrolling', 'btn', () => window.HQ_EXPLORE.instead())); c.append(ib); }
     if (kept.length) c.append(el('p', 'pw-sub', 'Pushed out by a shift today: ' + kept.map((x) => x.text).join(' · ') + '. Recorded as a work clash.'));
     if (!approved && !hard) {
       const f = el('div', 'pw-f');
@@ -285,6 +287,7 @@
     parts.push(lead);
     if (window.HQ_NOTIFY) parts.push(window.HQ_NOTIFY.panel());
     if (window.HQ_BODY) parts.push(window.HQ_BODY.panel());
+    if (window.HQ_EXPLORE) parts.push(...window.HQ_EXPLORE.panels());
 
     // Check-ins, last 14 days
     const s14 = el('section', 'pw-sec'); s14.append(el('h3', 'pw-h3', 'Last 14 days'));

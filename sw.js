@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. The page is network first; versioned files and photos are cache first.
-const CACHE = 'hq-v146';
-const SHELL = ['./', 'index.html', 'vendor/supabase-2.120.0.js?v=146', 'styles.css?v=146', 'config.js?v=146', 'plans.js?v=146', 'calc.js?v=146', 'tabs.js?v=146', 'app.js?v=146', 'swipe.js?v=146', 'fx.js?v=146', 'bottomnav.js?v=146', 'ui.js?v=146', 'mail.js?v=146', 'calendar.js?v=146', 'learn-data.js?v=146', 'learn.js?v=146', 'docs.js?v=146', 'school.js?v=146', 'prefs.js?v=146', 'extras.js?v=146', 'more.js?v=146', 'website.js?v=146', 'deck.js?v=146', 'body.js?v=146', 'food.js?v=146', 'life.js?v=146', 'notify.js?v=146', 'biz.js?v=146', 'deck.css?v=146', 'trail.css?v=146', 'dusk.css?v=146', 'tabs.css?v=146', 'icons/contours.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'hq-v147';
+const SHELL = ['./', 'index.html', 'vendor/supabase-2.120.0.js?v=147', 'styles.css?v=147', 'config.js?v=147', 'plans.js?v=147', 'calc.js?v=147', 'tabs.js?v=147', 'app.js?v=147', 'swipe.js?v=147', 'fx.js?v=147', 'bottomnav.js?v=147', 'ui.js?v=147', 'mail.js?v=147', 'calendar.js?v=147', 'learn-data.js?v=147', 'learn.js?v=147', 'docs.js?v=147', 'school.js?v=147', 'prefs.js?v=147', 'extras.js?v=147', 'more.js?v=147', 'website.js?v=147', 'deck.js?v=147', 'body.js?v=147', 'food.js?v=147', 'explore.js?v=147', 'life.js?v=147', 'notify.js?v=147', 'biz.js?v=147', 'deck.css?v=147', 'trail.css?v=147', 'dusk.css?v=147', 'tabs.css?v=147', 'icons/contours.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
@@ -8,7 +8,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const req = e.request.mode === 'navigate' ? new Request(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}) : new Request(e.request, {cache: 'no-cache'});
   const keep = (r) => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; };
-  // Versioned files (?v=146N) and photos never change under the same name: serve them from the cache instantly
+  // Versioned files (?v=147N) and photos never change under the same name: serve them from the cache instantly
   if (u.searchParams.has('v') || /\/(img|icons)\//.test(u.pathname)) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(keep)));
     return;

@@ -673,3 +673,21 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .fd-skills li.is-done .pw-dot { background: var(--amber); border-color: var(--amber); }
 .fd-skills li.is-later { opacity: .55; }
 @media (max-width: 899px) { .fd-slot { grid-template-columns: 1fr; } .fd-slot .fd-card, .fd-alt { grid-column: 1; grid-row: auto; } }
+
+/* ---------- Experiences, Instead, Founder (v147) ---------- */
+.ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.ex-card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.ex-card.is-pick { border-color: rgba(224, 182, 127, .45); }
+.ex-card .pw-sub, .ex-meta, .ex-check { margin: 0; }
+.ex-meta { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.ex-check { font-size: 12.5px; color: var(--amber); line-height: 1.4; }
+.ex-f { display: flex; gap: 12px; align-items: center; margin-top: auto; padding-top: 4px; }
+.ex-f a.link { color: var(--amber); font-size: 13px; }
+.ex-f .btn { min-height: 40px; }
+.ex-ins { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.pw-inst { margin-top: 0; }
+.fo-st { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.fo-st li { display: flex; align-items: center; gap: 6px; }
+.fo-st .pw-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line2); display: block; padding: 0; }
+.fo-st li.is-done .pw-dot { background: var(--amber); border-color: var(--amber); }
+.fo-st li.is-now { color: var(--fg); } .fo-st li.is-now .pw-dot { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224, 182, 127, .2); }
