@@ -523,3 +523,4 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 #goals .gq-sm input[type=range] { background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
 .gq-sm-fig .ml, .gq-sm-fig .yl, .gq-sm-fig .xl { paint-order: stroke; stroke: var(--panel); stroke-width: 5px; stroke-linejoin: round; }
 @media (max-width: 899px) { .gq-sm-fig text { font-size: 11.5px; } .gq-sm-fig .ml { font-size: 12px; } .gq-sm-road .gq-sm-hr { display: none; } }
+.gq-sm-how { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); } .gq-sm-how:empty { display: none; }

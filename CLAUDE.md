@@ -94,9 +94,9 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 ## Goals › Simulator (v137)
 
 - **Shape.** `.gq-sm`: one panel with three sliders on the left (each month, a yearly raise, growth a year) and the answer on the right (the picked stop, the year in large serif, how long from now, how much is put in versus grown). Then one chart that runs a few years past the picked stop, with a dot where the line crosses each road stop. Then the road at this pace (pick a stop to aim for) beside "What changes it" (the same stop under five other choices, in years sooner or later). Assumptions are one line of fine print.
-- **Starting values.** The monthly amount starts at your pace now: a typical cheque (`C.typical` from `compute()`) × 26 ÷ 12 × the savings and TFSA share of the split, rounded to $50. It starts from `have` (savings plus TFSA).
+- **Starting values (v139).** It counts long-term money only: it starts from the TFSA (`C.inv.total_equity_cad`), and the monthly amount starts at the TFSA share of a typical cheque (`C.typical` × 26 ÷ 12 × `SPLIT.tfsa`), rounded to $50. The savings share is for spending (the move), so it is left out unless "All you save" is picked. A line under the chips shows how the pace was worked out.
 - **Maths.** `grow()` and `monthsTo()` in `calc.js` take an optional fifth argument, `raise`: the monthly amount goes up by that share every 12 months. Tested.
-- **Memory.** The three values and the picked stop are remembered on the device in `hq_sim2` (the old `hq_sim` is removed). Nothing is written to Supabase.
+- **Memory.** The three values and the picked stop are remembered on the device in `hq_sim3` (the older `hq_sim` and `hq_sim2` are removed). Nothing is written to Supabase.
 - The chart's size changes below 900px (a narrower drawing so the labels stay readable); it redraws when the width crosses that line.
 
 ## Today (v134)
