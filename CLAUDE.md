@@ -217,6 +217,10 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Testing checklist.** `lifeos.js`: a small link at the foot of the Life overview opens 11 real-world tests (Works / Problem + note, "Looks done" hints from his records). `settings.pwtest = {dismissed, items: {id: {s, note, date}}}`. Remove hides it and keeps the notes. Read the problems from Supabase to decide what to fix next.
 - **Gotcha.** `HQ_LIFEOS.draw()` skips while an input inside Life has focus. Anything in Life that saves on Enter must blur first (the vault unlock does).
 
+## Cook along (v160)
+
+- In a recipe, "Cook along" opens a full-screen cooking mode (reuses `.wk-mode` from gym mode; classes `ck-`): first the ingredients at the chosen amount as a tap-off checklist, then one step per screen in large type, a timer button when the step names a time (`stepTime()` reads "20 seconds", "4–5 minutes"), the screen kept on, and "I cooked it" at the end (logs it and closes today's food commitment). Nothing is saved until "I cooked it".
+
 ## Content-Security-Policy (v153)
 
 - **Where.** A `<meta http-equiv="Content-Security-Policy">` as the first tag after the charset in `index.html`. GitHub Pages can't send response headers, so a header CSP isn't possible here. `scripts/csp.mjs` (run by `check.sh`) fails the build if the meta tag moves below a script, if `script-src` gains `'unsafe-inline'` or `'unsafe-eval'`, if an inline `<script>` appears in `index.html`, or if the mail frame's hash no longer matches `MAIL_FRAME_JS` in `mail.js`.

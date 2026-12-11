@@ -104,6 +104,51 @@
   const STAPLES = ['oil', 'salt', 'garlic', 'paprika', 'chili', 'cumin', 'soy'];
 
   // ---------- a recipe ----------
+
+  // ---------- Cook along (v159): one step at a time, full screen, timers from the step's own words ----------
+  let cookUI = null, cookTick = null, cookWake = null;
+  const stepTime = (t) => { const m = /(\d+)(?:\s*[–-]\s*(\d+))?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\b/i.exec(t || ''); if (!m) return null; const n = m[2] ? +m[2] : +m[1]; return /^s/i.test(m[3]) ? n : /^h/i.test(m[3]) ? n * 3600 : n * 60; };
+  function cookMode(r, mult) {
+    if (cookUI) cookUI.remove();
+    const st = {i: -1, end: null}, steps = r.steps || [];
+    cookUI = el('div', 'wk-mode ck'); cookUI.setAttribute('role', 'dialog'); cookUI.setAttribute('aria-label', 'Cooking: ' + r.name);
+    document.body.append(cookUI); document.body.classList.add('wk-on');
+    try { if ('wakeLock' in navigator) navigator.wakeLock.request('screen').then((l) => { cookWake = l; }).catch(() => {}); } catch (e) { /* no wake lock */ }
+    const close = () => { clearInterval(cookTick); try { if (cookWake) cookWake.release(); } catch (e) { /* none */ } cookWake = null; cookUI.remove(); cookUI = null; document.body.classList.remove('wk-on'); };
+    const paint = () => {
+      const top = el('header', 'wk-top'); top.append(btn('Close', 'wk-x', close));
+      const pr = el('div', 'wk-pr'); pr.append(el('span', '', st.i < 0 ? 'Get ready' : 'Step ' + (st.i + 1) + ' of ' + steps.length)); const bar = el('i', 'wk-bar'), fill = el('b'); fill.style.width = Math.round((st.i + 1) / steps.length * 100) + '%'; bar.append(fill); pr.append(bar); top.append(pr, el('span'));
+      const main = el('main', 'wk-main');
+      if (st.i < 0) {
+        main.append(el('div', 'wk-name', r.name), el('p', 'wk-target', (r.prep + r.cook) + ' minutes · makes ' + Math.round(r.serves * mult)));
+        main.append(el('p', 'wk-last', 'Get these out first. Tap each one as it’s on the counter.'));
+        const ul = el('ul', 'ck-ing'); (r.ing || []).forEach(([i, q, u]) => { const b = btn('', 'ck-i', () => b.classList.toggle('is-on')); b.append(el('span', '', ING[i] ? ING[i][0] : i), el('span', 'fd-q', qtyFmt(q, u, mult))); const li = el('li'); li.append(b); ul.append(li); }); main.append(ul);
+      } else {
+        main.append(el('p', 'lo-k', 'Step ' + (st.i + 1)), el('p', 'ck-step', steps[st.i]));
+        const secs = stepTime(steps[st.i]);
+        if (secs) { const tb = btn(st.end ? 'Restart timer' : 'Start a ' + (secs >= 60 ? Math.round(secs / 60) + '-minute' : secs + '-second') + ' timer', 'btn', () => { st.end = Date.now() + secs * 1000; paint(); }); main.append(tb); }
+      }
+      const foot = el('footer', 'wk-foot'), rest = el('div', 'wk-rest'); rest.id = 'ck-rest'; foot.append(rest);
+      const nav = el('div', 'wk-nav'), prev = btn('← Back', 'wk-nb', () => { st.i = Math.max(-1, st.i - 1); st.end = null; paint(); }); prev.disabled = st.i < 0;
+      const last = st.i === steps.length - 1;
+      const nx = btn(st.i < 0 ? 'Start cooking' : last ? 'I cooked it' : 'Next step', 'wk-nb wk-nb-next is-ready', () => {
+        if (!last) { st.i++; st.end = null; paint(); return; }
+        close(); const n = cookedN(r.id) + 1; save({cooked: state().cooked.concat([{id: r.id, date: today()}])}, n === 1 ? 'First time cooking it. Nice.' : 'Cooked ' + n + ' times.');
+        if (window.HQ_LIFE && window.HQ_LIFE.markArea) window.HQ_LIFE.markArea(today(), 'food', 'done');
+      });
+      nav.append(prev, nx); foot.append(nav);
+      cookUI.replaceChildren(top, main, foot); tick();
+    };
+    const tick = () => {
+      const r2 = document.getElementById('ck-rest'); if (!r2) return;
+      if (!st.end) { r2.className = 'wk-rest'; r2.replaceChildren(); return; }
+      const left = Math.round((st.end - Date.now()) / 1000);
+      if (left <= 0) { if (!r2.classList.contains('is-over')) { try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) { /* none */ } } r2.className = 'wk-rest is-over'; r2.replaceChildren(el('span', '', 'Time’s up'), btn('Dismiss', 'wk-link', () => { st.end = null; tick(); })); return; }
+      r2.className = 'wk-rest is-on'; r2.replaceChildren(el('span', '', 'Timer'), el('b', 'wk-clock', Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')), btn('Stop', 'wk-link', () => { st.end = null; tick(); }));
+    };
+    clearInterval(cookTick); cookTick = setInterval(tick, 500);
+    paint();
+  }
   function recipeSheet(id, mult0) {
     const r = byId(id); if (!r) return;
     const U = window.HQ_UI; let mult = mult0 || 1;
@@ -126,6 +171,7 @@
     let sh;
     sh = U.sheet(r.name, w, {noFocus: true, actions: [
       btn(saved ? 'Unsave' : 'Save to my recipes', 'btn', () => { sh.close(); save({saved: saved ? state().saved.filter((x) => x !== id) : state().saved.concat([id])}, saved ? 'Removed from your recipes.' : 'Saved to your recipes.'); }),
+      btn('Cook along', 'btn', () => { sh.close(); cookMode(r, mult); }),
       btn('I cooked it', 'btn primary', () => { sh.close(); const n = cookedN(id) + 1; save({cooked: state().cooked.concat([{id, date: today()}])}, n === 1 ? 'First time cooking it. Nice.' : 'Cooked ' + n + ' times.'); if (window.HQ_LIFE && window.HQ_LIFE.markArea) window.HQ_LIFE.markArea(today(), 'food', 'done'); })
     ]});
   }
