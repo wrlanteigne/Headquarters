@@ -317,3 +317,4 @@ body.theme-dusk[data-view="today"] .top .quote, body.theme-dusk:not([data-view])
 @media (prefers-reduced-motion: reduce) { .gq-dc img, .gq-fp img, .gq-tg img { transition: none; } }
 body.no-motion .gq-dc img, body.no-motion .gq-fp img, body.no-motion .gq-tg img { transition: none; }
 body[data-view="goals"] .main, body[data-view="today"] .main, body:not([data-view]) .main { max-width: 1240px; }
+@media (max-width: 1240px) and (min-width: 861px) { .gq-two { grid-template-columns: 1fr; } .gq-jr { min-height: 250px; } .gq-al { grid-template-columns: 158px minmax(0, 420px); } .gq-sim { grid-template-columns: 1fr; } .gq-sim-r { order: -1; } }
