@@ -135,7 +135,7 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 ## Food (Project William Phase B, v146)
 
-- **What.** `food.js` (HQ_FOOD), its own tab after Life: Today (what to eat by the shape of the day: early shift = made last night; late shift = big meal by 2 pm + packed dinner; day off = cook one batch), This week (pick recipes → one grocery list by shop section, minus what's in the pantry; staples are a "check you have"; prep plan), Recipes (11 beginner recipes with quantities, half/double, steps, times, per-serving estimates, storage, swaps, the skill each teaches; "I cooked it", "Save to my recipes", add your own), What I have (pantry → recipes ranked by what's missing), Skills (a ladder: level 2 opens after 3 different level-1 recipes).
+- **What.** `food.js` (HQ_FOOD), Life › Nutrition since v154 (was its own tab): Today (what to eat by the shape of the day: early shift = made last night; late shift = big meal by 2 pm + packed dinner; day off = cook one batch), This week (pick recipes → one grocery list by shop section, minus what's in the pantry; staples are a "check you have"; prep plan), Recipes (11 beginner recipes with quantities, half/double, steps, times, per-serving estimates, storage, swaps, the skill each teaches; "I cooked it", "Save to my recipes", add your own), What I have (pantry → recipes ranked by what's missing), Skills (a ladder: level 2 opens after 3 different level-1 recipes).
 - **Rules.** Protein 110–135 g a day (provisional). No calorie target: kcal are estimates to learn portions. No prices (no budget set). Kept out: honey, bread, Greek and plain yogurt.
 - **State.** `settings.food` = `{pantry, cooked: [{id, date}], saved, custom, week}`. Today's food commitment comes from `HQ_FOOD.today(kind)`; "I cooked it" closes it. Classes `fd-`.
 
@@ -174,6 +174,16 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 - **What.** The first card of `#pw-today`: What matters, Next, Behind, Watch out (shift clashes, back-to-back shifts, a short night), Don't let slide (one area at most), Realistic (hours of his own time left), Not today, This week (priorities from the last saved weekly review). It replaced the separate "Short recovery ahead" card (kept only as a fallback if the briefing throws).
 - **Logic.** `calc.briefing()` (tested): today's records only. "Behind" and "Don't let slide" are plain day counts from his own logs; nothing is called a pattern. Inputs are gathered in `briefCard()` in `life.js`; `threeList()` is the one source for today's three.
+
+## Life workspace (v154)
+
+- **Responsibilities.** Today = what to do now. Life = personal development, health, discipline, enjoying life. Ideas = business and the Founder journey (moved there in v154). Settings = configuration: Notifications holds the phone reminders (`HQ_NOTIFY.panel()`), About you holds the profile facts (`HQ_LIFE.profileSection()`). The Food tab is gone: it's Life › Nutrition.
+- **Shape.** `lifeos.js` (HQ_LIFEOS) owns `#life-root`: a secondary nav (`.lo-nav`, sticky, scrolls sideways on a phone, `data-noswipe`) with Overview · Training · Nutrition · Recovery · Discipline · Experiences · Review, and Private as a small lock at the end. One section at a time; nothing else is drawn.
+- **Overview.** A dated one-line day summary, up to 3 attention chips (review due, short night, no sleep logged for 3 mornings, 5+ days without strength, 14 days without anything new), then a bento grid: Next session (with Start, which opens the logger), Tonight (bedtime and 7 nights of sleep), Eating today, Screen time (7 days, target, follow-through), Body (weight trend, heaviest set in 30 days), Living (photo, the next pick), This week (review priorities). Nothing from Private, ever.
+- **Sections.** Training = `HQ_BODY.panel()`. Nutrition = `HQ_FOOD.mount(el)`. Recovery and Discipline are drawn by `lifeos.js`: Discipline keeps a target and boundaries in `settings.discipline = {target, bounds}`. Experiences = `HQ_EXPLORE.panels()`. Review = `HQ_REVIEW.inline(offset, el)` (no more sheet). Private = `HQ_VAULT.panel()`.
+- **Links and state.** `?tab=life&sec=<id>` (app.js `route()` sets `window.HQ_LIFE_SEC`). Old links still work: `?tab=food` → Nutrition, `&review=1` → Review. Reminders open their section (`URLS` in `calc.buildReminders`). The section is remembered in `hq_life_sec`, except Private. `HQ_LIFEOS.go(sec)` from anywhere.
+- **Redraws.** `HQ_LIFE.redraw()` redraws Today, Life, and Settings when Settings is on screen. Life doesn't redraw while you type in it.
+- Classes `lo-`.
 
 ## Content-Security-Policy (v153)
 

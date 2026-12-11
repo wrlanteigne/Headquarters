@@ -281,7 +281,7 @@ test('buildReminders: categories off, past times dropped, hard day keeps check-i
 test('buildReminders: detail off hides the text; Sunday adds the weekly review', () => {
   const now = new RealDate(2026, 11, 13, 6, 0).getTime();
   const r = C.buildReminders({date: '2026-12-13', kind: 'off', rows: [{key: 'wake', time: '7:00 am'}, {key: 'review', time: '9:30 pm'}], bed: '10:00 pm', now, detail: false});
-  assert.ok(r.every((x) => x.body === '')); assert.ok(r.some((x) => x.kind === 'weekly' && x.url === './?tab=life&review=1'));
+  assert.ok(r.every((x) => x.body === '')); assert.ok(r.some((x) => x.kind === 'weekly' && x.url === './?tab=life&sec=review'));
 });
 
 // ---------- Training (v144): made-up sessions ----------

@@ -143,6 +143,9 @@
     panel: () => (ctx ? panel() : el('div')),
     // Today's body commitment: next session on days with room, a run or mobility on early shifts or a full week
     today(kind) { if (!ctx) return null; return K().bodyPlan(kind, next(), K().weekCounts(logs(), today())); },
-    logNext: () => logSheet(next()), logRun: cardioSheet
+    logNext: () => logSheet(next()), logRun: cardioSheet,
+    // For the Life overview: the next session, its exercises, this week's counts and the last strength session
+    info() { if (!ctx) return null; const n = next(), L = logs(); return {next: n, exercises: PROGRAM[n], week: K().weekCounts(L, today()), last: L.filter((w) => w.kind === 'strength').sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null, logs: L}; },
+    mobility: () => insert({kind: 'mobility', minutes: 10}, 'Mobility saved.')
   };
 })();

@@ -144,7 +144,7 @@
   function draw() { if (window.HQ_LIFE && window.HQ_LIFE.redraw) window.HQ_LIFE.redraw(); }
   window.HQ_EXPLORE = {
     render(c) { ctx = c; },
-    panels: () => (ctx ? [experiences()].concat(window.HQ_FOUNDER ? [window.HQ_FOUNDER.panel()] : []) : []),
+    panels: () => (ctx ? [experiences()] : []),
     instead: insteadSheet, places: PLACES
   };
 })();

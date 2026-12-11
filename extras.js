@@ -460,7 +460,8 @@
     });
     if (!shown.length) parts.push(el('p', 'pl-empty', all.length ? 'No ideas match.' : 'No ideas yet. Type one above, or tap + anywhere in HQ.'));
     parts.push(el('p', 'muted small', 'Tap an idea to add notes: who it’s for, how it makes money, why you passed. ★ keeps it at the top.'));
-    box.replaceChildren(...parts);
+    // Founder journey lives in Ideas since v154 (business development in one place)
+    box.replaceChildren(...(window.HQ_FOUNDER ? [window.HQ_FOUNDER.panel()] : []), ...parts);
   }
   async function addIdea(row) {
     if (typeof row === 'string') row = {text: row, category: 'Business', status: 'new'};
@@ -704,6 +705,7 @@
   });
 
   window.HQ_EXTRAS = {
+    ideas: () => { try { ideas(); } catch (e) { console.error(e); } },
     render(c) {
       ctx = c;
       [inboxPanel, followPanel, weekStrip, pipeline, ideas, automations, subscriptions, status].forEach((f) => { try { f(c); } catch (e) { console.error(f.name, e); } });

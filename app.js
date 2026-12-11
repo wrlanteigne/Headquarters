@@ -324,8 +324,11 @@
   // A tapped reminder opens HQ at ?tab=… (or sends the open app a message): go to that tab
   const goTab = (name) => { const b = name && document.querySelector('.tab[data-tab="' + name + '"]'); if (b) { b.click(); return true; } return false; };
   // A tab named in the address (a tapped reminder) wins over "Open HQ on" in Settings: window.HQ_OPEN_TAB tells prefs.js
-  { if (/[?&]review=1/.test(location.search)) window.HQ_OPEN_REVIEW = true; const q = new URLSearchParams(location.search).get('tab'); if (q && goTab(q)) window.HQ_OPEN_TAB = q; else goTab(store.get('hq_tab')); if (q) history.replaceState(null, '', location.pathname); }
-  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) { const m = String(e.data.nav).match(/tab=([a-z]+)/); if (m) goTab(m[1]); if (/review=1/.test(e.data.nav) && window.HQ_REVIEW) window.HQ_REVIEW.open(0); } });
+  // Links into a tab and a Life section: ?tab=life&sec=training. Older links still work: ?tab=food → Life › Nutrition,
+  // &review=1 → Life › Review. window.HQ_LIFE_SEC tells lifeos.js which section to open.
+  const route = (href) => { const P = new URL(href, location.href).searchParams; let q = P.get('tab'), sec = P.get('sec'); if (P.get('review') === '1') sec = 'review'; if (q === 'food') { q = 'life'; sec = 'nutrition'; } return {q, sec}; };
+  { const {q, sec} = route(location.href); if (sec) window.HQ_LIFE_SEC = sec; if (q && goTab(q)) window.HQ_OPEN_TAB = q; else goTab(store.get('hq_tab') === 'food' ? 'life' : store.get('hq_tab')); if (q || sec) history.replaceState(null, '', location.pathname); }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) { const {q, sec} = route(String(e.data.nav)); if (sec) window.HQ_LIFE_SEC = sec; if (q) goTab(q); if (sec && window.HQ_LIFEOS) window.HQ_LIFEOS.go(sec); } });
 
   function render() {
     try { data.streak = streak(); } catch (e) { console.error(e); }
@@ -335,7 +338,7 @@
       try { C = window.HQ_CALC.compute(data); } catch (e) { console.error(e); }
       const ctx = {D: data, C, sb, user, toast, rerender: render};
       if (C) window.HQ_TABS.render(ctx);
-      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_BODY, window.HQ_FOOD, window.HQ_EXPLORE, window.HQ_FOUNDER, window.HQ_VAULT, window.HQ_REVIEW, window.HQ_LIFE, window.HQ_NOTIFY].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
+      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_BODY, window.HQ_FOOD, window.HQ_EXPLORE, window.HQ_FOUNDER, window.HQ_VAULT, window.HQ_REVIEW, window.HQ_LIFEOS, window.HQ_LIFE, window.HQ_NOTIFY].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
     }
   }
 

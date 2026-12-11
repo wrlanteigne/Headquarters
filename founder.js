@@ -149,6 +149,6 @@
     w.append(el('p', 'pw-sub', 'Founder time: up to ' + (f.hours || 2) + ' hours a week while Economics is behind. Drafts are copied, never sent from HQ.'));
     return w;
   }
-  function draw() { if (window.HQ_LIFE && window.HQ_LIFE.redraw) window.HQ_LIFE.redraw(); }
+  function draw() { if (window.HQ_EXTRAS && window.HQ_EXTRAS.ideas) window.HQ_EXTRAS.ideas(); }
   window.HQ_FOUNDER = {render(c) { ctx = c; }, panel: () => (ctx ? panel() : el('div'))};
 })();

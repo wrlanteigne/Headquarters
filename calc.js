@@ -315,6 +315,8 @@
   const CLOSED = ['done', 'moved', 'conflict', 'rest'];
   // The day's reminders from its plan, its three and what's already done. Pure: the caller queues them.
   // o = {date, kind, rows, bed, three, day, task, cats, detail, now (ms), label}
+  // Where a tapped reminder opens (v154: Life sections)
+  const URLS = {workout: './?tab=life&sec=training', meals: './?tab=life&sec=nutrition', bedtime: './?tab=life&sec=recovery', weekly: './?tab=life&sec=review', study: './?tab=school'};
   function buildReminders(o) {
     const out = [], cats = o.cats || {}, day = o.day || {}, three = (day.commitments || o.three || []).filter((c) => !c.displaced);
     const closed = (area) => { const c = three.find((x) => x.area === area); return !!(c && CLOSED.includes(c.status)); };
@@ -322,7 +324,7 @@
       if (min == null || cats[kind] === false) return;
       const at = planMoment(o.date, min, o.kind);
       if (at.getTime() <= (o.now || Date.now()) + 60000) return;
-      out.push({ref: o.date + ':' + kind + ':' + key, kind, at: at.toISOString(), title, body: o.detail === false ? '' : body, url: url || './?tab=today', meta: Object.assign({date: o.date}, meta || {})});
+      out.push({ref: o.date + ':' + kind + ':' + key, kind, at: at.toISOString(), title, body: o.detail === false ? '' : body, url: url || URLS[kind] || './?tab=today', meta: Object.assign({date: o.date}, meta || {})});
     };
     if (day.hard_day) { // a hard day keeps only the check-in and bedtime
       const bed = clockMin(o.bed);
@@ -343,7 +345,7 @@
     if (bed != null) add('bedtime', 'bed', bed - 45, 'Wind down · bed by ' + o.bed, 'Phone on the charger, outside the bedroom.', {check: 'none'});
     const rv = rows.find((r) => r.key === 'review');
     add('checkin', 'review', rv ? clockMin(rv.time) : bed != null ? bed - 60 : null, 'How did today go? · 2 min', 'Done, partly, missed or moved. Blank stays “not reported”.', {check: 'debrief'});
-    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Weekly review · 10 minutes', 'What worked, what didn’t, one change for next week.', {check: 'none'}, './?tab=life&review=1');
+    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Weekly review · 10 minutes', 'What worked, what didn’t, one change for next week.', {check: 'none'});
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }
 

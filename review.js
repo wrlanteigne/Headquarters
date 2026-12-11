@@ -28,13 +28,15 @@
   }
   const STATE = {good: 'Went well', ok: 'Some', low: 'Fell short', none: 'Not logged', info: ''};
 
-  function view(offset) {
+  // host: render inline (Life › Review, since v154); without one it opens as a sheet
+  function view(offset, host) {
     const U = window.HQ_UI, wk = weekFor(offset), R = build(wk), saved = (set('reviews') || {})[wk.from] || {};
+    let sh = null; const close = () => { if (sh) sh.close(); };
     const w = el('div', 'rv');
     const hd = el('header', 'rv-hd');
     hd.append(el('p', 'rv-k', offset === 1 ? 'This week so far' : 'Your week'), (() => { const t = el('div', 'rv-title', fmt(R.from, {month: 'long', day: 'numeric'}) + ' – ' + fmt(R.to, {month: 'long', day: 'numeric'})); t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '2'); return t; })(), el('p', 'rv-sum', R.summary));
     const nav = el('div', 'pw-chips');
-    [[-1, 'Week before'], [0, 'Last full week'], [1, 'This week so far']].filter(([o]) => !(new Date().getDay() === 0 && o === 1)).forEach(([o, l]) => { const b = btn(l, 'pw-chip', () => { sh.close(); open(o); }); b.setAttribute('aria-pressed', String(o === (offset || 0))); nav.append(b); });
+    [[-1, 'Week before'], [0, 'Last full week'], [1, 'This week so far']].filter(([o]) => !(new Date().getDay() === 0 && o === 1)).forEach(([o, l]) => { const b = btn(l, 'pw-chip', () => { close(); if (host) view(o, host); else open(o); }); b.setAttribute('aria-pressed', String(o === (offset || 0))); nav.append(b); });
     hd.append(nav); w.append(hd);
 
     // The twelve areas: a dot, the area, one line of what happened
@@ -68,7 +70,7 @@
     const past = Object.entries(set('reviews') || {}).filter(([k]) => k !== wk.from).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 4);
     if (past.length) { const s = el('section', 'rv-sec'); s.append(el('h3', 'rv-h', 'Earlier weeks')); const ul = el('ul', 'rv-ul'); past.forEach(([k, v]) => ul.append(el('li', '', fmt(k) + ': ' + (v.change || (v.priorities || [])[0] || 'reviewed')))); s.append(ul); w.append(s); }
 
-    const sh = U.sheet('Weekly review', w, {wide: true, noFocus: true, actions: [btn(saved.at ? 'Save changes' : 'Save the review', 'btn primary', async () => {
+    const saveBtn = btn(saved.at ? 'Save changes' : 'Save the review', 'btn primary', async () => {
       const v = U.values(rf), all = Object.assign({}, set('reviews') || {});
       all[wk.from] = {good: v.good || null, hard: v.hard || null, change: v.change || null, priorities: [...pick].slice(0, 3), at: new Date().toISOString()};
       Object.keys(all).sort().slice(0, -26).forEach((k) => delete all[k]);
@@ -76,11 +78,13 @@
       if (s) s.value = all; else ctx.D.settings.push({key: 'reviews', value: all});
       const {error} = await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'reviews', value: all}, {onConflict: 'user_id,key'});
       if (error) { if (s) s.value = before; ctx.toast('Not saved: ' + error.message); return; }
-      sh.close(); ctx.toast('Saved. Your three for next week are on Today.'); if (window.HQ_LIFE) window.HQ_LIFE.redraw();
-    })]});
+      close(); ctx.toast('Saved. Your three for next week are on Today.'); if (window.HQ_LIFE) window.HQ_LIFE.redraw();
+    });
+    if (host) { const f = el('div', 'rv-save'); f.append(saveBtn); w.append(f); host.replaceChildren(w); return null; }
+    sh = U.sheet('Weekly review', w, {wide: true, noFocus: true, actions: [saveBtn]});
     return sh;
   }
-  function open(offset) { if (ctx) view(offset || 0); }
+  function open(offset) { if (!ctx) return; if (window.HQ_LIFEOS) window.HQ_LIFEOS.go('review', offset || 0); else view(offset || 0); }
 
   // The small card in Life that leads to it
   function card() {
@@ -104,6 +108,6 @@
       ctx = c;
       if (!autoOpened && window.HQ_OPEN_REVIEW && c.D && c.D.days) { autoOpened = true; window.HQ_OPEN_REVIEW = false; setTimeout(() => open(0), 300); }
     },
-    card: () => (ctx ? card() : el('div')), open, current
+    card: () => (ctx ? card() : el('div')), open, current, inline: (offset, host) => view(offset || 0, host), status() { const wk = weekFor(0); return {done: !!((set('reviews') || {})[wk.from]), from: wk.from, to: wk.to, sunday: new Date().getDay() === 0}; }
   };
 })();

@@ -203,7 +203,9 @@
         toggle('Sound when time’s up', null, 'focusSound'),
         toggle('Vibrate (phone)', null, 'focusVibrate')
       ])],
-      ['notifications', 'Notifications', section('notifications', 'Notifications', 'Alerts on this device while HQ is open.', [
+      ['about', 'About you', section('about', 'About you', 'What HQ plans your days from: commute, kitchen, gym, food. Tap a line to correct it.', [window.HQ_LIFE && window.HQ_LIFE.profileSection ? (() => { try { return window.HQ_LIFE.profileSection(); } catch (e) { return null; } })() : null])],
+      ['notifications', 'Notifications', section('notifications', 'Notifications', 'Reminders on your phone (Project William), and alerts on this device while HQ is open.', [
+        window.HQ_NOTIFY ? (() => { try { return window.HQ_NOTIFY.panel(); } catch (e) { return null; } })() : null,
         (() => {
           const supported = 'Notification' in window;
           const row = el('div', 'srow'); const t = el('div', 'srow-t'); t.append(el('b', '', 'Important new email'), el('span', '', supported ? (Notification.permission === 'denied' ? 'Blocked in your browser settings' : 'A pop-up when a client, lead, school or money email arrives') : 'Not supported in this browser'));

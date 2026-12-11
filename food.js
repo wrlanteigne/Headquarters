@@ -227,10 +227,11 @@
     return w;
   }
 
+  // Since v154 Food lives in Life › Nutrition: lifeos.js mounts it with HQ_FOOD.mount(element)
+  let mountEl = null;
   function render() {
-    const root = document.getElementById('food-root'); if (!root || !ctx) return;
-    if (document.getElementById('food').hidden) return;
-    const lead = el('div', 'panel pw-lead'); lead.append(el('h2', '', 'Food'), el('p', 'pw-sub', 'Learn to cook a few good meals, eat enough protein (110–135 g a day for now), and stop skipping meals on shift days.'));
+    const root = mountEl; if (!root || !ctx || !root.isConnected) return;
+    const lead = el('p', 'lo-intro', 'Food is made at home and the kitchen has everything. The aim: eat well on shift days, learn a few good meals, about 110–135 g of protein a day (for now).');
     const tabs = el('div', 'pw-chips fd-tabs'); [['today', 'Today'], ['week', 'This week'], ['recipes', 'Recipes'], ['pantry', 'What I have'], ['skills', 'Skills']].forEach(([k, l]) => { const b = btn(l, 'pw-chip', () => { view = k; render(); }); b.setAttribute('aria-pressed', String(view === k)); tabs.append(b); });
     const body = ({today: vToday, week: vWeek, recipes: vRecipes, pantry: vPantry, skills: vSkills})[view]();
     root.replaceChildren(lead, tabs, body);
@@ -239,6 +240,8 @@
 
   window.HQ_FOOD = {
     render(c) { ctx = c; draw(); },
+    mount(e) { mountEl = e; draw(); },
+    view: () => view, setView(v) { view = v; },
     // The food commitment for Today's three, by the shape of the day
     today(kind) { return ({shiftAM: 'Food: breakfast and lunch from last night, real dinner', shiftPM: 'Food: big meal by 2 pm, pack dinner for the break', shift: 'Food: breakfast, packed lunch, dinner'})[kind] || ('Food: cook once (' + ((byId((state().week || []).find((id) => (byId(id) || {}).tags && byId(id).tags.includes('batch'))) || byId('sheetpan')).name) + ')'); },
     recipes: R, ING

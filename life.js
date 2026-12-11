@@ -311,19 +311,9 @@
     sh = U.sheet(i == null ? 'Add a fact' : 'Correct it', w, {actions: acts});
   }
 
-  function renderLife() {
-    const root = document.getElementById('life-root'); if (!root || !ctx) return;
-    if (document.getElementById('life').hidden) return;
-    const t = today(), all = days(), parts = [];
-    const lead = el('div', 'panel pw-lead');
-    lead.append(el('h2', '', 'Life'), el('p', 'pw-sub', 'What actually happened, from what you entered. Nothing here is guessed, and nothing is a score of you.'));
-    parts.push(lead);
-    if (window.HQ_REVIEW) parts.push(window.HQ_REVIEW.card());
-    if (window.HQ_NOTIFY) parts.push(window.HQ_NOTIFY.panel());
-    if (window.HQ_BODY) parts.push(window.HQ_BODY.panel());
-    if (window.HQ_EXPLORE) parts.push(...window.HQ_EXPLORE.panels());
-    if (window.HQ_VAULT) parts.push(window.HQ_VAULT.panel());
-
+  // Pieces of Life, used by lifeos.js (the Life workspace since v154) and Settings › About you
+  function stripSection() {
+    const t = today(), all = days();
     // Check-ins, last 14 days
     const s14 = el('section', 'pw-sec'); s14.append(el('h3', 'pw-h3', 'Last 14 days'));
     const strip = el('ol', 'pw-strip');
@@ -348,8 +338,10 @@
     const top = Object.entries(bl).sort((a, b) => b[1] - a[1])[0];
     if (top && top[1] >= 3) lines.push('Picked most often when something slipped (30 days): ' + label(BLOCK, top[0]) + ', ' + top[1] + ' times.');
     lines.forEach((l) => s14.append(el('p', 'pw-p', l)));
-    parts.push(s14);
-
+    return s14;
+  }
+  function numsSection() {
+    const t = today(), all = days();
     // Sleep, screen, weight: plain numbers from entries
     const nums = el('section', 'pw-sec pw-nums');
     const sl = all.filter((r) => r.date > addDays(t, -7)).map((r) => K().sleepHours(r.bed, r.wake)).filter((x) => x != null);
@@ -367,8 +359,9 @@
         const pr = profile().find((f) => f.id === 'weight');
         return box('Weight', last ? (+last.weight_kg).toFixed(1) + ' kg' : '62 kg', last ? w.length + ' morning weigh-in' + (w.length === 1 ? '' : 's') + ', latest ' + nice(last.date) : 'self-reported' + (g0 ? ' · logged ' + (g0.bodyweight_lbs * 0.4536).toFixed(1) + ' kg on ' + nice(g0.date) : '') + (pr ? '' : ''));
       })());
-    parts.push(nums);
-
+    return nums;
+  }
+  function profileSection() {
     // Profile
     const sp = el('section', 'pw-sec'); const hh = el('div', 'pw-h'); hh.append(el('h3', 'pw-h3', 'Profile'), btn('Add a fact', 'link pw-hl', () => factSheet(null))); sp.append(hh);
     sp.append(el('p', 'pw-sub', 'Everything HQ plans from. Tap a line to correct it. Each one says where it comes from.'));
@@ -386,11 +379,15 @@
       });
       g.append(ul); sp.append(g);
     });
-    parts.push(sp);
-    root.replaceChildren(...parts);
+    return sp;
   }
+  function renderLife() { if (window.HQ_LIFEOS) window.HQ_LIFEOS.draw(); }
 
-  function draw() { try { renderToday(); } catch (e) { console.error(e); } try { renderLife(); } catch (e) { console.error(e); } }
+  function draw() {
+    try { renderToday(); } catch (e) { console.error(e); } try { renderLife(); } catch (e) { console.error(e); }
+    // Reminders and About you live in Settings since v154: refresh it when it's the page on screen
+    try { const st = document.getElementById('settings'); if (st && !st.hidden && window.HQ_PREFS) window.HQ_PREFS.render(ctx); } catch (e) { console.error(e); }
+  }
   // Close one area's commitment on a day (a logged workout closes 'body'). Only touches an approved, open commitment.
   async function markArea(date, area, status) {
     const r = row(date); if (!r || !r.approved_at) return;
@@ -398,5 +395,5 @@
     if (i < 0) return;
     await save(date, {commitments: cs.map((c, j) => (j === i ? Object.assign({}, c, {status}) : c))});
   }
-  window.HQ_LIFE = {redraw: draw, markArea, night, render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+  window.HQ_LIFE = {redraw: draw, markArea, night, stripSection, numsSection, profileSection, commute: () => commuteMin(), render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
 })();
