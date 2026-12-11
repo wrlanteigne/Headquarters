@@ -179,7 +179,7 @@
     return {
       G, t, m, allIncome, thisMonthIncome, projectedMonth, incomeBySource, incomeMonthly: Object.values(monthly).sort((a, b) => (a.month < b.month ? -1 : 1)),
       businessMonth, monthlySpend, businessNet, bizCosts, job, personalRecurring, personalMonth, plannedUpcoming, leftOver,
-      goals, sweep, payOff, payDeduct, savingsTotal, balancesAsOf, inv, paySplit, week, weeks: Object.values(weeks).sort((a, b) => (a.week < b.week ? 1 : -1)).slice(0, 8),
+      goals, sweep, payOff, payDeduct, savingsTotal, typical, balancesAsOf, inv, paySplit, week, weeks: Object.values(weeks).sort((a, b) => (a.week < b.week ? 1 : -1)).slice(0, 8),
       todayOut, mrr, active, mission, goalProgress, school, open, pinned: open.filter((r) => r.priority === 'high').slice(0, 2),
       swissPct: Math.round(businessNet / G.SWISS_TARGET_CAD * 100), funded
     };
@@ -210,10 +210,19 @@
   const daysUntil = (to, from) => { const a = parse(to), b = parse(from || today()); return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5); };
   // What-if arithmetic for Goals. It never reads or changes real accounts.
   // The total after n months of one steady monthly amount, growing at a yearly rate.
-  function grow(have, monthly, rate, n) { const m = rate / 12; return m ? have * Math.pow(1 + m, n) + monthly * (Math.pow(1 + m, n) - 1) / m : have + monthly * n; }
+  // Money after n months: start with `have`, add `monthly` at the end of each month, grow at `rate` a year (compounded monthly).
+  // `raise` (optional) lifts the monthly amount by that share once a year, e.g. 0.05 = 5% more each year.
+  function grow(have, monthly, rate, n, raise) {
+    const m = rate / 12;
+    if (!raise) return m ? have * Math.pow(1 + m, n) + monthly * (Math.pow(1 + m, n) - 1) / m : have + monthly * n;
+    let v = have, add = monthly;
+    for (let k = 1; k <= n; k++) { v = v * (1 + m) + add; if (k % 12 === 0) add *= 1 + raise; }
+    return v;
+  }
   // Months until the total first reaches a target: 0 if it is already there, Infinity if it isn't reached within 100 years.
-  function monthsTo(have, monthly, rate, target) {
+  function monthsTo(have, monthly, rate, target, raise) {
     if (have >= target) return 0;
+    if (raise) { const m = rate / 12; let v = have, add = monthly; for (let k = 1; k <= 1200; k++) { v = v * (1 + m) + add; if (v >= target) return k; if (k % 12 === 0) add *= 1 + raise; } return Infinity; }
     let lo = 0, hi = 1200; if (grow(have, monthly, rate, hi) < target) return Infinity;
     while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (grow(have, monthly, rate, mid) >= target) hi = mid; else lo = mid; }
     return hi;

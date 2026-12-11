@@ -166,6 +166,20 @@ test('days until: counted on the calendar, whatever the time of day', () => {
   assert.equal(C.daysUntil('2030-03-11', '2030-03-09'), 2); // across the spring clock change
 });
 
+// Simulator: a monthly amount that rises every year
+test('grow with a yearly raise: no raise matches the closed form, a raise only adds', () => {
+  const a = C.grow(1000, 200, 0.05, 120), b = C.grow(1000, 200, 0.05, 120, 0);
+  assert.ok(Math.abs(a - b) < 1e-6);
+  assert.ok(C.grow(1000, 200, 0.05, 120, 0.05) > a);
+  assert.equal(Math.round(C.grow(0, 100, 0, 24, 0.1)), 1200 + 1320);
+});
+test('months to a target with a yearly raise', () => {
+  assert.equal(C.monthsTo(0, 100, 0, 2520, 0.1), 24);
+  assert.equal(C.monthsTo(5000, 100, 0.05, 1000, 0.1), 0);
+  assert.equal(C.monthsTo(0, 0, 0, 1000, 0.1), Infinity);
+  assert.ok(C.monthsTo(0, 500, 0.05, 1e6, 0.05) < C.monthsTo(0, 500, 0.05, 1e6));
+});
+
 // Goals what-if
 test('what-if: with no growth it is plain addition', () => assert.equal(C.grow(1000, 100, 0, 12), 2200));
 test('what-if: growth compounds monthly', () => assert.ok(Math.abs(C.grow(1000, 0, 0.12, 12) - 1126.83) < 0.01));

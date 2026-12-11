@@ -81,7 +81,7 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Views.** Overview, Roadmap, Collection and Simulator are four panes of the one page (`setTab()` in `renderLife`); the choice lives in memory only. The cards under Goals (`#goal-cards`, trips, Details) show on Overview only.
 - **Overview.** The journey by chapter, Capital allocation (yearly costs as "Kept invested", then each spot's one-time total) and Key destinations.
 - **Collection.** Opens on one residence with what lives there; the arrow moves to the next. A home can carry `art: {url}` beside `photo` in `life_goals`: `art` is used on that feature only, with `photo` as the fallback.
-- **Simulator.** Replaced What if. One monthly amount and a growth rate over 40 years, with `grow()` and `monthsTo()` from `calc.js`. It never writes to Supabase; the values are remembered on the device in `hq_sim`.
+- **Simulator.** See "Goals › Simulator (v137)".
 - New class names start with `gq-`. Don't reuse short global names such as `.now` inside them: `styles.css` has global rules for some.
 
 ## Goals › Roadmap (v136)
@@ -90,6 +90,14 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Phone.** The same detail element is moved under the stop you tap (`pick()` in `renderLife`), so there is one copy of it.
 - **State.** The picked stop lives in memory only (`roadSel`). Stop states are `done`, `here`, `later`; the picked row is `is-sel` (a bare `.sel` is taken by `styles.css`).
 - The old road styles (`.gx-road`, `.jr-…` in `styles.css` and `tabs.css`) are no longer used by any markup.
+
+## Goals › Simulator (v137)
+
+- **Shape.** `.gq-sm`: one panel with three sliders on the left (each month, a yearly raise, growth a year) and the answer on the right (the picked stop, the year in large serif, how long from now, how much is put in versus grown). Then one chart that runs a few years past the picked stop, with a dot where the line crosses each road stop. Then the road at this pace (pick a stop to aim for) beside "What changes it" (the same stop under five other choices, in years sooner or later). Assumptions are one line of fine print.
+- **Starting values.** The monthly amount starts at your pace now: a typical cheque (`C.typical` from `compute()`) × 26 ÷ 12 × the savings and TFSA share of the split, rounded to $50. It starts from `have` (savings plus TFSA).
+- **Maths.** `grow()` and `monthsTo()` in `calc.js` take an optional fifth argument, `raise`: the monthly amount goes up by that share every 12 months. Tested.
+- **Memory.** The three values and the picked stop are remembered on the device in `hq_sim2` (the old `hq_sim` is removed). Nothing is written to Supabase.
+- The chart's size changes below 900px (a narrower drawing so the labels stay readable); it redraws when the width crosses that line.
 
 ## Today (v134)
 

@@ -1080,62 +1080,128 @@
     };
     drawFeat();
 
-    // ── Simulator: one monthly amount and a growth rate, drawn over forty years. It only does arithmetic; nothing is saved to the plan or the accounts. ──
-    const sim = el('section', 'gq-sim'); const calc = window.HQ_CALC;
+    // ── Simulator: what you put away each month, how much more each year, and how fast it grows. One answer, one chart, the road at that pace.
+    // It only does arithmetic: nothing is saved to the plan or the accounts. The three values are remembered on this device (hq_sim2).
+    const sim = el('section', 'gq-sm'); const calc = window.HQ_CALC;
     const targets = LV.filter((x) => x.kind !== 'profit' && x.amount > have);
     if (calc && calc.monthsTo && targets.length) {
-      const keep = () => { try { localStorage.setItem('hq_sim', JSON.stringify(simS)); } catch (e) { /* private mode: the simulator just isn't remembered */ } };
-      const HZ = 40, now = new Date(), Y0 = now.getFullYear();
-      const yearAt = (m) => new Date(Y0, now.getMonth() + m, 1).getFullYear();
-      const when = (m) => (m === Infinity ? 'Not within 100 years' : String(yearAt(m)));
-      const span = (m) => (m === Infinity ? 'More than 100 years' : !m ? 'Already there' : Math.floor(m / 12) + ' yr, ' + (m % 12) + ' mo');
-      const nice = (x) => { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
-      const ax = (v) => (v ? big(v) : '$0'), pc = (g) => (Math.round(g * 1000) / 10) + '%';
-      const series = (add, g, years) => Array.from({length: years + 1}, (_, k) => calc.grow(have, add, g, k * 12));
-      const chart = (vals, o) => {
-        const W = o.W, H = o.H, Lm = 54, R = 16, T = 30, B = 26, n = vals.length - 1, mx = Math.max(vals[n], 100), stp = nice(mx / 4), top = Math.ceil(mx / stp) * stp, X = (k) => Lm + k / n * (W - Lm - R), Y = (v) => T + (1 - v / top) * (H - T - B);
-        const tag = (x, y, t, end) => { const w = t.length * 7.4 + 18, x0 = end ? Math.min(x - w / 2, W - R - w + 8) : x; return '<g class="tg"><rect x="' + x0.toFixed(1) + '" y="' + (y - 12).toFixed(1) + '" width="' + w.toFixed(1) + '" height="24" rx="6"/><text x="' + (x0 + w / 2).toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle">' + esc(t) + '</text></g>'; };
-        let g = ''; for (let v = 0; v <= top * 1.001; v += stp) g += '<line class="gl" x1="' + Lm + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (Lm - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + ax(v) + '</text>';
-        for (let k = 0; k <= n; k += o.step) g += '<text x="' + X(k).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + (Y0 + k) + '</text>';
-        const d = vals.map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
-        const tgt = o.target && o.target.amount <= top ? '<line class="tgt" x1="' + Lm + '" x2="' + (W - R) + '" y1="' + Y(o.target.amount).toFixed(1) + '" y2="' + Y(o.target.amount).toFixed(1) + '"/><text class="tn" x="' + (Lm + 6) + '" y="' + (Y(o.target.amount) - 6).toFixed(1) + '">' + esc(o.target.name) + '</text>' : '';
-        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '"><defs><linearGradient id="' + o.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B67F" stop-opacity=".3"/><stop offset="1" stop-color="#E0B67F" stop-opacity="0"/></linearGradient></defs>' + g + '<path d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + 'z" fill="url(#' + o.id + ')"/>' + tgt + '<path class="cv" d="' + d + '"/>'
-          + (o.dots ? vals.map((v, k) => '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3"/>').join('') + tag(X(1) - 26, Y(vals[1]) - 26, (Y0 + 1) + ', ' + ax(vals[1])) : '<circle cx="' + X(0) + '" cy="' + Y(vals[0]).toFixed(1) + '" r="5"/><circle cx="' + X(n).toFixed(1) + '" cy="' + Y(vals[n]).toFixed(1) + '" r="5"/>' + tag(X(0) + 2, Y(vals[0]) - 24, money(vals[0])) + tag(X(n), Y(vals[n]) - 22, ax(vals[n]), 1)) + '</svg>';
-      };
-      const card = (title, cap) => { const c = el('div', 'panel gq-card'); c.append(el('h3', 'gq-h3', title)); if (cap) c.append(el('p', 'gq-cap', cap)); return c; };
+      const keep = () => { try { localStorage.setItem('hq_sim2', JSON.stringify(simS)); } catch (e) { /* private mode: the simulator just isn't remembered */ } };
+      const now = new Date(), Y0 = now.getFullYear(), M0 = now.getMonth();
+      const yearAt = (m) => new Date(Y0, M0 + m, 1).getFullYear();
+      const span = (m) => { if (m === Infinity) return 'more than 100 years'; if (!m) return 'already there'; const y = Math.floor(m / 12), r = m % 12; return y ? y + (y === 1 ? ' year' : ' years') + (r && y < 5 ? ' ' + r + ' mo' : '') : r + (r === 1 ? ' month' : ' months'); };
+      const pc = (g) => (Math.round(g * 1000) / 10) + '%', ax = (v) => (v ? big(v) : '$0');
+      // Your pace now: what the usual split puts into savings and the TFSA from a typical cheque, about 26 cheques a year
+      const SP = (calc.G && calc.G.SPLIT) || {save: 60, tfsa: 15}, paceNow = C.typical ? Math.round(C.typical * 26 / 12 * (SP.save + SP.tfsa) / 100 / 50) * 50 : 0;
+      if (simS.add == null) simS.add = paceNow || 500;
       if (!targets.some((x) => x.name === simS.t)) simS.t = (targets.find((x) => /never have to work/i.test(x.name)) || targets[0]).name;
-      const traj = card('Wealth trajectory', 'Projected total over ' + HZ + ' years.'), early = card('Early years', 'The next 5 years in detail.'), msC = card('Selected milestone'), scC = card('Scenario comparison', 'How different contributions and growth rates change the outcome.');
-      const fig1 = el('figure', 'gq-fig'), fig2 = el('figure', 'gq-fig'); traj.append(fig1); early.append(fig2);
-      const pickT = el('select', 'gq-pick'); pickT.setAttribute('aria-label', 'Milestone'); targets.forEach((x) => { const o = el('option', '', x.name + ' · ' + big(x.amount)); o.value = x.name; pickT.append(o); }); pickT.value = simS.t;
-      const est = el('div', 'gq-est'), kl = el('ul', 'gq-kl'); msC.append(pickT, est, el('p', 'gq-cap', 'Stops on this path'), kl);
-      const tblW = el('div', 'gq-scw'); tblW.setAttribute('data-noswipe', ''); scC.append(tblW);
-      const ctl = card('Scenario controls'), vAdd = el('b'), vG = el('b'), vRes = el('b');
-      const range = (min, max, step, val, label) => { const r = el('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; r.setAttribute('aria-label', label); return r; };
-      const rAdd = range(0, 100, 0.5, Math.sqrt(simS.add / 50000) * 100, 'Monthly contribution'), rG = range(1, 10, 0.5, simS.g * 100, 'Annual growth rate');
-      const box1 = el('div', 'gq-vb'); box1.append(vAdd, ' / mo'); const box2 = el('div', 'gq-vb'); box2.append(vG);
-      const r1 = el('div', 'gq-rw'); r1.append(el('span', '', 'Starting capital'), el('b', '', money(have)));
-      const r2 = el('div', 'gq-rw gq-res'); const rr = el('span'); rr.append(vRes, el('small', '', 'in ' + (Y0 + HZ))); r2.append(el('span', '', 'Projected result'), rr);
-      ctl.append(el('p', 'gq-fl', 'Monthly contribution'), box1, rAdd, el('p', 'gq-fl', 'Annual growth rate'), box2, rG, r1, r2);
-      const asm = card('Assumptions'), asl = el('ul', 'gq-asm'); asm.append(asl);
-      const note = el('div', 'panel gq-card gq-note'); note.append(el('b', '', 'Important: '), 'this is arithmetic, not financial advice. Real returns go up and down from year to year. Nothing here changes your plan or your accounts.');
-      const draw = () => {
-        const T = targets.find((x) => x.name === simS.t) || targets[0], vals = series(simS.add, simS.g, HZ), mo = calc.monthsTo(have, simS.add, simS.g, T.amount);
-        vAdd.textContent = money(simS.add); vG.textContent = pc(simS.g); vRes.textContent = ax(vals[HZ]);
-        fig1.innerHTML = chart(vals, {W: 800, H: 250, step: 5, id: 'gqg1', target: T, label: 'Projected total from ' + Y0 + ' to ' + (Y0 + HZ)});
-        fig2.innerHTML = chart(series(simS.add, simS.g, 5), {W: 420, H: 210, step: 1, id: 'gqg2', dots: 1, label: 'Projected total for the next five years'});
-        const e1 = el('div'), e2 = el('div'); e1.append(el('span', '', 'Estimated date'), el('b', '', when(mo))); e2.append(el('span', '', 'Time from now'), el('b', '', span(mo))); est.replaceChildren(e1, e2);
-        kl.replaceChildren(...targets.filter((x, k, a) => a.length <= 6 || k % Math.ceil(a.length / 6) === 0 || k === a.length - 1).slice(-7).map((x) => { const m = calc.monthsTo(have, simS.add, simS.g, x.amount), li = el('li', m <= HZ * 12 ? 'gq-hit' : ''); li.append(el('i'), x.name + ' · ' + big(x.amount), el('em', '', m === Infinity ? 'not at this pace' : String(yearAt(m)))); return li; }));
-        const tb = el('table', 'gq-sc'), th = el('tr'); ['Scenario', 'Monthly', 'Growth', 'In ' + (Y0 + HZ), 'Reaches milestone'].forEach((h) => th.append(el('th', '', h))); tb.append(th);
-        [['Your plan', simS.add, simS.g], ['Conservative', simS.add, Math.max(0.01, simS.g - 0.02)], ['Aggressive', simS.add, simS.g + 0.03], ['Half the contribution', simS.add / 2, simS.g], ['Double the contribution', simS.add * 2, simS.g]].forEach(([n, a, g], k) => { const tr = el('tr', k ? '' : 'gq-me'); [n, money(a), pc(g), ax(calc.grow(have, a, g, HZ * 12)), when(calc.monthsTo(have, a, g, T.amount))].forEach((v) => tr.append(el('td', '', v))); tb.append(tr); });
-        tblW.replaceChildren(tb);
-        asl.replaceChildren(...[['Growth', pc(simS.g) + ' a year. Use an after-inflation rate to read every figure in today’s dollars.'], ['Contribution', 'The same amount every month, for ' + HZ + ' years.'], ['Start', money(have) + ' saved today.'], ['Taxes', 'Not modelled.'], ['Income stops', 'The monthly-income stops on the road can’t be dated here.']].map(([k, v]) => { const li = el('li'); li.append(el('b', '', k), el('span', '', v)); return li; }));
+      const T = () => targets.find((x) => x.name === simS.t) || targets[0];
+      const mTo = (amt, o) => calc.monthsTo(have, o ? o.add : simS.add, o ? o.g : simS.g, amt, o ? o.r : simS.r);
+
+      // Controls: three sliders, each with its value large above it
+      const ctl = el('div', 'gq-sm-ctl');
+      const slider = (label, min, max, step, toV, fromV, fmt, key, foot) => {
+        const w = el('div', 'gq-sm-in'), top = el('div', 'gq-sm-it'), v = el('b'), r = el('input');
+        r.type = 'range'; r.min = min; r.max = max; r.step = step; r.setAttribute('aria-label', label);
+        top.append(el('span', '', label), v); w.append(top, r); if (foot) w.append(foot);
+        const show = () => { v.textContent = fmt(simS[key]); r.value = fromV(simS[key]); r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%'); };
+        r.addEventListener('input', () => { simS[key] = toV(+r.value); keep(); draw(); });
+        return {w, show};
       };
-      rAdd.addEventListener('input', () => { simS.add = Math.round(Math.pow(+rAdd.value / 100, 2) * 50000 / 50) * 50; keep(); draw(); });
-      rG.addEventListener('input', () => { simS.g = +rG.value / 100; keep(); draw(); });
-      pickT.addEventListener('change', () => { simS.t = pickT.value; keep(); draw(); });
-      const two2 = el('div', 'gq-two2'); two2.append(early, msC);
-      const sl = el('div', 'gq-sim-l'), sr = el('div', 'gq-sim-r'); sl.append(traj, two2, scC); sr.append(ctl, asm, note); sim.append(sl, sr);
+      // The monthly slider is finer at the low end: $0 to $1,000 in $25 steps over the first half, up to $20,000 over the rest
+      const toAdd = (p) => (p <= 50 ? Math.round(p / 50 * 1000 / 25) * 25 : Math.round((1000 + Math.pow((p - 50) / 50, 2) * 19000) / 50) * 50);
+      const fromAdd = (v) => (v <= 1000 ? v / 1000 * 50 : 50 + Math.sqrt((v - 1000) / 19000) * 50);
+      const chips = el('div', 'gq-sm-chips');
+      const chip = (txt, v) => { const b = el('button', 'gq-sm-chip', txt); b.type = 'button'; b.addEventListener('click', () => { simS.add = v; keep(); draw(); }); return b; };
+      if (paceNow) chips.append(chip('Your pace now · ' + money(paceNow), paceNow));
+      [1000, 2500, 5000].filter((v) => v !== paceNow).forEach((v) => chips.append(chip(money(v), v)));
+      const sAdd = slider('Each month', 0, 100, 0.5, toAdd, fromAdd, (v) => money(v), 'add', chips);
+      const sR = slider('Raise it each year', 0, 20, 1, (v) => v / 100, (v) => Math.round(v * 100), (v) => (v ? '+' + pc(v) : 'None'), 'r');
+      const sG = slider('Growth a year', 1, 10, 0.5, (v) => v / 100, (v) => v * 100, pc, 'g');
+      ctl.append(sAdd.w, sR.w, sG.w);
+
+      // The answer
+      const ans = el('div', 'gq-sm-ans'), aEye = el('p', 'gq-sm-eye'), aYear = el('b', 'gq-sm-yr'), aSub = el('p', 'gq-sm-sub'), aLine = el('p', 'gq-sm-line');
+      ans.append(aEye, aYear, aSub, aLine);
+      const head = el('div', 'panel gq-sm-head'); head.append(ctl, ans);
+
+      // The chart: as far as the milestone you picked, and a little past it
+      const chartP = el('div', 'panel gq-sm-chart'), cHead = el('div', 'gq-sm-h'), fig = el('figure', 'gq-sm-fig');
+      chartP.append(cHead, fig);
+      const nice = (x) => { const q = Math.pow(10, Math.floor(Math.log10(x))), m = x / q; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * q; };
+      const drawChart = (yrs, tg) => {
+        const ph = window.matchMedia && window.matchMedia('(max-width: 899px)').matches, W = ph ? 440 : 900, H = ph ? 260 : 300, L = ph ? 46 : 58, R = ph ? 12 : 20, Tp = 22, B = 28, n = yrs * 12;
+        const pts = []; for (let k = 0; k <= n; k += 3) pts.push([k, calc.grow(have, simS.add, simS.g, k, simS.r)]);
+        const end = pts[pts.length - 1][1], mx = Math.max(end, tg ? tg.amount * 1.08 : 0, 1000), stp = nice(mx / 4), top = Math.ceil(mx / stp) * stp;
+        const X = (k) => L + k / n * (W - L - R), Y = (v) => Tp + (1 - v / top) * (H - Tp - B);
+        let g = '';
+        for (let v = 0; v <= top * 1.001; v += stp) g += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="yl" x="' + (L - 10) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + ax(v) + '</text>';
+        const every = ph ? (yrs <= 12 ? 4 : yrs <= 30 ? 10 : 20) : yrs <= 12 ? 2 : yrs <= 35 ? 5 : 10;
+        for (let y = 0; y <= yrs; y += every) g += '<text class="xl" x="' + X(y * 12).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + (Y0 + y) + '</text>';
+        const d = pts.map(([k, v], i) => (i ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+        g += '<path class="ar" d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0).toFixed(1) + ' L' + X(0) + ' ' + Y(0).toFixed(1) + 'z"/><path class="cv" d="' + d + '"/>';
+        // Every road stop the line crosses gets a dot; names only where there is room, and always for the one you picked
+        let lastX = -1e9; const marks = [];
+        targets.forEach((x) => { const m = mTo(x.amount); if (m === Infinity || m > n) return; marks.push({x, m}); });
+        marks.forEach(({x, m}) => {
+          const cx = X(m), cy = Y(x.amount), sel = tg && x.name === tg.name;
+          g += '<circle class="' + (sel ? 'mk sel' : 'mk') + '" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (sel ? 5.5 : 3.5) + '"/>';
+          if (sel || cx - lastX > (ph ? 150 : 130)) { const right = cx > W - (ph ? 130 : 200); g += '<text class="' + (sel ? 'ml sel' : 'ml') + '" x="' + (right ? cx - 6 : cx + 8).toFixed(1) + '" y="' + Math.min(cy + 19, H - B - 8).toFixed(1) + '" text-anchor="' + (right ? 'end' : 'start') + '">' + esc(x.name) + '</text>'; lastX = cx; }
+        });
+        if (tg) { const ty = Y(tg.amount); g = '<line class="tgt" x1="' + L + '" x2="' + (W - R) + '" y1="' + ty.toFixed(1) + '" y2="' + ty.toFixed(1) + '"/>' + g; }
+        g += '<circle class="st" cx="' + X(0) + '" cy="' + Y(have).toFixed(1) + '" r="4"/>';
+        fig.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('Projected total from ' + Y0 + ' to ' + (Y0 + yrs)) + '"><defs><linearGradient id="gqsmg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B67F" stop-opacity=".22"/><stop offset="1" stop-color="#E0B67F" stop-opacity="0"/></linearGradient></defs>' + g + '</svg>';
+        return end;
+      };
+
+      // The road at this pace: every savings stop with the year it is reached. Picking one makes it the target.
+      const roadP = el('div', 'panel gq-sm-road'), rl = el('ol', 'gq-sm-rl');
+      const rh = el('div', 'gq-sm-h'); rh.append(el('h3', 'gq-h3', 'The road at this pace'), el('span', 'gq-sm-hr', 'Pick one to aim for'));
+      roadP.append(rh, rl);
+      // What changes it: the same target under a few other choices
+      const whatP = el('div', 'panel gq-sm-what'), wl = el('div', 'gq-sm-wl');
+      const wh = el('div', 'gq-sm-h'); wh.append(el('h3', 'gq-h3', 'What changes it'));
+      whatP.append(wh, wl);
+      const fine = el('p', 'gq-sm-fine');
+
+      const draw = () => {
+        const tg = T(), mo = mTo(tg.amount), yrs = Math.max(10, Math.min(60, mo === Infinity ? 40 : Math.ceil(mo / 12) + 3));
+        sAdd.show(); sR.show(); sG.show();
+        [...chips.children].forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0 && paceNow ? paceNow : [1000, 2500, 5000].filter((v) => v !== paceNow)[i - (paceNow ? 1 : 0)]) === simS.add)));
+        aEye.textContent = tg.name + ' · ' + big(tg.amount);
+        aYear.textContent = mo === Infinity ? 'Not yet' : String(yearAt(mo));
+        aSub.textContent = mo === Infinity ? 'Not within 100 years at this pace' : mo ? span(mo) + ' from now' : 'Already there';
+        const put = calc.grow(0, simS.add, 0, Math.min(mo, 1200), simS.r);
+        aLine.textContent = mo === Infinity || !mo ? '' : 'You would put in about ' + big(Math.round(put)) + '. Growth adds the other ' + big(Math.max(0, Math.round(tg.amount - have - put))) + '.';
+        const end = drawChart(yrs, tg);
+        cHead.replaceChildren(el('h3', 'gq-h3', 'Your money, ' + Y0 + ' to ' + (Y0 + yrs)), el('span', 'gq-sm-hr', big(end) + ' in ' + (Y0 + yrs)));
+        // The road
+        rl.replaceChildren(...targets.map((x) => {
+          const m = mTo(x.amount), li = el('li', 'gq-sm-st' + (x.name === tg.name ? ' is-sel' : '') + (m === Infinity ? ' far' : '')), b = el('button', 'gq-sm-row'); b.type = 'button';
+          const tx = el('span', 'gq-sm-tx'); tx.append(el('b', '', x.name), el('small', '', big(x.amount)));
+          const wn = el('span', 'gq-sm-wn'); wn.append(el('b', '', m === Infinity ? '—' : String(yearAt(m))), el('small', '', m === Infinity ? 'not at this pace' : span(m)));
+          b.append(el('i', 'gq-sm-dot'), tx, wn); b.addEventListener('click', () => { simS.t = x.name; keep(); draw(); });
+          li.append(b); return li;
+        }));
+        // What changes it
+        const base = mo, alt = [
+          ['$250 more a month', {add: simS.add + 250, g: simS.g, r: simS.r}],
+          ['Twice as much a month', {add: simS.add * 2, g: simS.g, r: simS.r}],
+          [simS.r ? 'No yearly raise' : '5% more every year', {add: simS.add, g: simS.g, r: simS.r ? 0 : 0.05}],
+          ['Growth 2 points lower', {add: simS.add, g: Math.max(0.01, simS.g - 0.02), r: simS.r}],
+          ['Growth 2 points higher', {add: simS.add, g: simS.g + 0.02, r: simS.r}],
+        ];
+        wl.replaceChildren(...alt.map(([n, o]) => {
+          const m = mTo(tg.amount, o), r = el('div', 'gq-sm-wr'), diff = base === Infinity || m === Infinity ? null : Math.round((base - m) / 12);
+          const right = el('span', 'gq-sm-wv'); right.append(el('b', '', m === Infinity ? 'Not yet' : String(yearAt(m))));
+          right.append(el('small', 'gq-sm-d' + (diff > 0 ? ' up' : diff < 0 ? ' dn' : ''), diff == null ? (m === Infinity && base !== Infinity ? 'later than 100 years' : base === Infinity && m !== Infinity ? 'gets you there' : '') : diff > 0 ? diff + (diff === 1 ? ' year' : ' years') + ' sooner' : diff < 0 ? -diff + (diff === -1 ? ' year' : ' years') + ' later' : 'about the same'));
+          r.append(el('span', 'gq-sm-wk', n), right); return r;
+        }));
+        fine.textContent = 'Starts from the ' + money(have) + ' in savings and the TFSA today. Money goes in at the end of each month and grows at ' + pc(simS.g) + ' a year; use an after-inflation rate to read every figure in today’s dollars. No taxes, no withdrawals, and the business-income stops on the road are left out. Arithmetic, not advice: real returns go up and down. Nothing here changes your plan or your accounts.';
+      };
+      const lower = el('div', 'gq-sm-two'); lower.append(roadP, whatP);
+      sim.append(head, chartP, lower, fine);
       draw();
+      if (window.matchMedia) { const mq = window.matchMedia('(max-width: 899px)'); if (simMq && simMqFn) simMq.removeEventListener('change', simMqFn); simMq = mq; simMqFn = () => { if (document.body.contains(sim)) draw(); }; mq.addEventListener('change', simMqFn); }
     }
 
     // ── Vision: the photographs alone, full screen. Arrow keys or a tap move on; Esc leaves. ──
@@ -1169,10 +1235,12 @@
       if (window.HQ_DECK && window.HQ_DECK.countUp) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); window.HQ_DECK.countUp(bigN, number, big, 1600); } }); once.observe(hero); }
     }
   }
-  let lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null;
+  let lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null, simMq = null, simMqFn = null;
   // The simulator's amounts are remembered on this device only; they are not part of the plan
-  let simS = {add: 500, g: 0.05, t: ''};
-  try { const w = JSON.parse(localStorage.getItem('hq_sim') || 'null'); if (w && typeof w.add === 'number' && w.add >= 0 && w.add <= 50000 && w.g >= 0.01 && w.g <= 0.1) simS = {add: w.add, g: w.g, t: String(w.t || '')}; } catch (e) { /* keep the defaults */ }
+  // (hq_sim2 since v137: the monthly amount now starts at your real pace, and a yearly raise was added)
+  let simS = {add: null, g: 0.05, r: 0, t: ''};
+  try { const w = JSON.parse(localStorage.getItem('hq_sim2') || 'null'); if (w && typeof w.add === 'number' && w.add >= 0 && w.add <= 20000 && w.g >= 0.01 && w.g <= 0.1 && w.r >= 0 && w.r <= 0.2) simS = {add: w.add, g: w.g, r: w.r, t: String(w.t || '')}; } catch (e) { /* keep the defaults */ }
+  try { localStorage.removeItem('hq_sim'); } catch (e) { /* nothing to tidy */ }
 
   window.HQ_TABS = {
     render(ctx) {
