@@ -101,7 +101,8 @@
       let pl; try { pl = window.HQ_PLAN.build(d); } catch (e) { return; }
       const day = ((ctx.D.days) || []).find((r) => r.date === d) || null;
       let task = ''; try { const o = window.HQ_PLAN.openTasks(d); task = o[0] ? o[0].task : ''; } catch (e) { /* no tasks */ }
-      list.push(...K().buildReminders({date: d, kind: pl.kind, rows: pl.rows, bed: pl.plan && pl.plan.bed, day, task, cats: P.cats, detail: P.detail, label: pl.plan && pl.plan.label}));
+      const nb = window.HQ_LIFE && window.HQ_LIFE.night ? window.HQ_LIFE.night(d) : null;
+      list.push(...K().buildReminders({date: d, kind: pl.kind, rows: pl.rows, bed: (nb && nb.bed) || (pl.plan && pl.plan.bed), day, task, cats: P.cats, detail: P.detail, label: pl.plan && pl.plan.label}));
     });
     const sig = JSON.stringify(list.map((r) => [r.ref, r.at, r.title, r.body]));
     if (sig === lastSig && !force) return;

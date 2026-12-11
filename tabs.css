@@ -638,3 +638,5 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .bd-set { display: grid; grid-template-columns: 20px 1fr 14px 1fr; gap: 8px; align-items: center; }
 .bd-set input { min-height: 44px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line2); background: var(--input); color: var(--fg); padding: 0 10px; font: inherit; font-size: 16px; width: 100%; }
 .bd-sn, .bd-x { color: var(--muted); font-size: 13px; text-align: center; }
+.pw-bad { color: var(--red) !important; }
+.pw-warn { border: 1px solid rgba(217, 138, 127, .35) !important; }

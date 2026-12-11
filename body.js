@@ -77,6 +77,11 @@
     c.append(ul);
     const f = el('div', 'pw-f'); f.append(btn('Log ' + n, 'btn primary', () => logSheet(n)), btn('Log a run', 'btn', cardioSheet), btn('Mobility done', 'btn', () => insert({kind: 'mobility', minutes: 10}, 'Mobility saved.')));
     c.append(f); w.append(c);
+    const L = (() => { try { return localStorage.getItem('hq_liftlog_imported') ? null : liftlog(); } catch (e) { return null; } })();
+    if (L && (L.sessions.length || L.weights.length)) {
+      const lc = el('div', 'pw-chg'); lc.append(el('p', 'pw-p', 'LiftLog history on this device: ' + L.sessions.length + ' sessions, ' + L.runs.length + ' runs, ' + L.weights.length + ' bodyweights. Bring it into HQ once, so nothing is logged twice.'));
+      const lb = btn('Bring LiftLog history in', 'btn', () => importLiftlog(lb)); const lf = el('div', 'pw-f'); lf.append(lb); lc.append(lf); w.append(lc);
+    }
     const mob = el('details', 'bd-mob'); mob.append(el('summary', '', 'Mobility, 10 minutes'));
     const ml = el('ul', 'bd-list'); MOBILITY.forEach((m) => ml.append(el('li', '', m))); mob.append(ml); w.append(mob);
     const recent = logs().slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
@@ -86,6 +91,50 @@
       w.append(el('span', 'pw-q', 'Recent'), rl);
     }
     return w;
+  }
+
+  // LiftLog (retired Dec 2026) kept its log in this browser's storage on the same site. Bring what's there into HQ once,
+  // on the device that has it: sessions keep LiftLog's exercise names; bodyweights go to days that have no weight yet.
+  const LL_NAMES = {"smith-bench": "Smith machine bench press", "pulldown-wide": "Lat pulldown (wide grip, heavy)", "ohp": "Barbell overhead press", "cable-row": "Seated cable row", "bb-curl": "Barbell curl", "oh-tri": "Overhead cable triceps extension", "smith-squat": "Smith machine squat", "rdl": "Barbell Romanian deadlift", "leg-press": "Leg press", "leg-ext": "Seated leg extension", "back-ext": "Back extensions", "calf-standing": "Standing calf raise", "incline-smith": "Incline Smith machine press", "cable-fly": "Cable fly machine", "smith-shoulder": "Seated Smith machine shoulder press", "lat-raise": "Lateral raises", "pulldown-close": "Lat pulldown (close/neutral grip)", "row-wide": "Wide-grip seated cable row", "row-single": "Single-arm cable row (each arm)", "face-pull": "Face pulls", "ez-curl": "EZ-bar curl", "hammer-rope": "Cable rope hammer curl", "bss": "Bulgarian split squat (each leg)", "seated-curl": "Seated leg curl"};
+  const LL_DAY = {mon: 'Upper', tue: 'Lower', wed: 'Run', thu: 'Push', fri: 'Pull', sat: 'Legs', sun: 'Rest'};
+  function liftlog() {
+    let raw = null; try { raw = localStorage.getItem('liftlog.v1'); } catch (e) { return null; }
+    if (!raw) return null;
+    let docs = {}; try { docs = JSON.parse(raw) || {}; } catch (e) { return null; }
+    const sessions = [], weights = [], runs = [];
+    Object.entries(docs).forEach(([k, v]) => {
+      if (!v || typeof v !== 'object') return;
+      if (k.startsWith('w-') && v.date && v.ex) {
+        const exercises = Object.entries(v.ex).map(([id, sets]) => ({name: LL_NAMES[id] || id, sets: (sets || []).filter((s) => s && s.kg != null && s.r > 0).map((s) => ({lb: +s.kg, reps: +s.r}))})).filter((e) => e.sets.length);
+        if (exercises.length) sessions.push({date: v.date, kind: 'strength', step: 'LiftLog · ' + (LL_DAY[v.session] || v.session || 'session'), exercises, note: 'Imported from LiftLog'});
+      }
+      if (k.startsWith('d-') && v.date) {
+        if (v.bw) weights.push({date: v.date, kg: v.bw < 100 ? +v.bw : Math.round(v.bw / 2.20462 * 10) / 10});
+        if (v.run) runs.push({date: v.date, kind: 'cardio', note: 'Imported from LiftLog (run ticked; no time recorded)'});
+      }
+    });
+    return {sessions, weights, runs};
+  }
+  async function importLiftlog(b) {
+    const L = liftlog(); if (!L) return;
+    b.disabled = true; b.textContent = 'Bringing it in…';
+    const have = new Set(logs().filter((w) => /LiftLog/.test(w.note || '')).map((w) => w.date + w.kind));
+    const rows = L.sessions.concat(L.runs).filter((w) => !have.has(w.date + w.kind)).map((w) => Object.assign({user_id: ctx.user.id}, w));
+    if (rows.length) {
+      const {data, error} = await ctx.sb.from('workouts').insert(rows).select();
+      if (error) { ctx.toast('Not saved: ' + error.message); b.disabled = false; b.textContent = 'Try again'; return; }
+      ctx.D.workouts = logs().concat(data || []);
+    }
+    const days = ctx.D.days || [];
+    const wrows = L.weights.filter((w) => !days.some((d) => d.date === w.date && d.weight_kg != null)).map((w) => ({user_id: ctx.user.id, date: w.date, weight_kg: w.kg}));
+    if (wrows.length) {
+      const {error} = await ctx.sb.from('day_log').upsert(wrows, {onConflict: 'user_id,date'});
+      if (error) ctx.toast('Sessions saved; bodyweights not: ' + error.message);
+      else wrows.forEach((w) => { const d = days.find((x) => x.date === w.date); if (d) d.weight_kg = w.weight_kg; else days.push({date: w.date, weight_kg: w.weight_kg, commitments: []}); });
+    }
+    try { localStorage.setItem('hq_liftlog_imported', new Date().toISOString()); } catch (e) { /* fine */ }
+    ctx.toast('LiftLog brought in: ' + rows.length + ' sessions, ' + wrows.length + ' bodyweights. LiftLog’s own copy is untouched.');
+    draw();
   }
 
   function draw() { if (window.HQ_LIFE && window.HQ_LIFE.redraw) window.HQ_LIFE.redraw(); }

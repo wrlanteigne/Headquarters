@@ -307,5 +307,29 @@ test('weekCounts and bodyPlan: early shifts get a run or mobility, a full week s
   assert.ok(C.bodyPlan('shiftPM', 'Lower B', wk).text.includes('before work'));
 });
 
+// ---------- Scheduling around shifts (v145): made-up shifts ----------
+test('nightPlan: a day off before an early shift moves bed earlier', () => {
+  const n = C.nightPlan({planBed: '10:00 pm', today: null, tomorrow: {start_time: '05:30', end_time: '15:00'}, commute: 2});
+  assert.equal(n.wake, '4:48 am'); assert.equal(n.bed, '8:18 pm'); assert.equal(n.hours, 8.5); assert.equal(n.short, false);
+});
+test('nightPlan: a late shift into an early one is flagged short; bed never before work is over', () => {
+  const n = C.nightPlan({planBed: '1:15 am', today: {start_time: '15:00', end_time: '00:30'}, tomorrow: {start_time: '05:30', end_time: '15:00'}, commute: 2});
+  assert.equal(n.bed, '1:02 am'); assert.equal(n.wake, '4:48 am'); assert.ok(n.short); assert.equal(n.hours, 3.8);
+});
+test('nightPlan: no shift tomorrow keeps the plan, a late shift pushes it after work', () => {
+  assert.equal(C.nightPlan({planBed: '10:00 pm', commute: 2}).bed, '10:00 pm');
+  assert.equal(C.nightPlan({planBed: '1:15 am', today: {start_time: '15:30', end_time: '01:00'}, commute: 2}).bed, '1:32 am');
+});
+test('recoveryGaps: late then early is flagged, late then late is not', () => {
+  const sh = [{date: '2026-12-12', start_time: '15:00', end_time: '00:30'}, {date: '2026-12-13', start_time: '05:30', end_time: '15:00'}, {date: '2026-12-15', start_time: '15:00', end_time: '00:30'}, {date: '2026-12-16', start_time: '15:00', end_time: '00:30'}];
+  const g = C.recoveryGaps(sh, '2026-12-11', 7, 2);
+  assert.equal(g.length, 1); assert.equal(g[0].to, '2026-12-13'); assert.ok(g[0].hours < 5);
+});
+
+test('nightPlan: a late start tomorrow leaves tonight to the plan', () => {
+  const n = C.nightPlan({planBed: '10:00 pm', tomorrow: {start_time: '15:00', end_time: '00:30'}, commute: 2});
+  assert.equal(n.bed, '10:00 pm'); assert.equal(n.wake, null);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

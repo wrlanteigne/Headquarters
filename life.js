@@ -46,7 +46,21 @@
   // ---------- Today ----------
   function plan() { try { return window.HQ_PLAN.build(); } catch (e) { return {kind: 'off', plan: {bed: ''}, rows: []}; } }
   function firstTask() { try { const t = window.HQ_PLAN.openTasks(today()); return t[0] ? t[0].task : ''; } catch (e) { return ''; } }
-  function bodyText(kind) { try { const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
+  // Tonight's bed time from tomorrow's shift and the commute on file (calc.nightPlan); used by Today, Hard day and reminders
+  function commuteMin() { const f = profile().find((x) => x.id === 'commute'); return f && +f.min >= 0 ? +f.min : 0; }
+  function night(d) {
+    const P = (() => { try { return window.HQ_PLAN.build(d); } catch (e) { return null; } })(); if (!P) return null;
+    const sh = ((ctx && ctx.D.shifts) || []).filter((s) => !s.extra);
+    return K().nightPlan({planBed: P.plan && P.plan.bed, today: sh.find((s) => s.date === d), tomorrow: sh.find((s) => s.date === addDays(d, 1)), commute: commuteMin()});
+  }
+  function headsUp(t) {
+    const gaps = K().recoveryGaps((ctx && ctx.D.shifts) || [], t, 7, commuteMin());
+    if (!gaps.length) return null;
+    const c = el('div', 'panel pw-card pw-warn'), h = el('div', 'td-h pw-h'); h.append(el('h2', '', 'Short recovery ahead')); c.append(h);
+    gaps.forEach((g) => c.append(el('p', 'pw-p', nice(g.from) + ' shift, then ' + nice(g.to) + ': about ' + g.hours + ' hours to sleep. Ask to swap one if you can; if not, ' + nice(g.to) + ' becomes a minimum day.')));
+    return c;
+  }
+  function bodyText(kind) { try { const nb = night(today()); if (nb && nb.short) return 'Mobility · 10 min (short night ahead: save the energy)'; const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
   function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
 
   function card(title, sub, cls) {
@@ -72,6 +86,8 @@
       hard ? (r.hard_reason ? label(HARD, r.hard_reason) + ' · ' : '') + 'The minimum, and a check-in tonight.' : approved ? '' : 'Suggested from today’s plan. Tap one to change it, then approve.');
     if (approved && !hard) h.append(btn('Hard day', 'link pw-hl', () => hardSheet(t, P)));
     if (hard) h.append(btn('Back to the normal day', 'link pw-hl', () => save(t, {hard_day: false, hard_reason: null, approved_at: null, commitments: []})));
+    const nb = night(t);
+    if (nb && nb.wake) c.append(el('p', 'pw-sub' + (nb.short ? ' pw-bad' : ''), 'Tonight: bed by ' + nb.bed + ' · ' + nb.why.toLowerCase() + ', up ' + nb.wake + ' · ' + nb.hours + ' h' + (nb.short ? '. Not enough: food and sleep first today.' : '.')));
     const ul = el('ul', 'pw-three');
     list.forEach((it, i) => {
       const li = el('li', 'pw-c' + (it.status === 'done' ? ' is-done' : ''));
@@ -133,7 +149,7 @@
     let sh;
     sh = U.sheet('Hard day', w, {noFocus: true, actions: [btn('Make it a hard day', 'btn primary', () => {
       sh.close();
-      save(t, {hard_day: true, hard_reason: reason, mode: P.kind, commitments: K().minimumDay(reason, P.plan && P.plan.bed), approved_at: nowIso()}, 'Hard day. Just the minimum today.');
+      const nb = night(t); save(t, {hard_day: true, hard_reason: reason, mode: P.kind, commitments: K().minimumDay(reason, (nb && nb.bed) || (P.plan && P.plan.bed)), approved_at: nowIso()}, 'Hard day. Just the minimum today.');
     })]});
   }
 
@@ -229,6 +245,7 @@
     }
     if (ci && tg.when !== 'evening') parts.push(ci);
     if (ci && tg.when === 'evening') parts.push(ci);
+    const hu = headsUp(t); if (hu) parts.push(hu);
     parts.push(threeCard(t, r, P));
     if (hr >= 4 && hr < 15 && !(r && (r.bed || r.wake)) && !store.get('hq_pw_skip_n_' + t)) parts.push(numbersCard(t, r));
     root.replaceChildren(...parts);
@@ -342,5 +359,5 @@
     if (i < 0) return;
     await save(date, {commitments: cs.map((c, j) => (j === i ? Object.assign({}, c, {status}) : c))});
   }
-  window.HQ_LIFE = {redraw: draw, markArea, render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+  window.HQ_LIFE = {redraw: draw, markArea, night, render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
 })();

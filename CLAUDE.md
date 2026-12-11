@@ -127,6 +127,12 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Today.** `calc.bodyPlan()` sets the body commitment: next session on days with room ("before work" on late-shift days), a 20-minute run or 10 minutes of mobility on early shifts or once the week has 4 strength sessions. "Log the workout" / "Log the run" sits on Today's three; saving closes that commitment (`HQ_LIFE.markArea`).
 - **Data.** Table `workouts` (owner-only; migration `supabase/migrations/20261211_workouts.sql`), loaded 120 days back as `data.workouts`. Classes `bd-`.
 
+## Scheduling around shifts (Project William A2, v145)
+
+- **Tonight.** `calc.nightPlan()` (tested): bed = tomorrow's start − commute − 40 min − 8.5 h, never later than the plan's bed and never before today's shift is over (end + commute + 30 min). A late start tomorrow leaves the plan alone. Under 7 hours is flagged. The commute comes from the profile fact `commute` (`min`). `HQ_LIFE.night(date)` is used by Today's three (the "Tonight" line), Hard day's bed time and the wind-down reminder.
+- **Ahead.** `calc.recoveryGaps()` (tested): a shift, then another the next day, with under 7 hours to sleep between, shows "Short recovery ahead" on Today. Before a short night the body commitment becomes mobility.
+- **LiftLog.** Retired Dec 2026. It kept `liftlog.v1` in the browser's storage on the same site; Life › Training offers a one-time import on a device that still has it (sessions with LiftLog's exercise names, ticked runs, bodyweights into days without one). `hq_liftlog_imported` stops the offer.
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.

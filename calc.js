@@ -379,5 +379,50 @@
     return {text: next + (kind === 'shiftPM' ? ' · before work, about 75 min' : ' · about 75 min'), kind: 'strength'};
   }
 
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, G};
+  // ---------- Scheduling around shifts (Project William A2, v145) ----------
+  const hm2min = (hm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const min2clock = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60; return (h % 12 || 12) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+  const READY = 40, WIND = 30, NEED = 8.5 * 60;   // minutes to get up and out, minutes to wind down after work, sleep wanted
+  // Tonight's bed time from tomorrow's shift (start − commute − 40 min − 8.5 h), never before today's shift is over
+  // (end + commute + 30 min). Without a shift tomorrow, the plan's own bed time stands. Minutes count from today's midnight.
+  function nightPlan(o) {
+    const commute = o.commute || 0, planBed = clockMin(o.planBed);
+    const end = o.today && o.today.end_time ? hm2min(o.today.end_time) : null, startT = o.today && o.today.start_time ? hm2min(o.today.start_time) : null;
+    const endAbs = end == null ? null : end <= (startT == null ? 720 : startT) ? end + 1440 : end;   // a late shift ends after midnight
+    const earliest = endAbs == null ? null : endAbs + commute + WIND;
+    const tStart = o.tomorrow && o.tomorrow.start_time ? hm2min(o.tomorrow.start_time) : null;
+    if (tStart == null) {
+      if (planBed == null) return null;
+      let bed = planBed < 300 ? planBed + 1440 : planBed; if (earliest != null && bed < earliest) bed = earliest;
+      return {bed: min2clock(bed), wake: null, hours: null, short: false, why: ''};
+    }
+    const wake = tStart + 1440 - commute - READY;
+    let bed = wake - NEED;
+    const plan = planBed == null ? null : planBed < 300 ? planBed + 1440 : planBed;
+    // A late start doesn't set tonight: only a shift that forces an earlier bed (or a short night) changes the plan
+    if (plan != null && bed >= plan && !(earliest != null && wake - earliest < 7 * 60)) {
+      let b2 = plan; if (earliest != null && b2 < earliest) b2 = earliest;
+      return {bed: min2clock(b2), wake: null, hours: null, short: false, why: ''};
+    }
+    if (plan != null && plan < bed) bed = plan;            // never later than the plan already says
+    if (earliest != null && bed < earliest) bed = earliest; // can't sleep before work is over
+    const hours = Math.round((wake - bed) / 6) / 10;
+    return {bed: min2clock(bed), wake: min2clock(wake), hours, short: hours < 7, why: 'Work at ' + min2clock(tStart) + ' tomorrow'};
+  }
+  // Short recoveries in the shifts ahead: a shift that ends, then another that starts, with under 7 hours to sleep in between
+  function recoveryGaps(shifts, from, days, commute) {
+    const real = (shifts || []).filter((s) => !s.extra && s.start_time && s.end_time).sort((a, b) => (a.date < b.date ? -1 : 1)), out = [];
+    const until = (() => { const d = parse(from); d.setDate(d.getDate() + (days || 7)); return ymd(d); })();
+    for (let i = 0; i < real.length - 1; i++) {
+      const a = real[i], b = real[i + 1]; if (a.date < from || b.date > until) continue;
+      const dd = Math.round((parse(b.date) - parse(a.date)) / 864e5); if (dd > 1) continue;
+      const aS = hm2min(a.start_time), aE = hm2min(a.end_time), endAbs = aE <= aS ? aE + 1440 : aE;
+      const startAbs = hm2min(b.start_time) + dd * 1440;
+      const sleep = (startAbs - (commute || 0) - READY) - (endAbs + (commute || 0) + WIND);
+      if (sleep < 7 * 60) out.push({from: a.date, to: b.date, hours: Math.max(0, Math.round(sleep / 6) / 10)});
+    }
+    return out;
+  }
+
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, G};
 })();
