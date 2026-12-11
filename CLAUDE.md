@@ -141,10 +141,17 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 ## Life beyond work (Project William Phase C, v147)
 
-- **What.** `explore.js` (HQ_EXPLORE), in Life after Training: Things to do (Whistler options checked against their own sites on Dec 11, 2026, each with a source link and what still needs checking; two picks first, favouring recurring social ones not yet tried or marked "again"), an experience journal (enjoyed, again, connected, a line), "Instead of scrolling" on Today's three (things to do for 10, 30 or 60–120 minutes), and the Founder journey (seven stages; moving on needs evidence: 10 observed problems, 5 conversations, 1 commitment, 1 payment, 3 months of revenue, 3 of profit, 6 at job level).
+- **What.** `explore.js` (HQ_EXPLORE), in Life after Training: Things to do (Whistler options checked against their own sites on Dec 11, 2026, each with a source link and what still needs checking; two picks first, favouring recurring social ones not yet tried or marked "again"), an experience journal (enjoyed, again, connected, a line), "Instead of scrolling" on Today's three (things to do for 10, 30 or 60–120 minutes), and the Founder journey (moved to `founder.js` in v152; seven stages; moving on needs evidence: 10 observed problems, 5 conversations, 1 commitment, 1 payment, 3 months of revenue, 3 of profit, 6 at job level).
 - **State.** `settings.explore` = `{log}`, `settings.founder` = `{stage, evidence, hours}`. Classes `ex-`, `fo-`.
 - **Keep current.** The places list goes stale: re-check each source each season and update the date line.
 - **Public repo.** No names of people in his life in code or copy: anything personal comes from Supabase at run time.
+
+## Experiences and Founder (v152)
+
+- **Experiences.** `explore.js` places carry `slots` (weekly times), a `window` (open hours, with `check` when the hours weren't confirmed), `season`, `social`, `rec`, `cost`, `energy`, `outdoor`, `far`, `tags` and `ok` (date last verified; over 90 days shows "may be out of date"). `calc.pickExperiences()` (tested) finds what fits the next 7 days around shifts (+ commute + 30 min), "with people / on my own" and energy (memory only), cost (no fun budget set), today's Environment Canada forecast (`HQ_DECK.loadWeather()`), and what he enjoyed by tag. A place with no known times is offered once, on a day without a shift, as "check times". HQ can't read the venues' sites (CORS): re-verify by hand and update `ok`.
+- **Founder.** `founder.js` (HQ_FOUNDER), shown after Things to do. One next action per stage with an inline add (no empty forms): where to look for problems; pick a problem → conversation guide (past behaviour, never "would you buy") and an opening-message draft; offer builder → commitment-ask draft; where to find the first customer by the best-fit model; monthly revenue/profit lines. Skills chips and "may move country" feed a model comparison (rules of thumb, labelled as such) with one best fit. Drafts are copied, never sent. After 14 days without evidence at stages 1–3 it says to stop researching.
+- **State.** `settings.founder` adds `skills`, `mobile`, `problem`, `offer`. Classes `fo-`, `ex-`.
+- **Weight** is asked once a week in the morning numbers (only when nothing was logged in the last 6 days).
 
 ## Private (v148)
 

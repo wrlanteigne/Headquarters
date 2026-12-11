@@ -608,10 +608,61 @@
     if (tired || (o.night && o.night.short)) no.push('Hard training: mobility at most');
     if (o.lateEcon && !hard) no.push('New projects or founder research before one late Economics task is done');
     if (!hard && st != null && free < 3) no.push('Extra plans: work and the three are the day');
-    if (o.night && o.night.bed && o.night.wake) no.push('Screens in bed: aim to be in bed by ' + o.night.bed);
     if (no.length) rows.push({k: 'not', title: 'Not today', items: no.slice(0, 3)});
     if (o.priorities && o.priorities.length) rows.push({k: 'week', title: 'This week', items: o.priorities.slice(0, 3)});
     return {rows, free};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, G};
+
+  // ---------- Experiences: what fits the coming week (v152) ----------
+  // places: [{id, name, slots?: [{dow: [0-6], at: 'HH:MM', min}], window?: {from, to, dows?}, season?: [from, to],
+  //   social: 1-3, rec: bool, cost: 0|1, energy: 1-3, outdoor: bool, tags: []}]. A place with neither slots nor a window
+  // has no known time: it's offered as "this week, check times". Shifts block their time plus the commute and 30 minutes.
+  function pickExperiences(o) {
+    const out = [], log = o.log || [], nowM = o.nowMin || 0, commute = o.commute || 0, want = o.want || 'any';
+    const no = new Set(log.filter((x) => x.again === false).map((x) => x.id)), again = new Set(log.filter((x) => x.again === true).map((x) => x.id));
+    const tried = new Set(log.map((x) => x.id));
+    const taste = {};   // what he's enjoyed, by tag: average enjoyment minus the middle
+    log.forEach((x) => { const p = (o.places || []).find((q) => q.id === x.id); if (!p || !x.enjoyed) return; (p.tags || []).forEach((t) => { const a = taste[t] = taste[t] || {n: 0, s: 0}; a.n++; a.s += x.enjoyed - 2.5; }); });
+    const busy = (date) => (o.shifts || []).filter((x) => !x.extra && x.start_time && x.end_time).flatMap((x) => {
+      const st = hm2min(x.start_time), en0 = hm2min(x.end_time), en = en0 <= st ? en0 + 1440 : en0, off = Math.round((parse(x.date) - parse(date)) / 864e5) * 1440;
+      return [[st + off - commute - 30, en + off + commute + 30]];
+    });
+    const free = (date, a, b) => busy(date).every(([x, y]) => b <= x || a >= y);
+    for (let i = 0; i < (o.days || 7); i++) {
+      const d = parse(o.today); d.setDate(d.getDate() + i); const date = ymd(d), dow = d.getDay();
+      (o.places || []).forEach((p) => {
+        if (no.has(p.id) || (p.season && (date < p.season[0] || date > p.season[1]))) return;
+        const add = (at, min, exact) => {
+          if (i === 0 && at != null && at < nowM + 30) return;
+          if (at != null && !free(date, at, at + min)) return;
+          if (at == null && busy(date).length && (o.days || 7) > 1) return;   // unknown time: only on days without a shift
+          const why = [];
+          let sc = 0;
+          if (want === 'social') sc += p.social * 1.5; else if (want === 'solo') sc += (4 - p.social) * 1.5; else sc += p.social * 0.5;
+          if (p.rec && want !== 'solo') { sc += 2; why.push('recurring: the same faces each time'); }
+          if (again.has(p.id)) { sc += 2; why.push('you said you’d go again'); } else if (!tried.has(p.id)) { sc += 1; why.push('new to you'); }
+          (p.tags || []).forEach((t) => { if (taste[t] && taste[t].n) sc += taste[t].s / taste[t].n; });
+          if (o.energy != null && o.energy <= 2 && p.energy >= 3) { sc -= 3; why.push('heavy for a low-energy day'); }
+          if (p.far) { sc -= 1; why.push('needs a ride'); }
+          if (p.cost && !o.budget) { sc -= 1; why.push('costs money: no fun budget set'); }
+          if (p.outdoor && o.wxBad && o.wxBad[date]) { sc -= 2; why.push('forecast: ' + o.wxBad[date]); }
+          if (!exact) sc -= 1.5;
+          sc -= i * 0.15;
+          out.push({id: p.id, name: p.name, date, at: at == null ? null : min2clock(at), exact: !!exact, score: Math.round(sc * 10) / 10, why});
+        };
+        if (p.slots) p.slots.forEach((sl) => { if (sl.dow.includes(dow)) add(hm2min(sl.at), sl.min || 60, true); });
+        else if (p.window) {
+          if (p.window.dows && !p.window.dows.includes(dow)) return;
+          const len = p.window.min || 90;
+          for (let m = Math.max(p.window.from, i === 0 ? Math.ceil((nowM + 30) / 30) * 30 : 0); m + len <= p.window.to; m += 30) if (free(date, m, m + len)) { add(m, len, false); break; }
+        } else if (i < 7 && dow === (parse(o.today).getDay() + 1) % 7) add(null, 60, false);   // no known times: offered once
+      });
+    }
+    // Best occurrence per place, then the best places
+    const best = {};
+    out.forEach((x) => { if (!best[x.id] || x.score > best[x.id].score) best[x.id] = x; });
+    const interests = Object.entries(taste).filter(([, a]) => a.n >= 1).map(([t, a]) => ({tag: t, n: a.n, avg: Math.round((a.s / a.n + 2.5) * 10) / 10})).sort((a, b) => b.avg - a.avg);
+    return {picks: Object.values(best).sort((a, b) => b.score - a.score).slice(0, o.limit || 4), interests};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, G};
 })();

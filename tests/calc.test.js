@@ -387,5 +387,23 @@ test('briefing: hard day keeps it small', () => {
   assert.ok(/hard day/i.test(r.today.text)); assert.equal(r.neglect, undefined); assert.ok(r.not.items[0].startsWith('Catching up'));
 });
 
+
+test('pickExperiences: shifts block slots, disliked ones drop, social wins when wanted', () => {
+  const places = [
+    {id: 'run', name: 'Run club', slots: [{dow: [2], at: '17:55', min: 60}], social: 3, rec: true, cost: 0, energy: 2, outdoor: true, tags: ['run']},
+    {id: 'quiz', name: 'Quiz', slots: [{dow: [3], at: '21:00', min: 120}], social: 3, rec: true, cost: 0, energy: 1, tags: ['games']},
+    {id: 'walk', name: 'Walk', window: {from: 480, to: 1200, min: 60}, social: 1, cost: 0, energy: 1, outdoor: true, tags: ['outdoors']},
+    {id: 'gone', name: 'Disliked', window: {from: 480, to: 1200}, social: 3, cost: 0, energy: 1}];
+  // 2026-03-02 is a Monday; a Tuesday shift 15:00–00:30 blocks the run club
+  const r = C.pickExperiences({today: '2026-03-02', nowMin: 600, days: 7, want: 'social', places, commute: 2,
+    shifts: [{date: '2026-03-03', start_time: '15:00', end_time: '00:30'}], log: [{id: 'gone', again: false, enjoyed: 1}]});
+  const ids = r.picks.map((x) => x.id);
+  assert.ok(!ids.includes('gone'));
+  assert.ok(!ids.includes('run'), 'the only run-club slot is during a shift');
+  assert.equal(r.picks[0].id, 'quiz'); assert.equal(r.picks[0].at, '9:00 pm'); assert.equal(r.picks[0].date, '2026-03-04');
+  const r2 = C.pickExperiences({today: '2026-03-02', nowMin: 600, days: 7, want: 'solo', places, shifts: []});
+  assert.equal(r2.picks[0].id, 'walk');
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

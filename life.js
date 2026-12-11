@@ -232,14 +232,16 @@
     const bed = f('Bed last night', 'bed', 'time', r && r.bed), wake = f('Up this morning', 'wake', 'time', r && r.wake);
     const st = f('Screen time yesterday', 'st', 'text', y && y.screen_total_min != null ? Math.floor(y.screen_total_min / 60) + ':' + String(y.screen_total_min % 60).padStart(2, '0') : '', 'h:mm');
     const ss = f('Of it social', 'ss', 'text', y && y.screen_social_min != null ? Math.floor(y.screen_social_min / 60) + ':' + String(y.screen_social_min % 60).padStart(2, '0') : '', 'h:mm');
-    const kg = f('Weight, kg (optional)', 'kg', 'number', r && r.weight_kg, 'kg');
+    // Weight once a week is enough for a trend: the field shows only when nothing was logged in the last 6 days
+    const wkg = days().some((x) => x.weight_kg != null && x.date >= addDays(t, -6) && x.date < t);
+    const kg = wkg ? null : f('Weight, kg (weekly)', 'kg', 'number', r && r.weight_kg, 'kg');
     [st, ss].forEach((i) => { i.inputMode = 'numeric'; });
     c.append(g);
     const n = days().filter((x) => x.screen_total_min != null).length;
-    c.append(el('p', 'pw-sub', 'Screen time: Settings › Screen Time on your iPhone. Weigh in the same way each morning. ' + (n < 7 ? 'Baseline: ' + n + ' of 7 days entered.' : 'Baseline done; keep entering it to see the trend.')));
+    c.append(el('p', 'pw-sub', 'Screen time: Settings › Screen Time on your iPhone. Weight: once a week, same way each time. ' + (n < 7 ? 'Baseline: ' + n + ' of 7 days entered.' : 'Baseline done; keep entering it to see the trend.')));
     const fo = el('div', 'pw-f');
     fo.append(btn('Save', 'btn primary', async () => {
-      const a = hm(st.value), b = hm(ss.value), w = kg.value ? +kg.value : null;
+      const a = hm(st.value), b = hm(ss.value), w = kg && kg.value ? +kg.value : (r && r.weight_kg != null ? +r.weight_kg : null);
       if (Number.isNaN(a) || Number.isNaN(b)) { ctx.toast('Screen time looks like 3:20 (hours:minutes).'); return; }
       if (w != null && (w < 30 || w > 200)) { ctx.toast('That weight looks off: kilograms, please.'); return; }
       if (a != null && b != null && b > a) { ctx.toast('Social can’t be more than the total.'); return; }
