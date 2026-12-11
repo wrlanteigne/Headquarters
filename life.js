@@ -285,6 +285,7 @@
     const lead = el('div', 'panel pw-lead');
     lead.append(el('h2', '', 'Life'), el('p', 'pw-sub', 'What actually happened, from what you entered. Nothing here is guessed, and nothing is a score of you.'));
     parts.push(lead);
+    if (window.HQ_REVIEW) parts.push(window.HQ_REVIEW.card());
     if (window.HQ_NOTIFY) parts.push(window.HQ_NOTIFY.panel());
     if (window.HQ_BODY) parts.push(window.HQ_BODY.panel());
     if (window.HQ_EXPLORE) parts.push(...window.HQ_EXPLORE.panels());

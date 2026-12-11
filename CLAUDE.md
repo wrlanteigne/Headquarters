@@ -156,6 +156,13 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **v149 review.** Format v2: each ciphertext is bound to its id with AES-GCM additional data (`hq-vault:2:<id>`; the check value uses `check`), so entries can't be swapped or copied undetected. `unlock` refuses meta with another version, under 600,000 rounds or a salt that isn't 16 bytes. Entry ids are random. Writes merge with the server's latest copy (`change()`), so a second device's entries aren't lost. Lock closes any open entry sheet. Delete also removes the vault from `hq_snap` on this device. Passphrase minimum 12.
 - **Known limits (not fixed by crypto).** Anything running inside HQ's page while it is unlocked can read it (no Content-Security-Policy yet; see Known small bugs). JavaScript can't wipe memory: decrypted text lives until garbage collection after lock. A weak passphrase can be guessed offline by whoever holds the database. Other devices keep the encrypted copy in `hq_snap` until HQ next loads there. Supabase may hold its own daily copies for up to about 7 days.
 
+## Weekly review (v150)
+
+- **What.** `review.js` (HQ_REVIEW): a wide sheet from Life (card at the top) and from the Sunday reminder (`./?tab=life&review=1`; `app.js` sets `window.HQ_OPEN_REVIEW`). Sunday reviews the week ending today; other days default to the last full week, with "Week before" and "This week so far".
+- **Logic.** `calc.weekReview()` (tested): 12 areas, each `good | ok | low | none | info`. `none` = not enough recorded, never a failure; work clashes are never failures; Economics with late tasks is always the first priority. Wins, obstacles and observations come from that week's own records; nothing is called a pattern. Up to 3 priorities.
+- **State.** `settings.reviews` = `{[monday]: {good, hard, change, priorities, at}}`, 26 weeks kept. `HQ_REVIEW.current()` gives this week's chosen priorities. Built only in his browser: no scheduled job, and the private area is never an input.
+- **Look.** Classes `rv-`. The date title is a `div` (`role=heading`): a global `h2` rule in `styles.css` uses `!important`.
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.

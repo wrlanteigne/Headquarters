@@ -343,7 +343,7 @@
     if (bed != null) add('bedtime', 'bed', bed - 45, 'Wind down · bed by ' + o.bed, 'Phone on the charger, outside the bedroom.', {check: 'none'});
     const rv = rows.find((r) => r.key === 'review');
     add('checkin', 'review', rv ? clockMin(rv.time) : bed != null ? bed - 60 : null, 'How did today go? · 2 min', 'Done, partly, missed or moved. Blank stays “not reported”.', {check: 'debrief'});
-    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Weekly review · 10 minutes', 'What worked, what didn’t, one change for next week.', {check: 'none'}, './?tab=life');
+    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Weekly review · 10 minutes', 'What worked, what didn’t, one change for next week.', {check: 'none'}, './?tab=life&review=1');
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }
 
@@ -424,5 +424,130 @@
     return out;
   }
 
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, G};
+
+  // ---------- Weekly review (v150) ----------
+  // Twelve areas for one Monday–Sunday week, from his own records only. Every area says whether the data is there:
+  // state 'none' = not enough recorded to judge (never a failure), 'low' = recorded and short of the mark,
+  // 'ok' / 'good' as recorded, 'info' = facts with no target (work). The private area is never an input.
+  function weekReview(o) {
+    const from = o.from, to = o.to, upto = o.today < to ? o.today : to;
+    const inWk = (d) => !!d && d >= from && d <= to;
+    const days = (o.days || []).filter((d) => inWk(d.date));
+    const W = (o.workouts || []).filter((w) => inWk(w.date)), before = (k) => (o.workouts || []).some((w) => w.kind === k && w.date < from);
+    const elapsed = Math.max(1, Math.round((parse(upto) - parse(from)) / 864e5) + 1);
+    const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+    const hm = (m) => (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min');
+    // Commitment results by area, from check-ins (missed is a recorded fact; conflict is a work clash, not a failure)
+    const cm = {};
+    days.forEach((d) => (d.commitments || []).filter((c) => !c.displaced || c.status).forEach((c) => {
+      const a = cm[c.area] = cm[c.area] || {done: 0, partly: 0, missed: 0, conflict: 0, moved: 0, rest: 0, blank: 0};
+      a[c.status || 'blank'] = (a[c.status || 'blank'] || 0) + 1;
+    }));
+    const cmOf = (a) => cm[a] || {done: 0, partly: 0, missed: 0, conflict: 0, moved: 0, rest: 0, blank: 0};
+    const A = [];
+    const add = (id, label, state, line, extra) => A.push(Object.assign({id, label, state, line}, extra || {}));
+
+    // 1 Work and earnings
+    const sh = (o.shifts || []).filter((x) => inWk(x.date)), hrs = sh.reduce((t, x) => t + (+x.pay_hours || +x.hours || 0), 0);
+    const gross = sh.reduce((t, x) => t + (+x.gross_cad || 0), 0), paid = (o.pays || []).filter((p) => inWk(p.paid));
+    const recv = paid.reduce((t, p) => t + (+p.net_cad || 0), 0);
+    add('work', 'Work and earnings', 'info', sh.length ? plural(sh.length, 'shift') + ' · ' + Math.round(hrs * 10) / 10 + ' paid hours · about $' + Math.round(gross) + ' gross (estimate)' : 'No shifts this week',
+      {sub: paid.length ? '$' + Math.round(recv) + ' received on payday' : 'No paycheque landed this week', n: sh.length});
+    // 2 Economics
+    const T = (o.tasks || []).filter((t) => /^econ/i.test(t.unit || ''));
+    const doneWk = T.filter((t) => t.done && inWk(String(t.done_at || '').slice(0, 10))).length;
+    const dueWk = T.filter((t) => inWk(t.date)).length, late = T.filter((t) => !t.done && t.date < upto).length, e = cmOf('econ');
+    add('econ', 'Economics', !T.length && !e.done && !e.missed ? 'none' : late === 0 && doneWk >= Math.max(1, dueWk) ? 'good' : doneWk > 0 || e.done > 0 ? 'ok' : 'low',
+      !T.length ? 'No Economics tasks on file' : plural(doneWk, 'task') + ' done' + (dueWk ? ' of ' + dueWk + ' due this week' : '') + (late ? ' · ' + late + ' behind' : ' · nothing behind'),
+      {sub: e.missed ? plural(e.missed, 'study block') + ' missed' + (e.conflict ? ', ' + e.conflict + ' lost to shifts' : '') : e.conflict ? plural(e.conflict, 'block') + ' lost to shifts (not a failure)' : '', late, doneWk});
+    // 3–5 Training
+    const cnt = (k) => W.filter((w) => w.kind === k).length, b = cmOf('body');
+    const st = cnt('strength'), ca = cnt('cardio'), mo = cnt('mobility');
+    const judge = (n, good, k) => n >= good ? 'good' : n > 0 ? 'ok' : before(k) || b.missed ? 'low' : 'none';
+    add('strength', 'Strength', judge(st, 3, 'strength'), st ? plural(st, 'session') + ': ' + W.filter((w) => w.kind === 'strength').map((w) => w.step).join(', ') : before('strength') ? 'No sessions logged' : 'Nothing logged yet', {n: st});
+    const mins = W.filter((w) => w.kind === 'cardio').reduce((t, w) => t + (+w.minutes || 0), 0);
+    add('cardio', 'Cardio', judge(ca, 2, 'cardio'), ca ? plural(ca, 'run') + (mins ? ' · ' + mins + ' min' : '') : before('cardio') ? 'No runs logged' : 'Nothing logged yet', {n: ca});
+    add('mobility', 'Mobility', judge(mo, 2, 'mobility'), mo ? plural(mo, 'session') : 'Nothing logged', {n: mo});
+    // 6 Nutrition
+    const ck = (o.cooked || []).filter((c) => inWk(c.date)), f = cmOf('food');
+    add('food', 'Nutrition', ck.length >= 2 || f.done >= 4 ? 'good' : ck.length || f.done ? 'ok' : f.missed ? 'low' : 'none',
+      (ck.length ? 'Cooked ' + plural(ck.length, 'time') : 'Nothing cooked logged') + (f.done + f.missed ? ' · meals on plan ' + f.done + ' of ' + (f.done + f.partly + f.missed) + ' days' : ''), {n: ck.length});
+    // 7 Sleep
+    const nights = days.map((d) => sleepHours(d.bed, d.wake)).filter((h) => h != null);
+    const avg = nights.length ? Math.round(nights.reduce((t, h) => t + h, 0) / nights.length * 10) / 10 : null, short = nights.filter((h) => h < 7).length;
+    add('sleep', 'Sleep and recovery', nights.length < 3 ? 'none' : avg >= 7.5 && short <= 1 ? 'good' : avg >= 6.5 ? 'ok' : 'low',
+      nights.length < 3 ? (nights.length ? 'Only ' + plural(nights.length, 'night') + ' logged: not enough to judge' : 'No nights logged') : 'About ' + avg + ' h a night over ' + nights.length + ' nights' + (short ? ' · ' + short + ' under 7 h' : ''), {avg, short, n: nights.length});
+    // 8 Recreational screen time
+    const sc = days.filter((d) => d.screen_social_min != null || d.screen_total_min != null);
+    const scAvg = sc.length ? Math.round(sc.reduce((t, d) => t + (d.screen_social_min != null ? +d.screen_social_min : +d.screen_total_min), 0) / sc.length) : null;
+    add('screen', 'Screen time', sc.length < 3 ? 'none' : scAvg <= 90 ? 'good' : scAvg <= 180 ? 'ok' : 'low',
+      sc.length < 3 ? (sc.length ? 'Only ' + plural(sc.length, 'day') + ' logged' : 'Not logged') : 'About ' + hm(scAvg) + ' a day on ' + (sc.some((d) => d.screen_social_min != null) ? 'social and entertainment' : 'the phone') + ' (' + sc.length + ' days)', {avg: scAvg});
+    // 9 Independent income
+    const ev = ((o.founder && o.founder.evidence) || []).filter((x) => inWk(x.date)), out = (o.outreach || []).filter((r) => inWk(r.date));
+    const contacted = out.reduce((t, r) => t + (+r.contacted || 0), 0), replies = out.reduce((t, r) => t + (+r.replies || 0), 0);
+    add('income', 'Independent income', ev.length >= 3 || contacted >= 10 ? 'good' : ev.length || contacted ? 'ok' : 'none',
+      [ev.length ? plural(ev.length, 'piece') + ' of founder evidence' : '', contacted ? contacted + ' contacted, ' + plural(replies, 'reply', 'replies') : ''].filter(Boolean).join(' · ') || 'Nothing recorded', {n: ev.length + contacted});
+    // 10 Experiences and social life
+    const ex = (o.explore || []).filter((x) => inWk(x.date)), social = ex.filter((x) => x.connected === true).length;
+    add('social', 'Experiences and people', ex.length >= 2 || social >= 1 ? 'good' : ex.length ? 'ok' : 'none',
+      ex.length ? ex.map((x) => x.name).join(', ') + (social ? ' · felt connected ' + plural(social, 'time') : '') : 'Nothing logged', {n: ex.length, social});
+    // 11 Wellbeing
+    const en = days.filter((d) => d.energy != null).map((d) => +d.energy), hard = days.filter((d) => d.hard_day);
+    const eAvg = en.length ? Math.round(en.reduce((t, v) => t + v, 0) / en.length * 10) / 10 : null;
+    add('wellbeing', 'Wellbeing', en.length < 3 ? 'none' : eAvg >= 3.5 && hard.length <= 1 ? 'good' : eAvg >= 2.5 ? 'ok' : 'low',
+      (en.length < 3 ? (en.length ? 'Energy logged ' + plural(en.length, 'day') : 'No check-ins with energy') : 'Energy about ' + eAvg + ' of 5') + (hard.length ? ' · ' + plural(hard.length, 'hard day') + (hard.some((d) => d.hard_reason) ? ' (' + [...new Set(hard.map((d) => d.hard_reason).filter(Boolean))].join(', ') + ')' : '') : ''), {avg: eAvg, hard: hard.length});
+    // 12 Accountability: the check-ins themselves, and what was done of what was approved
+    const rep = days.filter((d) => d.debrief_at || (d.commitments || []).some((c) => c.status)).length;
+    const all = Object.values(cm).reduce((t, a) => ({done: t.done + a.done, partly: t.partly + a.partly, missed: t.missed + a.missed, conflict: t.conflict + a.conflict}), {done: 0, partly: 0, missed: 0, conflict: 0});
+    const judged = all.done + all.partly + all.missed, rate = judged ? (all.done + all.partly / 2) / judged : null;
+    add('follow', 'Follow-through', rep < 3 ? 'none' : rate >= 0.7 ? 'good' : rate >= 0.4 ? 'ok' : 'low',
+      'Checked in ' + rep + ' of ' + elapsed + ' days' + (judged ? ' · ' + all.done + ' done, ' + all.partly + ' partly, ' + all.missed + ' missed' : '') + (all.conflict ? ' · ' + all.conflict + ' work clashes' : ''), {rep, rate, conflict: all.conflict});
+
+    const by = (id) => A.find((a) => a.id === id);
+    // Accomplishments: concrete, from good/ok areas
+    const wins = [];
+    if (st >= 1) wins.push(plural(st, 'strength session') + ' done');
+    if (doneWk) wins.push('Economics: ' + plural(doneWk, 'task') + ' finished');
+    if (ck.length) wins.push('Cooked ' + plural(ck.length, 'time'));
+    if (ex.length) wins.push('Tried or did: ' + ex.map((x) => x.name).join(', '));
+    if (ev.length) wins.push(plural(ev.length, 'real piece', 'real pieces') + ' of founder evidence');
+    if (sh.length) wins.push('Worked ' + plural(sh.length, 'shift'));
+    if (avg != null && avg >= 7.5 && nights.length >= 3) wins.push('Slept about ' + avg + ' h a night');
+    // Obstacles: recorded ones only
+    const obstacles = [];
+    if (late) obstacles.push('Economics is ' + plural(late, 'task') + ' behind');
+    if (all.conflict) obstacles.push(plural(all.conflict, 'commitment') + ' pushed out by work (work clashes, not failures)');
+    if (hard.length) obstacles.push(plural(hard.length, 'hard day'));
+    if (short >= 2) obstacles.push(plural(short, 'night') + ' under 7 hours');
+    if (all.missed) obstacles.push(plural(all.missed, 'commitment') + ' missed');
+    // Observations: this week's own facts side by side; nothing is called a pattern
+    const obs = [];
+    const shiftDays = new Set(sh.map((x) => x.date));
+    const missDays = days.filter((d) => (d.commitments || []).some((c) => c.status === 'missed'));
+    if (missDays.length >= 2) { const n = missDays.filter((d) => shiftDays.has(d.date)).length; obs.push(n + ' of ' + missDays.length + ' days with a missed commitment were shift days.'); }
+    if (sh.length >= 4 && st === 0) obs.push('A heavy work week (' + plural(sh.length, 'shift') + ') and no strength session: the week may have had no room, not no effort.');
+    if (rep < elapsed - 2) obs.push(plural(elapsed - rep, 'day') + ' weren’t checked in, so this review only sees part of the week.');
+    const none = A.filter((a) => a.state === 'none').map((a) => a.label.toLowerCase());
+    // Up to three priorities for next week, most important first, each one concrete
+    const ORDER = ['econ', 'sleep', 'follow', 'strength', 'food', 'social', 'cardio', 'income', 'screen', 'mobility', 'wellbeing'];
+    const ACT = {
+      econ: () => late ? 'Economics: clear the ' + plural(late, 'late task') + ' first, in two sessions on your two freest days' : 'Economics: keep the pace, every planned block',
+      sleep: () => by('sleep').state === 'none' ? 'Log bed and wake time on at least 5 mornings (10 seconds each)' : 'Protect sleep: in bed by the time Today gives, at least 5 nights',
+      follow: () => by('follow').state === 'none' ? 'Check in on at least 5 evenings (2 minutes each), so next week’s review can see the week' : 'Approve fewer, smaller commitments and finish them',
+      strength: () => 'Strength: 3 sessions, following the sequence (next up first)',
+      food: () => 'Cook once on your day off: one batch from Food › Recipes',
+      social: () => 'One social thing: a recurring one from Things to do (the same one twice builds familiarity)',
+      cardio: () => 'Two 20-minute runs', income: () => 'Founder: one real conversation with someone who has a problem you could solve',
+      screen: () => 'Pick one evening slot and use Instead of scrolling there', mobility: () => '10 minutes of mobility after two shifts', wellbeing: () => 'Plan one easy, restful evening on purpose'
+    };
+    const pri = late ? [{id: 'econ', text: ACT.econ()}] : [];   // a deadline with work behind always comes first
+    ['low', 'none'].forEach((s) => ORDER.forEach((id) => { const a = by(id); if (pri.length < 3 && a && a.state === s && (s === 'low' || ['sleep', 'follow'].includes(id)) && !pri.some((p) => p.id === id)) pri.push({id, text: ACT[id]()}); }));
+    ['ok'].forEach((s) => ORDER.forEach((id) => { const a = by(id); if (pri.length < 3 && a && a.state === s && !pri.some((p) => p.id === id)) pri.push({id, text: ACT[id]()}); }));
+    const good = A.filter((a) => a.state === 'good').length, low = A.filter((a) => a.state === 'low').length;
+    const summary = A.filter((a) => a.state === 'none').length >= 7 ? 'A quiet week on record: most of it wasn’t logged, so this is a starting point, not a verdict.'
+      : good >= low + 3 ? 'A solid week: ' + plural(good, 'area') + ' went well.' : low > good ? 'A hard week on paper: ' + plural(low, 'area') + ' fell short. Next week, fewer things, done properly.'
+      : 'A mixed week: some things moved, some didn’t.';
+    return {from, to, areas: A, wins, obstacles, observations: obs, missing: none, priorities: pri, summary, reported: rep, elapsed};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, G};
 })();

@@ -281,7 +281,7 @@ test('buildReminders: categories off, past times dropped, hard day keeps check-i
 test('buildReminders: detail off hides the text; Sunday adds the weekly review', () => {
   const now = new RealDate(2026, 11, 13, 6, 0).getTime();
   const r = C.buildReminders({date: '2026-12-13', kind: 'off', rows: [{key: 'wake', time: '7:00 am'}, {key: 'review', time: '9:30 pm'}], bed: '10:00 pm', now, detail: false});
-  assert.ok(r.every((x) => x.body === '')); assert.ok(r.some((x) => x.kind === 'weekly' && x.url === './?tab=life'));
+  assert.ok(r.every((x) => x.body === '')); assert.ok(r.some((x) => x.kind === 'weekly' && x.url === './?tab=life&review=1'));
 });
 
 // ---------- Training (v144): made-up sessions ----------
@@ -329,6 +329,34 @@ test('recoveryGaps: late then early is flagged, late then late is not', () => {
 test('nightPlan: a late start tomorrow leaves tonight to the plan', () => {
   const n = C.nightPlan({planBed: '10:00 pm', tomorrow: {start_time: '15:00', end_time: '00:30'}, commute: 2});
   assert.equal(n.bed, '10:00 pm'); assert.equal(n.wake, null);
+});
+
+
+test('weekReview: empty week is "not enough recorded", never failure', () => {
+  const r = C.weekReview({from: '2026-03-02', to: '2026-03-08', today: '2026-03-08'});
+  const st = Object.fromEntries(r.areas.map((a) => [a.id, a.state]));
+  assert.equal(r.areas.length, 12);
+  ['econ', 'strength', 'cardio', 'mobility', 'food', 'sleep', 'screen', 'income', 'social', 'wellbeing', 'follow'].forEach((k) => assert.equal(st[k], 'none', k));
+  assert.equal(st.work, 'info');
+  assert.ok(/starting point/.test(r.summary));
+  assert.ok(r.priorities.length <= 3 && r.priorities.some((p) => p.id === 'sleep'));
+});
+test('weekReview: recorded facts, work clashes are not failures, late Economics leads', () => {
+  const day = (date, o) => Object.assign({date, debrief_at: date + 'T22:00:00Z'}, o);
+  const r = C.weekReview({from: '2026-03-02', to: '2026-03-08', today: '2026-03-08',
+    shifts: [{date: '2026-03-03', pay_hours: 9, gross_cad: 100}, {date: '2026-03-04', pay_hours: 9, gross_cad: 100}],
+    tasks: [{unit: 'Econ U1', date: '2026-03-01', done: false}, {unit: 'Econ U1', date: '2026-03-03', done: true, done_at: '2026-03-03T20:00:00Z'}],
+    workouts: [{date: '2026-02-20', kind: 'strength', step: 'Upper A'}, {date: '2026-03-02', kind: 'strength', step: 'Lower A'}],
+    days: [day('2026-03-02', {bed: '23:00', wake: '07:00', energy: 4, commitments: [{area: 'econ', status: 'done'}]}),
+      day('2026-03-03', {bed: '00:30', wake: '06:00', energy: 2, commitments: [{area: 'econ', status: 'conflict'}, {area: 'body', status: 'missed'}]}),
+      day('2026-03-04', {bed: '23:00', wake: '06:30', energy: 3, commitments: [{area: 'food', status: 'missed'}]})]});
+  const by = Object.fromEntries(r.areas.map((a) => [a.id, a]));
+  assert.equal(by.work.n, 2); assert.ok(/18 paid hours/.test(by.work.line));
+  assert.equal(by.econ.late, 1); assert.equal(by.econ.state, 'ok');
+  assert.equal(by.strength.state, 'ok'); assert.equal(by.sleep.n, 3);
+  assert.equal(by.follow.conflict, 1); assert.ok(r.obstacles.some((o) => /work clashes, not failures/.test(o)));
+  assert.equal(r.priorities[0].id, 'econ');
+  assert.ok(r.priorities.length <= 3);
 });
 
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
