@@ -120,6 +120,13 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Tap.** The service worker opens `./?tab=…`; `app.js` goes to that tab (or the open app gets a message).
 - **Undo.** `select cron.unschedule('hq-notify');` stops all sending at once.
 
+## Training (Project William Phase B, v144)
+
+- **Program.** `body.js` (HQ_BODY): four sessions run as a sequence (`Upper A`, `Lower A`, `Upper B`, `Lower B`), not weekdays: `calc.nextStep()` follows the last logged session. Exercises fit the gym on file (barbells, dumbbells, Smith machine, cables, leg extension) and leave out back squat, deadlift, barbell bench, pull-ups, barbell row, skull crushers and dips. Pounds.
+- **Progression.** `calc.suggest()`: double progression (add 5 lb upper, 10 lb lower once every set reaches the top of the range; 10% lighter after two sessions under the bottom; no number without history). Tested.
+- **Today.** `calc.bodyPlan()` sets the body commitment: next session on days with room ("before work" on late-shift days), a 20-minute run or 10 minutes of mobility on early shifts or once the week has 4 strength sessions. "Log the workout" / "Log the run" sits on Today's three; saving closes that commitment (`HQ_LIFE.markArea`).
+- **Data.** Table `workouts` (owner-only; migration `supabase/migrations/20261211_workouts.sql`), loaded 120 days back as `data.workouts`. Classes `bd-`.
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.

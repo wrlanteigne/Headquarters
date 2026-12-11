@@ -46,6 +46,7 @@
   // ---------- Today ----------
   function plan() { try { return window.HQ_PLAN.build(); } catch (e) { return {kind: 'off', plan: {bed: ''}, rows: []}; } }
   function firstTask() { try { const t = window.HQ_PLAN.openTasks(today()); return t[0] ? t[0].task : ''; } catch (e) { return ''; } }
+  function bodyText(kind) { try { const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
   function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
 
   function card(title, sub, cls) {
@@ -65,7 +66,7 @@
 
   function threeCard(t, r, P) {
     const approved = !!(r && r.approved_at), hard = !!(r && r.hard_day);
-    const all = approved || hard ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask())));
+    const all = approved || hard ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind))));
     const list = all.filter((x) => !x.displaced), kept = all.filter((x) => x.displaced);
     const {c, h} = card(hard ? 'Hard day' : 'Today’s three',
       hard ? (r.hard_reason ? label(HARD, r.hard_reason) + ' · ' : '') + 'The minimum, and a check-in tonight.' : approved ? '' : 'Suggested from today’s plan. Tap one to change it, then approve.');
@@ -93,12 +94,15 @@
       fb.append(btn('Use a new three', 'btn primary', () => {
         // Keep what's done; fill the rest from the new plan, skipping areas already done; what the shift pushed out is a work clash
         const done = list.filter((x) => x.status === 'done'), areas = new Set(done.map((x) => x.area));
-        const fresh = K().proposeThree(P.rows, P.kind, firstTask()).filter((x) => !areas.has(x.area)).slice(0, Math.max(1, 3 - done.length)).map((x, j) => Object.assign({}, x, {id: 'n' + Date.now() + j}));
+        const fresh = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind)).filter((x) => !areas.has(x.area)).slice(0, Math.max(1, 3 - done.length)).map((x, j) => Object.assign({}, x, {id: 'n' + Date.now() + j}));
         const out = list.filter((x) => x.status !== 'done').map((x) => Object.assign({}, x, {status: 'conflict', displaced: true}));
         save(t, {mode: P.kind, commitments: done.concat(fresh, kept, out)}, 'New three for the new day.');
       }), btn('Keep mine', 'btn', () => save(t, {mode: P.kind})));
       ch.append(fb); c.append(ch);
     }
+    // A training commitment that isn't done yet gets its logging button right here
+    const bc = list.find((x) => x.area === 'body' && x.status !== 'done');
+    if (approved && !hard && bc && window.HQ_BODY) { const isRun = /^Run/.test(bc.text), isMob = /^Mobility/.test(bc.text); if (!isMob) { const lf = el('div', 'pw-f'); lf.append(btn(isRun ? 'Log the run' : 'Log the workout', 'btn', () => (isRun ? window.HQ_BODY.logRun() : window.HQ_BODY.logNext()))); c.append(lf); } }
     if (kept.length) c.append(el('p', 'pw-sub', 'Pushed out by a shift today: ' + kept.map((x) => x.text).join(' · ') + '. Recorded as a work clash.'));
     if (!approved && !hard) {
       const f = el('div', 'pw-f');
@@ -262,6 +266,7 @@
     lead.append(el('h2', '', 'Life'), el('p', 'pw-sub', 'What actually happened, from what you entered. Nothing here is guessed, and nothing is a score of you.'));
     parts.push(lead);
     if (window.HQ_NOTIFY) parts.push(window.HQ_NOTIFY.panel());
+    if (window.HQ_BODY) parts.push(window.HQ_BODY.panel());
 
     // Check-ins, last 14 days
     const s14 = el('section', 'pw-sec'); s14.append(el('h3', 'pw-h3', 'Last 14 days'));
@@ -330,5 +335,12 @@
   }
 
   function draw() { try { renderToday(); } catch (e) { console.error(e); } try { renderLife(); } catch (e) { console.error(e); } }
-  window.HQ_LIFE = {redraw: draw, render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+  // Close one area's commitment on a day (a logged workout closes 'body'). Only touches an approved, open commitment.
+  async function markArea(date, area, status) {
+    const r = row(date); if (!r || !r.approved_at) return;
+    const cs = r.commitments || [], i = cs.findIndex((c) => c.area === area && !c.displaced && c.status !== status);
+    if (i < 0) return;
+    await save(date, {commitments: cs.map((c, j) => (j === i ? Object.assign({}, c, {status}) : c))});
+  }
+  window.HQ_LIFE = {redraw: draw, markArea, render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
 })();

@@ -284,5 +284,28 @@ test('buildReminders: detail off hides the text; Sunday adds the weekly review',
   assert.ok(r.every((x) => x.body === '')); assert.ok(r.some((x) => x.kind === 'weekly' && x.url === './?tab=life'));
 });
 
+// ---------- Training (v144): made-up sessions ----------
+const SEQ = ['Upper A', 'Lower A', 'Upper B', 'Lower B'];
+test('nextStep: follows the last session logged, wraps round, ignores cardio', () => {
+  assert.equal(C.nextStep([], SEQ), 'Upper A');
+  assert.equal(C.nextStep([{date: '2026-12-01', kind: 'strength', step: 'Upper A'}, {date: '2026-12-03', kind: 'strength', step: 'Lower A'}, {date: '2026-12-04', kind: 'cardio'}], SEQ), 'Upper B');
+  assert.equal(C.nextStep([{date: '2026-12-05', kind: 'strength', step: 'Lower B'}], SEQ), 'Upper A');
+});
+test('suggest: add weight when every set hits the top, hold otherwise, 10% off after two short sessions', () => {
+  const W = (date, sets) => ({date, kind: 'strength', exercises: [{name: 'Smith bench', sets}]});
+  assert.equal(C.suggest('Smith bench', 5, 7, 5, []).lb, null);
+  assert.equal(C.suggest('Smith bench', 5, 7, 5, [W('2026-12-01', [{lb: 135, reps: 7}, {lb: 135, reps: 7}])]).lb, 140);
+  const hold = C.suggest('Smith bench', 5, 7, 5, [W('2026-12-01', [{lb: 135, reps: 7}, {lb: 135, reps: 6}])]); assert.equal(hold.lb, 135); assert.ok(hold.why.includes('7, 6'));
+  assert.equal(C.suggest('Smith bench', 5, 7, 5, [W('2026-12-01', [{lb: 150, reps: 4}]), W('2026-12-03', [{lb: 150, reps: 3}])]).lb, 135);
+});
+test('weekCounts and bodyPlan: early shifts get a run or mobility, a full week stops adding strength', () => {
+  const logs = [{date: '2026-12-07', kind: 'strength'}, {date: '2026-12-08', kind: 'cardio'}, {date: '2026-12-06', kind: 'strength'}];
+  const wk = C.weekCounts(logs, '2026-12-09'); assert.equal(wk.strength, 1); assert.equal(wk.cardio, 1); assert.equal(wk.from, '2026-12-07');
+  assert.equal(C.bodyPlan('shiftAM', 'Upper A', wk).text, 'Run · 20 min easy');
+  assert.equal(C.bodyPlan('off', 'Upper A', wk).kind, 'strength');
+  assert.equal(C.bodyPlan('off', 'Upper A', {strength: 4, cardio: 2}).text, 'Mobility · 10 min');
+  assert.ok(C.bodyPlan('shiftPM', 'Lower B', wk).text.includes('before work'));
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

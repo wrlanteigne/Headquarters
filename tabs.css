@@ -623,3 +623,18 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .nt-t, .nt-s { color: var(--muted); font-size: 12.5px; }
 .nt-s { text-align: right; }
 .pw-fld select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line2); background: var(--input); color: var(--fg); padding: 0 10px; font: inherit; }
+
+/* ---------- Training (v144) ---------- */
+.bd-next { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; }
+.bd-t { margin: 0; font-family: var(--gq-serif, Georgia, serif); font-weight: 400; font-size: 22px; }
+.bd-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.bd-list li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.bd-sg { color: var(--muted); font-size: 13px; }
+.bd-mob summary { cursor: pointer; font-size: 14px; color: var(--muted); min-height: 32px; }
+.bd-log { display: flex; flex-direction: column; gap: 14px; }
+.bd-ex { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.bd-en { font-size: 15px; }
+.bd-sets { display: flex; flex-direction: column; gap: 6px; }
+.bd-set { display: grid; grid-template-columns: 20px 1fr 14px 1fr; gap: 8px; align-items: center; }
+.bd-set input { min-height: 44px; box-sizing: border-box; border-radius: 10px; border: 1px solid var(--line2); background: var(--input); color: var(--fg); padding: 0 10px; font: inherit; font-size: 16px; width: 100%; }
+.bd-sn, .bd-x { color: var(--muted); font-size: 13px; text-align: center; }

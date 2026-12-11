@@ -251,13 +251,13 @@
   // Pure helpers for the day's three commitments, the minimum day, check-ins and the return protocol. Tested.
   const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
   // Three commitments suggested from the day's plan rows: Economics, body, food. Always editable before they are approved.
-  function proposeThree(rows, kind, task) {
+  function proposeThree(rows, kind, task, body) {
     const shiftDay = /^shift/.test(kind || '');
     const study = (rows || []).find((r) => r.type === 'study'), move = (rows || []).find((r) => r.type === 'move'), pack = (rows || []).find((r) => r.key === 'pack');
     const t = task ? String(task).replace(/^Late: /, '') : '';
     return [
       {id: 'c1', area: 'econ', text: 'Economics · ' + (t || (study ? 'next lesson' : '20 minutes')), at: study ? study.time : (shiftDay ? 'After work' : ''), status: null},
-      {id: 'c2', area: 'body', text: move ? move.what : shiftDay ? 'Stretch · 10 min' : 'Move · 45 min (gym, run or walk)', at: move ? move.time : '', status: null},
+      {id: 'c2', area: 'body', text: body || (move ? move.what : shiftDay ? 'Stretch · 10 min' : 'Move · 45 min (gym, run or walk)'), at: move ? move.time : '', status: null},
       {id: 'c3', area: 'food', text: shiftDay ? 'Eat before work, pack food and water' : 'Three real meals', at: pack ? pack.time : '', status: null}
     ];
   }
@@ -347,5 +347,37 @@
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }
 
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, G};
+  // ---------- Training (Project William Phase B, v144) ----------
+  // The program is a sequence, not weekdays: the next session follows the last one logged, whenever that was.
+  function nextStep(logs, seq) {
+    const last = (logs || []).filter((w) => w.kind === 'strength' && seq.includes(w.step)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created_at || '') < (b.created_at || '') ? -1 : 1)).pop();
+    return last ? seq[(seq.indexOf(last.step) + 1) % seq.length] : seq[0];
+  }
+  // Double progression: same weight until every set reaches the top of the range, then add a step and go back to the bottom.
+  // Two sessions in a row with a set under the bottom: take 10% off. No history: no number, a cue instead.
+  const r5 = (x) => Math.max(0, Math.round(x / 5) * 5);
+  function suggest(name, lo, hi, inc, logs) {
+    const hist = (logs || []).filter((w) => w.kind === 'strength').sort((a, b) => (a.date < b.date ? 1 : -1))
+      .map((w) => (w.exercises || []).find((e) => e.name === name)).filter((e) => e && (e.sets || []).some((s) => s.reps > 0 && s.lb > 0));
+    if (!hist.length) return {lb: null, reps: lo + '–' + hi, why: 'First time: pick a weight you could lift ' + (hi + 2) + ' times.'};
+    const done = hist[0].sets.filter((s) => s.reps > 0 && s.lb > 0), lb = Math.max(...done.map((s) => s.lb));
+    if (done.every((s) => s.reps >= hi)) return {lb: lb + inc, reps: lo + '–' + hi, why: 'All sets hit ' + hi + ' last time: add ' + inc + ' lb.'};
+    const under = (e) => e && e.sets.some((s) => s.reps > 0 && s.reps < lo);
+    if (under(hist[0]) && under(hist[1])) return {lb: r5(lb * 0.9), reps: lo + '–' + hi, why: 'Under ' + lo + ' reps twice: 10% lighter, build back up.'};
+    return {lb, reps: lo + '–' + hi, why: 'Same weight: beat ' + done.map((s) => s.reps).join(', ') + '.'};
+  }
+  // Monday-to-Sunday counts of what was logged
+  function weekCounts(logs, t) {
+    const d = parse(t), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const from = ymd(mon);
+    const w = (logs || []).filter((x) => x.date >= from && x.date <= t);
+    return {strength: w.filter((x) => x.kind === 'strength').length, cardio: w.filter((x) => x.kind === 'cardio').length, mobility: w.filter((x) => x.kind === 'mobility').length, from};
+  }
+  // What the body commitment should be today, by the day's shape and the week so far (targets: 4 strength, 2 runs)
+  function bodyPlan(kind, next, wk) {
+    if (kind === 'shiftAM' || kind === 'shift') return wk.cardio < 2 ? {text: 'Run · 20 min easy', kind: 'cardio'} : {text: 'Mobility · 10 min', kind: 'mobility'};
+    if (wk.strength >= 4) return wk.cardio < 2 ? {text: 'Run · 20 min easy', kind: 'cardio'} : {text: 'Mobility · 10 min', kind: 'mobility'};
+    return {text: next + (kind === 'shiftPM' ? ' · before work, about 75 min' : ' · about 75 min'), kind: 'strength'};
+  }
+
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, G};
 })();
