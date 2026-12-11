@@ -149,6 +149,23 @@ test('next move: a step with no clock time is still picked when it is first', ()
   assert.equal(C.pickNext([{time: 'Any time', what: 'Stretch', done: false}], at(9, 0)).next.what, 'Stretch');
 });
 
+// The plan timeline and day counts
+test('timeline: ticked, missed, now and later are told apart', () => {
+  const rows = [{time: '6:00 am', what: 'Get up', done: true}, {time: '7:30 am', what: 'School', done: false}, {time: '3:15 pm', what: 'French', done: false}, {time: '9:30 pm', what: 'Review', done: false}];
+  assert.deepEqual(C.planStates(rows, 19 * 60 + 45), ['done', 'missed', 'now', 'later']);
+  assert.deepEqual(C.planStates(rows, 5 * 60), ['done', 'now', 'later', 'later']);
+});
+test('timeline: a step with no clock time is never missed', () => {
+  assert.deepEqual(C.planStates([{time: '5:30 am', what: 'Work', done: false}, {time: 'On break', what: 'French', done: false}], 20 * 60), ['now', 'later']);
+});
+test('days until: counted on the calendar, whatever the time of day', () => {
+  setNow('2030-03-06T19:45:00-08:00');
+  assert.equal(C.daysUntil('2030-03-14'), 8);
+  assert.equal(C.daysUntil('2030-03-06'), 0);
+  assert.equal(C.daysUntil('2030-03-05'), -1);
+  assert.equal(C.daysUntil('2030-03-11', '2030-03-09'), 2); // across the spring clock change
+});
+
 // Goals what-if
 test('what-if: with no growth it is plain addition', () => assert.equal(C.grow(1000, 100, 0, 12), 2200));
 test('what-if: growth compounds monthly', () => assert.ok(Math.abs(C.grow(1000, 0, 0.12, 12) - 1126.83) < 0.01));

@@ -468,66 +468,98 @@
     {k: 'Puerto Vallarta', date: '2027-03-22', n: 'From YVR, Mar 22, 2027', exp: 'e2'}
   ];
 
-  // Today, under the next move: money, what's open, the next trip; and at the foot, recent docs and what Claude last did
+  // Today, beside the plan: money, and what is open at school; under them the next trip; at the foot, recent docs and what Claude last did.
+  // Read-only: nothing here writes to Supabase.
   function renderTodayCards(ctx) {
-    const C = ctx.C, D = ctx.D, top = $('today-cards'), foot = $('today-foot'); if (!top || !foot) return;
-    const go = (t) => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); };
+    const C = ctx.C, D = ctx.D, fin = $('today-money'), foot = $('today-foot'); if (!fin || !foot) return;
+    const K = window.HQ_CALC, go = (t) => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); };
     const svgI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', ARROW = 'M5 12h14M13 6l6 6-6 6';
-    const head = (t, r) => { const h = el('p', 'gq-eye2'); h.append(t); if (r != null) h.append(el('em', '', String(r))); return h; };
-    const cardB = (cls, to, label) => { const c = el('div', 'panel gq-card ' + cls); if (to) { c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', label); c.classList.add('gq-tap'); c.addEventListener('click', (e) => { if (!e.target.closest('button, a')) to(); }); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === c) to(); }); } return c; };
-    const row = (k, v) => { const r = el('div', 'gq-rw'); r.append(el('span', '', k), el('b', '', v)); return r; };
+    const head = (t, r) => { const h = el('div', 'td-h'); h.append(el('h2', '', t)); if (r) h.append(el('span', 'td-hr', r)); return h; };
+    const row = (k, sub, v, vsub, pct) => {
+      const r = el('div', 'td-rw'), l = el('span', 'td-rk'), rt = el('span', 'td-rv');
+      l.append(el('b', '', k)); if (sub) l.append(el('small', '', sub));
+      rt.append(el('b', '', v)); if (vsub) rt.append(el('small', '', vsub));
+      r.append(l, rt);
+      if (pct != null) { const bar = el('span', 'td-bar'), i = el('i'); i.style.width = Math.max(0, Math.min(100, pct)) + '%'; bar.append(i); r.append(bar); }
+      return r;
+    };
 
-    // Money: everything you have, the line since the log began, each account, and the next cheque (an estimate is always labelled)
-    const acc = D.accounts || [], inv = C.inv, cash = acc.reduce((a, x) => a + (+x.balance_cad || 0), 0), tfsa = inv ? +inv.total_equity_cad || 0 : 0, worth = cash + tfsa;
-    const fin = cardB('gq-fin', () => go('money'), 'Open Money');
-    fin.append(head('Financial position', C.balancesAsOf ? 'Balances ' + day(C.balancesAsOf) : ''), el('b', 'gq-bn', money(worth)));
-    const wl = (D.settings || []).find((x) => x.key === 'worth_log'), pts = Object.entries((wl && wl.value) || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-90);
+    // Money: one total, the line since the log began, then every part of that total, then the next cheque (always labelled an estimate)
+    const acc = D.accounts || [], inv = C.inv, of = (t) => acc.filter((a) => a.type === t), tot = (list) => list.reduce((a, x) => a + (+x.balance_cad || 0), 0);
+    const chq = of('checking'), sav = of('savings'), trips = of('trip'), other = acc.filter((a) => !['checking', 'savings', 'trip'].includes(a.type));
+    const tfsa = inv ? +inv.total_equity_cad || 0 : 0, worth = tot(acc) + tfsa;
+    fin.replaceChildren(head('Money', C.balancesAsOf ? 'Balances ' + day(C.balancesAsOf) : ''));
+    const lead = el('div', 'td-lead'), fig = el('div', 'td-fig'); fig.append(el('b', 'td-n', money(worth)));
+    const wl = (D.settings || []).find((x) => x.key === 'worth_log'), all = Object.entries((wl && wl.value) || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    const from = ymdLocal(new Date(Date.now() - 30 * 864e5)), pts = all.filter((x) => x[0] >= from);
     if (pts.length > 1) {
-      const from = ymdLocal(new Date(Date.now() - 30 * 864e5)), base = (pts.find((x) => x[0] >= from) || pts[0])[1], last = pts[pts.length - 1][1], ch = base ? (last - base) / base * 100 : 0;
-      fin.append(el('span', 'gq-up', (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(1) + '% in the last 30 days'));
-      const lo = Math.min(...pts.map((x) => x[1])), hi = Math.max(...pts.map((x) => x[1])), X = (k) => (k / (pts.length - 1) * 200).toFixed(1), Y = (v) => (74 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * 66).toFixed(1);
-      const d = pts.map((x, k) => (k ? 'L' : 'M') + X(k) + ' ' + Y(x[1])).join(' '), sp = el('div', 'gq-spk');
-      sp.innerHTML = '<svg viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gqsp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8AC68" stop-opacity=".35"/><stop offset="1" stop-color="#E8AC68" stop-opacity="0"/></linearGradient></defs><path d="' + d + ' V80 H0z" fill="url(#gqsp)"/><path d="' + d + '" fill="none" stroke="#E8AC68" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>';
-      fin.append(sp);
-    } else fin.append(el('span', 'gq-up', money(cash) + ' in the bank' + (tfsa ? ' · ' + money(tfsa) + ' in your TFSA' : '')));
-    acc.slice().sort((a, b) => (+b.balance_cad || 0) - (+a.balance_cad || 0)).slice(0, 3).forEach((a) => fin.append(row(a.name || a.type || 'Account', money(+a.balance_cad || 0))));
-    if (tfsa && acc.length < 3) fin.append(row('TFSA', money(tfsa)));
+      // The change is counted from the first day actually logged, and says so: a log that is a few days old is not "30 days"
+      const base = +pts[0][1], last = +pts[pts.length - 1][1], d = last - base, whole = all[0][0] < from;
+      const up = el('span', 'td-up' + (d < 0 ? ' dn' : ''), (d >= 0 ? '+' : '−') + money(Math.abs(d)) + (base ? ' (' + (d >= 0 ? '+' : '−') + Math.abs(d / base * 100).toFixed(1) + '%)' : ''));
+      fig.append(up, el('small', 'td-cap', whole ? 'in the last 30 days' : 'since ' + day(pts[0][0])));
+      const lo = Math.min(...pts.map((x) => +x[1])), hi = Math.max(...pts.map((x) => +x[1])), W = 300, H = 72;
+      const X = (k) => (k / (pts.length - 1) * W).toFixed(1), Y = (v) => (H - 8 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * (H - 22)).toFixed(1);
+      const path = pts.map((x, k) => (k ? 'L' : 'M') + X(k) + ' ' + Y(+x[1])).join(' '), sp = el('div', 'td-spk');
+      sp.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tdsp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B67F" stop-opacity=".22"/><stop offset="1" stop-color="#E0B67F" stop-opacity="0"/></linearGradient></defs><path d="' + path + ' V' + H + ' H0z" fill="url(#tdsp)"/><path d="' + path + '" fill="none" stroke="#E0B67F" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+      const dot = el('i'); dot.style.top = (Y(last) / H * 100) + '%'; sp.append(dot);
+      lead.append(fig, sp);
+    } else { fig.append(el('small', 'td-cap', 'in the bank and invested')); lead.append(fig); }
+    fin.append(lead);
+    const list = el('div', 'td-rows'), sg = (C.goals || [])[0], cap = (C.G && C.G.CHECKING_CAP) || 0;
+    if (chq.length) list.append(row('Chequing', C.sweep && C.sweep.move > 0 ? money(C.sweep.move) + ' to move to savings' : cap ? 'Under the ' + money(cap) + ' cap' : '', money(tot(chq))));
+    if (sav.length) list.append(row('Savings', sg ? sg.pct + '% of ' + money(sg.target) : '', money(tot(sav)), '', sg ? sg.pct : null));
+    if (inv) list.append(row('TFSA', inv.as_of ? 'Invested · ' + day(ymdLocal(new Date(inv.as_of))) : 'Invested', money(tfsa)));
+    if (tot(trips)) list.append(row('Trip funds', trips.filter((a) => +a.balance_cad).map((a) => a.name).join(' · '), money(tot(trips))));
+    other.filter((a) => +a.balance_cad).forEach((a) => list.append(row(a.name || a.type || 'Account', '', money(+a.balance_cad))));
     const np = C.job && C.job.nextPay;
-    if (np && np.date) fin.append(row('Next paycheque', day(np.date) + (np.est ? ' · about ' + money(np.est) + ' (estimate)' : '')));
-
-    // What's open: each business's open to-dos, and school
-    const open = (D.todos || []).filter((t) => t.status === 'open'), by = {};
-    open.forEach((t) => { const k = t.biz || 'me'; (by[k] = by[k] || []).push(t); });
-    const pj = el('ul', 'gq-pj');
-    const pRow = (n, sub, to, warn) => { const li = el('li'); const b = el('button'); b.type = 'button'; b.append(el('i', warn ? 'warn' : ''), el('span', '', n), el('em', '', sub)); b.insertAdjacentHTML('beforeend', svgI(ARROW)); b.addEventListener('click', to); li.append(b); pj.append(li); };
-    Object.keys(by).sort((a, b) => by[b].length - by[a].length).slice(0, 4).forEach((k) => pRow(BIZN[k] || (k === 'me' ? 'Personal' : k), by[k].length + (by[k].length === 1 ? ' task' : ' tasks'), () => { if (window.HQ_BIZ && window.HQ_BIZ.open && BIZN[k] && k !== 'shared') window.HQ_BIZ.open(k); else go('today'); }));
-    const sc = C.school || {};
-    if (sc.total) pRow('School', sc.behind ? sc.behind + ' late' : sc.done + ' of ' + sc.total + ' done', () => go('school'), !!sc.behind);
-    const proj = cardB('gq-proj'); proj.append(head('Active projects', pj.children.length || ''), pj.children.length ? pj : el('p', 'gq-cap', 'Nothing open.'));
-
-    // The next trip
-    const t0 = window.HQ_CALC.parse(C.t), nextTrip = TRIPS.find((x) => window.HQ_CALC.parse(x.date) >= t0);
-    const trip = el('div', 'panel gq-trip');
-    if (nextTrip) {
-      const days = Math.ceil((window.HQ_CALC.parse(nextTrip.date) - t0) / 864e5), e = (D.expenses || []).find((x) => x.id === nextTrip.exp), paid = e && e.type === 'paid';
-      const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = 'img/goals/dusk-peaks.webp'; im.addEventListener('error', () => im.remove());
-      const tx = el('div'), btn = el('button', 'gq-ghost', 'View trip'); btn.type = 'button'; btn.insertAdjacentHTML('beforeend', svgI(ARROW)); btn.addEventListener('click', () => go('goals'));
-      tx.append(el('b', '', nextTrip.k), el('span', '', nextTrip.n), el('span', 'gq-days', days + (days === 1 ? ' day' : ' days')), el('span', '', paid ? 'Flights booked and paid' : e ? 'Not booked yet' : ''), btn);
-      trip.append(im, tx);
+    if (np && np.date) {
+      const n = K.daysUntil(np.date, C.t);
+      const r = row('Next paycheque', day(np.date) + (n > 1 ? ' · in ' + n + ' days' : n === 1 ? ' · tomorrow' : n === 0 ? ' · today' : ' · not logged yet'), np.est ? 'about ' + money(np.est) : '—', np.est ? 'estimate' : '');
+      r.classList.add('td-pay'); list.append(r);
     }
-    top.replaceChildren(...[fin, proj, nextTrip ? trip : null].filter(Boolean));
+    fin.append(list);
+    fin.hidden = false; fin.tabIndex = 0; fin.setAttribute('role', 'button'); fin.setAttribute('aria-label', 'Open Money');
+    fin.onclick = () => go('money'); fin.onkeydown = (e) => { if (e.key === 'Enter' && e.target === fin) go('money'); };
 
-    // Foot: the docs you touched last, and the last things Claude did
-    const docs = (D.docs || []).slice().sort((a, b) => (String(a.updated_at) < String(b.updated_at) ? 1 : -1)).slice(0, 4);
-    const DOC = 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6';
-    const dl = el('ul', 'gq-nl');
-    docs.forEach((d) => { const li = el('li'), b = el('button'); b.type = 'button'; b.innerHTML = svgI(DOC); b.append(el('span', '', d.title || 'Untitled'), el('em', '', d.updated_at ? new Date(d.updated_at).toLocaleDateString('en-CA', {month: 'short', day: 'numeric'}) : '')); b.addEventListener('click', () => { if (window.HQ_DOCS && window.HQ_DOCS.open) window.HQ_DOCS.open(d); else go('docs'); }); li.append(b); dl.append(li); });
-    { const li = el('li'), b = el('button', 'gq-new'); b.type = 'button'; b.innerHTML = svgI('M12 5v14M5 12h14'); b.append(el('span', '', docs.length ? 'All docs' : 'No docs yet. Open Docs')); b.addEventListener('click', () => go('docs')); li.append(b); dl.append(li); }
-    const notes = cardB('gq-notes'); notes.append(head('Docs', 'Recent'), dl);
+    // School sits with what needs you, as one line. (Business to-dos are already rows in that list.)
+    const op = $('today-open'), sc = C.school || {};
+    if (op) {
+      op.hidden = !sc.total;
+      if (sc.total) {
+        const b = el('button', 'td-ol' + (sc.behind ? ' warn' : '')); b.type = 'button';
+        b.append(el('span', '', 'School'), el('em', '', (sc.behind ? sc.behind + ' late · ' : '') + sc.done + ' of ' + sc.total + ' done')); b.insertAdjacentHTML('beforeend', svgI(ARROW));
+        b.addEventListener('click', () => go('school')); op.replaceChildren(b);
+      }
+    }
+
+    // The next trip: a photograph, the place and the days left. It sits beside the Goals photograph.
+    const trip = $('today-trip'), nextTrip = TRIPS.find((x) => K.daysUntil(x.date, C.t) >= 0);
+    if (trip) {
+      trip.hidden = !nextTrip;
+      if (nextTrip) {
+        const days = K.daysUntil(nextTrip.date, C.t), e = (D.expenses || []).find((x) => x.id === nextTrip.exp), paid = e && e.type === 'paid', nm = nextTrip.k.split(' · ');
+        const b = el('button', 'gq-tg'); b.type = 'button'; b.setAttribute('aria-label', 'Next trip: ' + nextTrip.k + ', in ' + days + ' days');
+        const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.src = 'img/goals/dusk-peaks.webp'; im.addEventListener('error', () => im.remove());
+        const tx = el('span', 'gq-tg-t'), cd = el('span', 'gq-tg-n');
+        tx.append(el('span', 'gq-eye', 'Next trip'), el('b', '', nm[0]), el('small', '', [nm.slice(1).join(' · '), nextTrip.n.replace(/^Leaves YVR /, '').replace(/,? \d{1,2}:\d{2} [ap]m/, ''), paid ? 'flights booked' : e ? 'flights not booked yet' : ''].filter(Boolean).join(' · ')));
+        cd.append(el('b', '', days === 0 ? 'Today' : String(days)), el('small', '', days === 0 ? '' : days === 1 ? 'day' : 'days'));
+        b.append(im, tx, cd); b.addEventListener('click', () => go('goals')); trip.replaceChildren(b);
+      }
+    }
+
+    // Foot: the docs you touched last (only when there are some), and the last things Claude did. Plain lists, no boxes.
+    const sect = (title, r, ul) => { const d = el('section', 'td-list'); d.append(head(title, r), ul); return d; };
+    const docs = (D.docs || []).slice().sort((a, b) => (String(a.updated_at) < String(b.updated_at) ? 1 : -1)).slice(0, 4), out = [];
+    if (docs.length) {
+      const DOC = 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', dl = el('ul', 'gq-nl');
+      docs.forEach((d) => { const li = el('li'), b = el('button'); b.type = 'button'; b.innerHTML = svgI(DOC); b.append(el('span', '', d.title || 'Untitled'), el('em', '', d.updated_at ? new Date(d.updated_at).toLocaleDateString('en-CA', {month: 'short', day: 'numeric'}) : '')); b.addEventListener('click', () => { if (window.HQ_DOCS && window.HQ_DOCS.open) window.HQ_DOCS.open(d); else go('docs'); }); li.append(b); dl.append(li); });
+      out.push(sect('Docs', 'Recent', dl));
+    }
     const al = el('ul', 'gq-nl');
     (D.log || []).slice(0, 4).forEach((r) => { const li = el('li'), b = el('button'); b.type = 'button'; b.innerHTML = svgI('M5 12.5l4.5 4.5L19 7.5'); const first = String(r.did || '').split(/(?<=[.!?])\s/)[0]; b.append(el('span', '', (r.area ? r.area + ': ' : '') + first), el('em', '', day(r.date))); b.addEventListener('click', () => go('automations')); li.append(b); al.append(li); });
-    const act = cardB('gq-act'); act.append(head('Recent activity'), al.children.length ? al : el('p', 'gq-cap', 'Nothing logged yet.'));
-    foot.replaceChildren(notes, act);
+    if (al.children.length) out.push(sect('Recent activity', '', al));
+    foot.classList.toggle('one', out.length === 1);
+    foot.replaceChildren(...out);
   }
   // Life goals: the things William wants, what they cost, and the levels to get there (settings key 'life_goals', priced by Claude)
   const big = (v) => (v >= 1e6 ? '$' + (Math.round(v / 1e5) / 10).toLocaleString('en-CA') + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'k' : money(v));
@@ -835,8 +867,9 @@
     const tg = $('today-goals');
     if (tg) {
       const tim = pic2(ART, slides[0] && slides[0].g.photo, '', false), tt = el('span', 'gq-tg-t');
-      tt.append(el('span', 'gq-eye', 'Goals'), el('b', '', 'The life you’re building.'), el('small', '', big(number) + ' · ' + reached + ' of ' + LV.length + ' milestones'));
-      tg.replaceChildren(tim, tt); tg.hidden = false;
+      tt.append(el('span', 'gq-eye', 'Goals'), el('b', '', 'The life you’re building.'), el('small', '', big(number) + ' in all · ' + (nxt ? 'next: ' + nxt.name : 'every stop reached')));
+      const tn = el('span', 'gq-tg-n'); tn.append(el('b', '', reached + '/' + LV.length), el('small', '', 'milestones'));
+      tg.replaceChildren(tim, tt, tn); tg.hidden = false;
       tg.onclick = () => { const b = document.querySelector('.tab[data-tab="goals"]'); if (b) b.click(); };
     }
 
@@ -992,14 +1025,14 @@
     const jr = el('button', 'panel gq-jr'); jr.type = 'button'; jr.setAttribute('aria-label', 'The journey. Open the roadmap');
     const jbg = pic2(PEAKS, null, ''); jbg.className = 'gq-jbg';
     const jsv = el('div', 'gq-jsv');
-    jsv.innerHTML = '<svg viewBox="0 0 670 186" aria-hidden="true"><defs><linearGradient id="gqja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8AC68" stop-opacity=".18"/><stop offset="1" stop-color="#E8AC68" stop-opacity="0"/></linearGradient></defs><path d="' + jLine + ' V186 H0z" fill="url(#gqja)"/><path class="ln" d="' + jLine + '"/>'
+    jsv.innerHTML = '<svg viewBox="0 0 670 186" aria-hidden="true"><defs><linearGradient id="gqja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B67F" stop-opacity=".18"/><stop offset="1" stop-color="#E0B67F" stop-opacity="0"/></linearGradient></defs><path d="' + jLine + ' V186 H0z" fill="url(#gqja)"/><path class="ln" d="' + jLine + '"/>'
       + jp.map((x, k) =>  '<g class="' + (x === jNow ? 'gq-now' : '') + '"><circle class="o" cx="' + jx(k).toFixed(1) + '" cy="' + jy(k).toFixed(1) + '" r="6.5"/><circle class="i" cx="' + jx(k).toFixed(1) + '" cy="' + jy(k).toFixed(1) + '" r="3"/><text class="a" x="' + jx(k).toFixed(1) + '" y="' + (jy(k) + 30).toFixed(1) + '" text-anchor="middle">' + esc(x.a) + '</text><text class="b" x="' + jx(k).toFixed(1) + '" y="' + (jy(k) + 47).toFixed(1) + '" text-anchor="middle">' + esc(x.b) + '</text></g>').join('') + '</svg>';
     const jgo = el('span', 'gq-go'); jgo.innerHTML = svgI('M5 12h14M13 6l6 6-6 6');
     jr.append(jbg, el('h3', 'gq-h3', 'The journey'), jgo, jsv); jr.addEventListener('click', () => setTab('roadmap'));
     // The steps on a phone, where the line would be too small to read
     const jl = el('ol', 'gq-jl'); jp.forEach((x) => { const li = el('li', x === jNow ? 'gq-now' : ''); li.append(el('i', '', String(x.i + 1)), el('b', '', x.a), el('span', '', x.b)); jl.append(li); }); jr.append(jl);
 
-    const COL = ['#E8AC68', '#829DC8', '#A58BE0', '#69BE98', '#58B8C4', '#E88A5A', '#E58FA8', '#8A8F99', '#C9CCD3'];
+    const COL = ['#E0B67F', '#829DC8', '#A58BE0', '#69BE98', '#58B8C4', '#E88A5A', '#E58FA8', '#8A8F99', '#C9CCD3'];
     const cats = [{n: 'Kept invested', v: yearly / net / rate}].concat(spots.map((s) => ({n: s.name, v: s.items.reduce((a, g) => a + g.cost, 0)}))).filter((c) => c.v > 0).sort((a, b) => b.v - a.v).slice(0, COL.length);
     const al = el('div', 'panel gq-al'), dn = el('div', 'gq-dn'), DC = 2 * Math.PI * 62; let off = 0;
     dn.innerHTML = '<svg viewBox="0 0 160 160" role="img" aria-label="Where the total target goes">' + cats.map((c, k) => { const len = c.v / number * DC, s = '<circle cx="80" cy="80" r="62" fill="none" stroke="' + COL[k] + '" stroke-width="19" stroke-dasharray="' + Math.max(0, len - 2).toFixed(2) + ' ' + (DC - len + 2).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; off += len; return s; }).join('') + '</svg>';
@@ -1057,7 +1090,7 @@
         for (let k = 0; k <= n; k += o.step) g += '<text x="' + X(k).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + (Y0 + k) + '</text>';
         const d = vals.map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
         const tgt = o.target && o.target.amount <= top ? '<line class="tgt" x1="' + Lm + '" x2="' + (W - R) + '" y1="' + Y(o.target.amount).toFixed(1) + '" y2="' + Y(o.target.amount).toFixed(1) + '"/><text class="tn" x="' + (Lm + 6) + '" y="' + (Y(o.target.amount) - 6).toFixed(1) + '">' + esc(o.target.name) + '</text>' : '';
-        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '"><defs><linearGradient id="' + o.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8AC68" stop-opacity=".3"/><stop offset="1" stop-color="#E8AC68" stop-opacity="0"/></linearGradient></defs>' + g + '<path d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + 'z" fill="url(#' + o.id + ')"/>' + tgt + '<path class="cv" d="' + d + '"/>'
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '"><defs><linearGradient id="' + o.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E0B67F" stop-opacity=".3"/><stop offset="1" stop-color="#E0B67F" stop-opacity="0"/></linearGradient></defs>' + g + '<path d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + 'z" fill="url(#' + o.id + ')"/>' + tgt + '<path class="cv" d="' + d + '"/>'
           + (o.dots ? vals.map((v, k) => '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3"/>').join('') + tag(X(1) - 26, Y(vals[1]) - 26, (Y0 + 1) + ', ' + ax(vals[1])) : '<circle cx="' + X(0) + '" cy="' + Y(vals[0]).toFixed(1) + '" r="5"/><circle cx="' + X(n).toFixed(1) + '" cy="' + Y(vals[n]).toFixed(1) + '" r="5"/>' + tag(X(0) + 2, Y(vals[0]) - 24, money(vals[0])) + tag(X(n), Y(vals[n]) - 22, ax(vals[n]), 1)) + '</svg>';
       };
       const card = (title, cap) => { const c = el('div', 'panel gq-card'); c.append(el('h3', 'gq-h3', title)); if (cap) c.append(el('p', 'gq-cap', cap)); return c; };

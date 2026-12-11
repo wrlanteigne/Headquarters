@@ -57,15 +57,15 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 ## Look and layout (Dusk 2.0, started in v127)
 
-- **Colours.** Every dusk colour starts from the tokens at the top of `dusk.css`: ink navy `--bg #0A1020`, graphite panels, text `--fg #F1EFE9`, secondary `--muted #A3ACBD`, one amber `--amber #E8AC68`, `--green #69BE98`, `--red #D77D78`, `--blue #829DC8`. Change a colour there, not with a new override. Flat fills: no glows, no gradient buttons, no inset accent bars.
-- **Today.** Top to bottom: the next move (`#hero`), four tiles (`#today-tiles`, drawn by `tiles()` in `deck.js`), then the plan with Coming up under it, beside Needs you. Weather is a chip beside the clock; tapping it opens the forecast.
+- **Colours.** Every dusk colour starts from the tokens at the top of `dusk.css` (v134): warm charcoal `--bg #0E0E0F`, graphite panels `--panel #161617`, text `--fg #F2EEE6`, secondary `--muted #A39E95`, one champagne amber `--amber #E0B67F`, `--green #7DB89A`, `--red #D98A7F`, `--blue #9AA6B8`. Change a colour there, not with a new override. Flat fills: no sky, stars or mountains behind the page, no glows, no gradient text or buttons, no inset accent bars.
+- **Today.** See "Today (v134)" below. Weather is a chip beside the clock; tapping it opens the forecast.
 - **The next move** is chosen by `pickNext()` in `calc.js` (tested): the latest step that has started and isn't ticked.
 - **New.** Under Search in the sidebar on a laptop, in the middle of the bottom bar on a phone. Nothing floats over the page; don't bring back a floating button.
 - **Sidebar groups.** Workspace, Strategy, Learning, System. Swiping on a phone follows this order.
 - **Money wording.** Money received and money still to come are always labelled apart (`job.received` vs the estimate).
 - **Lead cards (v129).** Each tab opens with one flat graphite card (the shared rule at the top of `tabs.css`). Big figures are ivory, never gradient text. Hover changes a border; nothing lifts or glows. Goals keeps its photography and was left as it was.
 - **Automations.** One lead card per job, then Run history: one row per `activity_log` entry, the first sentence as the headline, the rest on opening the row. Status comes from the log's dates, never from a hard-coded label.
-- **Obsidian** (Settings › Theme) is Dusk with other tokens: `body.theme-dusk.theme-obsidian` at the end of `dusk.css`. Near-black, no sky or mountains. Anything built for Dusk works in Obsidian as long as it uses the tokens.
+- **Obsidian** (Settings › Theme) is Dusk with other tokens: `body.theme-dusk.theme-obsidian` at the end of `dusk.css`. A cooler near-black. Anything built for Dusk works in Obsidian as long as it uses the tokens.
 - To look at a change before it is live: serve the repo locally and swap `vendor/supabase-*.js` for a stand-in that returns made-up rows (Playwright `route`). The real site needs William's login.
 
 ## Goals (v130)
@@ -82,9 +82,16 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Overview.** The journey by chapter, Capital allocation (yearly costs as "Kept invested", then each spot's one-time total) and Key destinations.
 - **Collection.** Opens on one residence with what lives there; the arrow moves to the next. A home can carry `art: {url}` beside `photo` in `life_goals`: `art` is used on that feature only, with `photo` as the fallback.
 - **Simulator.** Replaced What if. One monthly amount and a growth rate over 40 years, with `grow()` and `monthsTo()` from `calc.js`. It never writes to Supabase; the values are remembered on the device in `hq_sim`.
-- **Today.** A photo behind the greeting (`dusk-peaks.webp`, not in Obsidian) and one card, `#today-goals`, that opens Goals. Goals and Today use a 1240px column.
-- **Today cards (v133).** `renderTodayCards()` in `tabs.js` fills `#today-cards` (Financial position from the accounts, the TFSA and `worth_log`; Active projects from open `biz_todos` per business plus school; the next trip from `TRIPS`) and `#today-foot` (the four docs touched last; the last four `activity_log` rows). Read-only: it writes nothing.
 - New class names start with `gq-`. Don't reuse short global names such as `.now` inside them: `styles.css` has global rules for some.
+
+## Today (v134)
+
+- **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.
+- **Timeline.** `planStates()` in `calc.js` (tested) gives each step `done`, `now`, `missed` or `later`; `renderPlan()` puts it on the row as `is-…`. The dot is the tick box. `renderPlan()` also runs every minute, so the step in hand follows the clock.
+- **Money card.** `renderTodayCards()` in `tabs.js`. The rows (chequing, savings, TFSA, trip funds, any other account) always add up to the figure at the top. The change line is counted from the first day in `worth_log` within the last 30 days and says which day that is. The next paycheque is always labelled an estimate. Read-only.
+- **Day counts.** Use `daysUntil()` from `calc.js` (tested) for "in N days". Don't subtract a noon time from midnight: that rounded 8 days up to 9.
+- The four tiles under the next move are gone: their numbers live in the Money card and the school line. `tiles()` in `deck.js` does nothing unless a `#today-tiles` element exists.
+- New class names for Today start with `td-`; Goals keeps `gq-`. Don't reuse short global names such as `.now` inside them: `styles.css` has global rules for some.
 
 ## Decided against (don't re-propose without a new reason)
 

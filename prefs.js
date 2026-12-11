@@ -35,7 +35,7 @@
     b.classList.toggle('dark', dark); b.classList.toggle('theme-mission', mission); b.classList.toggle('theme-dusk', dusk); b.classList.toggle('theme-obsidian', obsidian); b.classList.toggle('theme-trail', trail);
     // Barlow is the Trail theme's typeface: fetched only when that theme is on
     if (trail && !document.getElementById('font-barlow')) { const l = document.createElement('link'); l.id = 'font-barlow'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap'; document.head.append(l); }
-    const acc = get('accent'), useAcc = trail ? '#E8590C' : dusk ? '#E8AC68' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
+    const acc = get('accent'), useAcc = trail ? '#E8590C' : dusk ? '#E0B67F' : dark && acc === '#18181B' ? '#E4E4E7' : acc; // Trail map has its own lift orange
     root.style.setProperty('--cyan', useAcc); root.style.setProperty('--acc-rgb', hexRgb(useAcc));
     // Trail map prints the countdowns on the day-pass header; other themes keep them under it
     const st = $('status'), top = document.querySelector('.top');
@@ -43,7 +43,7 @@
     b.dataset.size = get('textSize');
     b.classList.toggle('compact', !!get('compact'));
     b.classList.toggle('no-motion', !get('motion'));
-    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = trail ? '#0B1626' : dusk ? '#0A1226' : mission ? '#04060C' : dark ? '#0B0B0D' : '#111113';
+    const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = trail ? '#0B1626' : dusk ? '#0E0E0F' : mission ? '#04060C' : dark ? '#0B0B0D' : '#111113';
     // Sidebar tabs
     const hid = get('hiddenTabs') || [];
     document.querySelectorAll('.tab[data-tab]').forEach((t) => { t.hidden = hid.includes(t.dataset.tab) && t.dataset.tab !== 'settings'; });

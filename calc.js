@@ -197,6 +197,17 @@
     if (n < 0) return {next: null, behind: 0, started: false};
     return {next: rows[n], behind: open.filter((i) => i !== n && at[i] != null && at[n] != null && at[i] < at[n]).length, started: at[n] != null && at[n] <= nowM};
   }
+  // Where each step of today's plan stands at a given minute: 'done', 'now' (the next move), 'missed' (its time
+  // has passed and it isn't ticked) or 'later'. Steps with no clock time are never 'missed'.
+  function planStates(rows, nowM) {
+    const pk = pickNext(rows, nowM);
+    let prev = -1, add = 0;
+    const at = rows.map((r) => { const m = clockMin(r.time); if (m == null) return null; if (m + add < prev) add += 1440; prev = m + add; return prev; });
+    return rows.map((r, i) => (r.done ? 'done' : r === pk.next ? 'now' : at[i] != null && at[i] <= nowM ? 'missed' : 'later'));
+  }
+  // Whole calendar days from one date to another (both 'YYYY-MM-DD'): 0 is the same day, negative is in the past.
+  // Counted on the calendar, so the time of day and a clock change never move it.
+  const daysUntil = (to, from) => { const a = parse(to), b = parse(from || today()); return Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 864e5); };
   // What-if arithmetic for Goals. It never reads or changes real accounts.
   // The total after n months of one steady monthly amount, growing at a yearly rate.
   function grow(have, monthly, rate, n) { const m = rate / 12; return m ? have * Math.pow(1 + m, n) + monthly * (Math.pow(1 + m, n) - 1) / m : have + monthly * n; }
@@ -208,5 +219,5 @@
     return hi;
   }
 
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, grow, monthsTo, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, G};
 })();

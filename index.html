@@ -10,14 +10,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="HQ">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icons/logo.svg?v=133">
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg?v=134">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=133">
-  <link rel="stylesheet" href="deck.css?v=133">
-  <link rel="stylesheet" href="trail.css?v=133">
-  <link rel="stylesheet" href="dusk.css?v=133">
-  <link rel="stylesheet" href="tabs.css?v=133">
+  <link rel="stylesheet" href="styles.css?v=134">
+  <link rel="stylesheet" href="deck.css?v=134">
+  <link rel="stylesheet" href="trail.css?v=134">
+  <link rel="stylesheet" href="dusk.css?v=134">
+  <link rel="stylesheet" href="tabs.css?v=134">
 </head>
 <body>
   <!-- Apply the saved theme before anything paints (no white flash) -->
@@ -39,7 +39,7 @@
   <!-- Sign in -->
   <main class="login" id="login" hidden>
     <div class="panel login-box">
-      <img class="login-mark" src="icons/logo.svg?v=133" alt="" width="64" height="64">
+      <img class="login-mark" src="icons/logo.svg?v=134" alt="" width="64" height="64">
       <p class="eyebrow">Locked</p>
       <h1>William's HQ</h1>
       <form id="login-pass">
@@ -55,7 +55,7 @@
   <!-- The app -->
   <div class="app" id="app" hidden>
     <aside class="side">
-      <div class="brand"><img class="logo-mark" src="icons/logo.svg?v=133" alt="" width="36" height="36"><div><b>William's HQ</b><span>Whistler, BC</span></div></div>
+      <div class="brand"><img class="logo-mark" src="icons/logo.svg?v=134" alt="" width="36" height="36"><div><b>William's HQ</b><span>Whistler, BC</span></div></div>
       <button class="side-search" type="button" data-act="search"><span>Search…</span><kbd>⌘K</kbd></button>
       <button class="side-new" type="button" data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
       <nav class="tabs" role="tablist" aria-label="Sections">
@@ -86,36 +86,35 @@
     
 
     <section id="today" class="view">
-      <div class="today-lead">
-      <div class="panel move" id="hero">
-        <div class="move-h"><span class="move-k">Your next move</span><span class="move-when" id="hero-time"></span></div>
-        <h2 class="move-t" id="hero-what"></h2>
-        <p class="move-n" id="hero-note"></p>
-        <p class="move-behind" id="hero-behind" hidden></p>
-        <div class="move-btns"><button class="btn primary" id="hero-focus" type="button">Start focus</button><button class="btn" id="hero-done" type="button">Mark done</button></div>
-      </div>
-      <button class="gq-tg" id="today-goals" type="button" hidden></button>
-      </div>
-      <div class="gq-trow" id="today-cards"></div>
-      <div class="tiles" id="today-tiles"></div>
-      <div class="today-cols">
-        <div class="today-side">
-        <div class="panel" id="plan-panel">
-          <div class="panel-h"><h2>Today’s plan</h2><span class="muted small"><b id="day-done">0</b> of <b id="day-total">0</b> done</span><button class="proxy" id="focus-next" type="button" tabindex="-1" aria-hidden="true"></button></div>
-          <div class="bar day-prog"><i id="day-bar"></i></div>
-          <p class="hero-sub"><span id="day-kind">—</span> · bed by <span id="day-bed">—</span></p>
-          <ul class="plan" id="plan"></ul>
+      <div class="td-grid">
+        <div class="td-col">
+          <div class="panel move" id="hero">
+            <div class="move-tx">
+              <div class="move-h"><span class="move-k">Your next move</span><span class="move-when" id="hero-time"></span></div>
+              <h2 class="move-t" id="hero-what"></h2>
+              <p class="move-n" id="hero-note"></p>
+              <p class="move-behind" id="hero-behind" hidden></p>
+            </div>
+            <div class="move-btns"><button class="btn primary" id="hero-focus" type="button">Start focus</button><button class="btn" id="hero-done" type="button">Mark done</button></div>
+          </div>
+          <div class="panel td-plan" id="plan-panel">
+            <div class="td-h"><h2>Today’s plan</h2><span class="td-hs"><span id="day-kind">—</span> · bed by <span id="day-bed">—</span></span><span class="td-hr"><b id="day-done">0</b> of <b id="day-total">0</b> done</span><button class="proxy" id="focus-next" type="button" tabindex="-1" aria-hidden="true"></button></div>
+            <div class="bar day-prog"><i id="day-bar"></i></div>
+            <ul class="plan" id="plan"></ul>
+          </div>
+          <div class="glance" id="today-glance" hidden></div>
         </div>
-        <div class="glance" id="today-glance" hidden></div>
-        </div>
-        <div class="today-side">
-          <div class="panel" id="needs">
-            <div class="panel-h"><h2>Needs you</h2><span class="muted small" id="needs-count">—</span></div>
+        <div class="td-col">
+          <div class="panel td-needs" id="needs">
+            <div class="td-h"><h2>Needs you</h2><span class="td-hr" id="needs-count">—</span></div>
             <ul class="items" id="needs-list"></ul>
             <details class="more" id="needs-more-wrap"><summary id="needs-more">Show all</summary><ul class="items" id="needs-rest"></ul></details>
+            <div class="td-open" id="today-open" hidden></div>
           </div>
+          <div class="panel td-money" id="today-money" hidden></div>
         </div>
       </div>
+      <div class="td-feat" id="today-feat"><button class="gq-tg" id="today-goals" type="button" hidden></button><div class="td-trip" id="today-trip" hidden></div></div>
 
       <div class="gq-brow" id="today-foot"></div>
       <div class="panel tonight" id="today-tonight" hidden></div>
@@ -233,25 +232,25 @@
     <p class="muted small" id="focus-note">Phone face down. One thing only.</p>
   </div>
 
-  <script src="vendor/supabase-2.120.0.js?v=133"></script>
-  <script src="config.js?v=133"></script>
-  <script src="plans.js?v=133"></script>
-  <script src="calc.js?v=133"></script>
-  <script src="ui.js?v=133"></script>
-  <script src="prefs.js?v=133"></script>
-  <script src="tabs.js?v=133"></script>
-  <script src="mail.js?v=133"></script>
-  <script src="calendar.js?v=133"></script>
-  <script src="learn-data.js?v=133"></script>
-  <script src="learn.js?v=133"></script>
-  <script src="docs.js?v=133"></script>
-  <script src="school.js?v=133"></script>
-  <script src="extras.js?v=133"></script>
-  <script src="more.js?v=133"></script>
-  <script src="deck.js?v=133"></script>
-  <script src="app.js?v=133"></script>
-  <script src="swipe.js?v=133"></script>
-  <script src="fx.js?v=133"></script>
-  <script src="bottomnav.js?v=133"></script>
+  <script src="vendor/supabase-2.120.0.js?v=134"></script>
+  <script src="config.js?v=134"></script>
+  <script src="plans.js?v=134"></script>
+  <script src="calc.js?v=134"></script>
+  <script src="ui.js?v=134"></script>
+  <script src="prefs.js?v=134"></script>
+  <script src="tabs.js?v=134"></script>
+  <script src="mail.js?v=134"></script>
+  <script src="calendar.js?v=134"></script>
+  <script src="learn-data.js?v=134"></script>
+  <script src="learn.js?v=134"></script>
+  <script src="docs.js?v=134"></script>
+  <script src="school.js?v=134"></script>
+  <script src="extras.js?v=134"></script>
+  <script src="more.js?v=134"></script>
+  <script src="deck.js?v=134"></script>
+  <script src="app.js?v=134"></script>
+  <script src="swipe.js?v=134"></script>
+  <script src="fx.js?v=134"></script>
+  <script src="bottomnav.js?v=134"></script>
 </body>
 </html>

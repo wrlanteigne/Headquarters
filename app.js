@@ -204,7 +204,8 @@
   function renderPlan() {
     const {plan, rows, t} = buildPlan();
     const nowD = new Date();
-    const {next, behind, started: nextStarted} = window.HQ_CALC.pickNext(rows, nowD.getHours() * 60 + nowD.getMinutes());
+    const nowM = nowD.getHours() * 60 + nowD.getMinutes();
+    const {next, behind, started: nextStarted} = window.HQ_CALC.pickNext(rows, nowM), states = window.HQ_CALC.planStates(rows, nowM);
     const doneN = rows.filter((r) => r.done).length;
     $('day-kind').textContent = plan.label;
     $('day-done').textContent = doneN;
@@ -220,6 +221,7 @@
     $('hero-focus').onclick = () => next && openFocus(next, t);
     $('hero-what').textContent = next ? next.what : 'Everything’s done today.';
     $('hero-note').textContent = next ? next.note : 'Wind down, screens off, and get to bed on time.';
+    $('hero-note').title = next ? next.note : '';
     $('focus-next').hidden = !(next && next.mins);
     $('focus-next').onclick = () => next && openFocus(next, t);
     $('hero-done').hidden = !next;
@@ -233,13 +235,16 @@
       ob.onclick = () => window.HQ_SCHOOL.go(l);
     }
     $('hero-done').onclick = () => next && setTick(t, next.key, true);
-    // Compact checklist: time and name only
-    $('plan').replaceChildren(...rows.map((r) => {
-      const li = el('li', (r.done ? 'done' : '') + (r === next ? ' next' : '') + (r.type === 'food' ? ' food' : ''));
+    // A timeline: time and name only. Each step shows where it stands: ticked, the one in hand, missed or still to come.
+    $('plan').replaceChildren(...rows.map((r, i) => {
+      const li = el('li', 'is-' + states[i] + (r.done ? ' done' : '') + (r === next ? ' next' : '') + (r.type === 'food' ? ' food' : ''));
+      if (r === next) li.setAttribute('aria-current', 'step');
       const cb = el('input'); cb.type = 'checkbox'; cb.checked = r.done; cb.setAttribute('aria-label', 'Done: ' + r.what);
       cb.addEventListener('change', () => setTick(t, r.key, cb.checked));
       const lab = el('label', 't-main');
       lab.append(el('span', 't-time', r.time), el('span', 't-name', r.what));
+      if (states[i] === 'now') lab.append(el('span', 't-tag', nextStarted ? 'Now' : 'Next'));
+      else if (states[i] === 'missed') lab.append(el('span', 't-tag', 'Not ticked'));
       lab.addEventListener('click', (e) => { e.preventDefault(); cb.checked = !cb.checked; setTick(t, r.key, cb.checked); });
       li.append(cb, lab);
       return li;
@@ -295,7 +300,7 @@
     $('today-label').textContent = now.toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric'});
     const h = now.getHours();
     if (!window.HQ_DECK) $('greeting').textContent = (h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', William';
-    if (now.getSeconds() === 0 || !tickClock.done) { tickClock.done = true; if (user) renderStatus(); }
+    if (now.getSeconds() === 0 || !tickClock.done) { tickClock.done = true; if (user) { renderStatus(); renderPlan(); } }
     if (tickClock.day && tickClock.day !== ymd(now) && user) load();
     tickClock.day = ymd(now);
   }
