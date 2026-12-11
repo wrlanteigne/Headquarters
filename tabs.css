@@ -409,3 +409,4 @@ body.theme-dusk .top .clock { font-family: inherit !important; }
 @media (max-width: 899px) { #today .plan .t-main { grid-template-columns: 62px minmax(0, 1fr) auto; } #today .plan li.is-missed .t-tag { display: none; } #today .td-plan .td-hs { order: 3; flex: 1 1 100%; } #today .move .move-n { -webkit-line-clamp: 3; line-clamp: 3; } }
 #today .move { flex-wrap: wrap; } #today .move-tx { flex: 1 1 300px; } .move-h { white-space: nowrap; }
 @media (max-width: 899px) { #today .plan .t-name { white-space: normal; } }
+@media (max-width: 1180px) { #today .move-tx { flex: 0 0 auto; } }
