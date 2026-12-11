@@ -847,7 +847,7 @@
     const curCh = chIdx.filter((x) => x.i <= Math.min(stopN - 1, LV.length - 1)).pop();
     // A photo with a second choice: the first that loads is shown
     const pic2 = (first, second, alt, eager) => { const img = el('img'); img.alt = alt || ''; img.referrerPolicy = 'no-referrer'; img.loading = eager ? 'eager' : 'lazy'; img.decoding = 'async'; const list = [first, second].filter((ph) => ph && (ph.url || ph.file)); let k = 0; img.addEventListener('error', () => { k++; if (list[k]) img.src = imgSrc(list[k], 1600); else img.remove(); }); if (list[0]) img.src = imgSrc(list[0], 1600); return img; };
-    const ART = {url: 'img/goals/dusk-zug.webp'}, PEAKS = {url: 'img/goals/dusk-peaks.webp'};
+    const ART = {url: 'img/goals/zug-villa.webp'}, PEAKS = {url: 'img/goals/dusk-peaks.webp'};
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
     const hero = el('section', 'gq-hero');
     const hbg = pic2(ART, slides[0] && slides[0].g.photo, '', true); hbg.className = 'gq-bg';
