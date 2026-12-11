@@ -9,7 +9,8 @@
   const btn = (label, cls, fn) => { const b = el('button', cls || 'btn', label); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
   const K = () => window.HQ_CALC;
   let ctx = null;
-  const FO = {stage: 0, evidence: [], hours: 2, skills: [], mobile: null, problem: null, offer: {}};
+  // v157: one focus idea (a note id from Ideas) the journey works on, and research findings that carry their source
+  const FO = {stage: 0, evidence: [], hours: 2, skills: [], mobile: null, problem: null, offer: {}, focus: null, research: []};
   const NEED = [10, 5, 1, 1, 3, 3, 6];
   const STAGES = [
     ['Notice problems', 'Ten problems written down that real people or businesses have.'],
@@ -127,6 +128,33 @@
     return c;
   }
 
+  // The idea the journey is working on: one at a time, so Ideas and the stages never disagree
+  const focusNote = () => { const f = F(); return f.focus ? ((ctx.D.notes || []).find((n) => n.id === f.focus) || null) : null; };
+  function focusIdea(n) {
+    const f = F(), was = focusNote();
+    save({focus: n.id, problem: f.problem || n.text}, 'Focus: ' + n.text.slice(0, 50) + '. The journey now works on this one.');
+    if (window.HQ_EXTRAS && window.HQ_EXTRAS.ideaStatus) { window.HQ_EXTRAS.ideaStatus(n, 'testing'); if (was && was.id !== n.id && was.status === 'testing') window.HQ_EXTRAS.ideaStatus(was, 'exploring'); }
+  }
+  // Independent income against the job: last 30 days of revenue logged here vs the job's usual take-home a month (estimate)
+  function independence() {
+    const f = F(), since = K().ymd(new Date(Date.now() - 30 * 864e5));
+    const rev = (f.evidence || []).filter((e) => (e.kind === 'revenue' || e.kind === 'profit') && e.date >= since).reduce((t, e) => t + (+e.amount || 0), 0);
+    let job = null; try { const C = K().compute(ctx.D); job = C && C.typical ? Math.round(C.typical * 26 / 12) : null; } catch (e) { job = null; }
+    const w = el('div', 'fo-ind');
+    const bar = el('i', 'fo-bar'); const fill = el('b'); fill.style.width = (job ? Math.min(100, Math.round(rev / job * 100)) : 0) + '%'; bar.append(fill);
+    w.append(el('span', 'lo-meta', 'Independent income, last 30 days'), el('b', 'fo-amt', '$' + Math.round(rev).toLocaleString('en-CA')), bar,
+      el('span', 'lo-meta', job ? 'Your job brings about $' + job.toLocaleString('en-CA') + ' a month (estimate). Replacing it is stage 7.' : 'Log payments with an amount to see this grow.'));
+    return w;
+  }
+  function research(f) {
+    const box = el('div', 'fo-res'), R = f.research || [];
+    box.append(el('span', 'pw-q', 'What you’ve checked (market research)'));
+    if (R.length) { const ul = el('ul', 'fo-rl'); R.slice(-5).forEach((r) => { const li = el('li'); li.append(el('span', '', r.text)); if (r.url) { const a = el('a', 'link', 'source'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; li.append(a); } else li.append(el('span', 'ex-check', 'unverified')); ul.append(li); }); box.append(ul); }
+    const row = el('div', 'fo-q'), t = el('input', 'vt-in'), u = el('input', 'vt-in'); t.placeholder = 'A fact you found (competitors, prices, demand)'; u.placeholder = 'https:// link to where it says so'; u.type = 'url';
+    row.append(t, u, btn('Add', 'btn', () => { const v = t.value.trim(); if (!v) return; const url = /^https:\/\/\S+$/.test(u.value.trim()) ? u.value.trim() : null; save({research: R.concat([{text: v, url, date: today()}])}, url ? 'Saved with its source.' : 'Saved as unverified: add a link when you have one.'); }));
+    box.append(row, el('p', 'lo-meta', 'A finding with a link counts as checked. Research doesn’t move a stage: conversations and payments do.'));
+    return box;
+  }
   function panel() {
     const w = el('section', 'pw-sec fo'), f = F(), s = Math.min(f.stage || 0, STAGES.length - 1), ev = (f.evidence || []).filter((e) => e.stage === s);
     const h = el('div', 'pw-h'); h.append(el('h3', 'pw-h3', 'Founder journey'), btn('Compare business models', 'link pw-hl', modelsSheet)); w.append(h);
@@ -136,7 +164,11 @@
     // Stalled: no evidence for two weeks at an early stage means more doing, not more planning
     const lastEv = (f.evidence || []).map((e) => e.date).sort().pop();
     if (s <= 2 && lastEv && (Date.now() - K().parse(lastEv)) / 864e5 >= 14) w.append(el('p', 'ex-check', 'Nothing new in two weeks. Skip the research: one conversation or one written-down problem this week is the whole job.'));
+    const fn = focusNote();
+    w.append(el('p', 'fo-focus', fn ? 'Working on: ' + fn.text : 'No focus idea yet. In the list below, tap “Focus” on the idea worth testing, or start by noticing problems.'));
+    w.append(independence());
     w.append(nextAction(f, s, ev));
+    if (s >= 1 && s <= 3) w.append(research(f));
     // Skills and fit, small and below the action
     const sk = el('div', 'fo-sk'); sk.append(el('span', 'pw-q', 'Skills you could sell (tap what’s true)'));
     const ch = el('div', 'pw-chips'); const mine = new Set(f.skills || []);
@@ -150,5 +182,5 @@
     return w;
   }
   function draw() { if (window.HQ_EXTRAS && window.HQ_EXTRAS.ideas) window.HQ_EXTRAS.ideas(); }
-  window.HQ_FOUNDER = {render(c) { ctx = c; }, panel: () => (ctx ? panel() : el('div'))};
+  window.HQ_FOUNDER = {render(c) { ctx = c; }, panel: () => (ctx ? panel() : el('div')), focusIdea: (n) => focusIdea(n), focusId: () => (ctx ? F().focus : null)};
 })();

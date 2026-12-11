@@ -914,3 +914,16 @@ body.wk-on { overflow: hidden; }
 .wk-prs { margin: 0; padding-left: 18px; color: var(--green); font-size: 14.5px; display: flex; flex-direction: column; gap: 4px; }
 .wk-note { width: 100%; box-sizing: border-box; border: 1px solid var(--line2); background: var(--panel); color: var(--fg); border-radius: 12px; padding: 12px; font: inherit; font-size: 16px; }
 @media (max-width: 400px) { .wk-main { padding: 18px 14px 14px; } .wk-sb { width: 32px; } .wk-set, .wk-sh { grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr) 48px; gap: 6px; } .wk-set { padding: 8px 10px; } .wk-ok { width: 46px; height: 46px; } .wk-ok::after { left: 15px; top: 11px; } }
+
+/* ---------- Ideas + Founder (v157) ---------- */
+.fo-focus { margin: 0; font-size: 15px; color: var(--fg); }
+.fo-ind { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fo-ind > span:first-child { grid-column: 1 / 3; }
+.fo-amt { font-family: ui-serif, Georgia, serif; font-size: 26px; font-weight: 400; color: var(--fg); }
+.fo-bar { display: block; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; } .fo-bar b { display: block; height: 100%; background: var(--amber); }
+.fo-ind > span:last-child { grid-column: 1 / 3; }
+.fo-res { display: flex; flex-direction: column; gap: 8px; }
+.fo-rl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.fo-rl li { display: flex; gap: 10px; justify-content: space-between; color: var(--fg); }
+.fo-tag { color: var(--amber); border-color: rgba(224, 182, 127, .5); }
+@media (max-width: 600px) { .fo-res .fo-q { flex-direction: column; } }

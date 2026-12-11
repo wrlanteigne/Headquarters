@@ -416,7 +416,7 @@
     const panel = el('div', 'panel');
     const head = el('div', 'panel-h'); head.append(el('h2', '', 'Ideas'), el('span', 'muted small', all.filter((n) => n.status !== 'passed').length + ' open · ' + all.filter((n) => n.status === 'passed').length + ' passed'));
     const add = el('form', 'idea-add');
-    const inp = el('input', 'pl-search'); inp.placeholder = 'Got an idea? Type it and press Enter'; inp.setAttribute('aria-label', 'New idea');
+    const inp = el('input', 'pl-search'); inp.placeholder = 'An idea for making money? Type it and press Enter'; inp.setAttribute('aria-label', 'New idea');
     const csel = el('select', 'mini-sel'); csel.setAttribute('aria-label', 'Category'); IDEA_CATS.forEach((c) => csel.append(new Option(c, c))); csel.value = cat || 'Business';
     add.append(inp, csel, btn('Save', 'primary'));
     add.addEventListener('submit', async (e) => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; await addIdea({text: v, category: csel.value, status: 'new'}); });
@@ -449,6 +449,9 @@
         const pin = btn(n.pinned ? '★' : '☆', 'mini', async (e) => { e.stopPropagation(); n.pinned = !n.pinned; ideas(); await save('notes', {pinned: n.pinned}, {id: n.id}); }); pin.setAttribute('aria-label', n.pinned ? 'Unpin' : 'Pin to top');
         a.append(pin);
         if (n.status !== 'passed' && !/testing|exploring/.test(n.status || '')) a.append(btn('Look into it', '', (e) => { e.stopPropagation(); ideaStatus(n, 'exploring'); }));
+        // v157: one idea is the Founder journey's focus
+        const fid = window.HQ_FOUNDER && window.HQ_FOUNDER.focusId();
+        if (fid !== n.id && n.status !== 'passed' && window.HQ_FOUNDER) a.append(btn('Focus', '', (e) => { e.stopPropagation(); window.HQ_FOUNDER.focusIdea(n); }));
         if (n.status !== 'passed') a.append(btn('Pass', 'ghost', (e) => { e.stopPropagation(); ideaStatus(n, 'passed'); }));
         else a.append(btn('Bring back', '', (e) => { e.stopPropagation(); ideaStatus(n, 'new'); }));
         top.append(t, a); li.append(top);
@@ -706,6 +709,7 @@
 
   window.HQ_EXTRAS = {
     ideas: () => { try { ideas(); } catch (e) { console.error(e); } },
+    ideaStatus: (n, s) => ideaStatus(n, s),
     render(c) {
       ctx = c;
       [inboxPanel, followPanel, weekStrip, pipeline, ideas, automations, subscriptions, status].forEach((f) => { try { f(c); } catch (e) { console.error(f.name, e); } });

@@ -191,6 +191,11 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Gym mode** (`.wk-mode`, full screen): one exercise at a time, weight and reps steppers, a tick per set that starts the rest timer from the program's rest (`calc.restSec`; vibrates when rest is over), +30 s and skip, previous/next, add or remove a set, a Wake Lock to keep the screen on, and a finish screen with sets, pounds moved, minutes and new records (`calc.newPrs`). Every tap is saved in `hq_wk` (12 hours), so it resumes after a lock or reload; the overview's Start becomes Resume. Saves the same `workouts` row as before (plus `minutes`).
 - **Names.** `.wk` is taken by `styles.css` (Learn stats): the overlay is `.wk-mode`. Classes `tr-`, `wk-`.
 
+## Ideas and the Founder journey (v156)
+
+- **One workflow in Ideas.** The Founder journey (`founder.js`) sits at the top of Ideas, above the idea list (`extras.js` `ideas()`). One idea is the focus (`settings.founder.focus` = a `notes` id): "Focus" on an idea sets it, marks it `testing`, and moves the previous focus back to `exploring`, so only the focus is ever "testing" and the stage always belongs to it. Problems noticed are founder evidence; ideas are ideas: no duplicate records.
+- **Also.** "Working on" line, an independence meter (revenue logged with amounts in the last 30 days against the job's monthly take-home, `compute().typical × 26 ÷ 12`, labelled an estimate), and market research at stages 2–4 (`settings.founder.research = [{text, url, date}]`; a finding without an https link is shown as unverified; research never moves a stage).
+
 ## Content-Security-Policy (v153)
 
 - **Where.** A `<meta http-equiv="Content-Security-Policy">` as the first tag after the charset in `index.html`. GitHub Pages can't send response headers, so a header CSP isn't possible here. `scripts/csp.mjs` (run by `check.sh`) fails the build if the meta tag moves below a script, if `script-src` gains `'unsafe-inline'` or `'unsafe-eval'`, if an inline `<script>` appears in `index.html`, or if the mail frame's hash no longer matches `MAIL_FRAME_JS` in `mail.js`.
