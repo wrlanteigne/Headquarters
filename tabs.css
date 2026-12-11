@@ -610,3 +610,16 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .pw-seg6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .pw-seg6 .pw-s { white-space: nowrap; padding: 0 4px; }
 @media (max-width: 899px) { .pw-seg6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ---------- Reminders (v142) ---------- */
+.nt { gap: 12px; }
+.nt-st { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-size: 14.5px; line-height: 1.45; }
+.nt-dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--muted); }
+.nt-on .nt-dot { background: var(--green); } .nt-bad .nt-dot { background: var(--red); } .nt-snooze .nt-dot { background: var(--amber); }
+.nt-row { display: flex; flex-direction: column; gap: 6px; }
+.nt-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.nt-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.nt-list li { display: grid; grid-template-columns: 96px 1fr auto; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; align-items: baseline; }
+.nt-t, .nt-s { color: var(--muted); font-size: 12.5px; }
+.nt-s { text-align: right; }
+.pw-fld select { min-height: 44px; border-radius: 10px; border: 1px solid var(--line2); background: var(--input); color: var(--fg); padding: 0 10px; font: inherit; }

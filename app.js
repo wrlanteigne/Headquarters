@@ -154,11 +154,11 @@
     // Today's tasks plus anything missed earlier (shown as late)
     return data.tasks.filter((r) => !r.done && r.date <= t).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   }
-  function buildPlan() {
-    const t = today();
+  function buildPlan(t0) {
+    const t = t0 || today();
     const {kind, shift} = dayKind(t);
     const tasks = openTasks(t).map((r) => (r.date < t ? 'Late: ' : '') + r.task);
-    const done = new Set(data.ticks.filter((r) => r.done).map((r) => r.key));
+    const done = new Set(t === today() ? data.ticks.filter((r) => r.done).map((r) => r.key) : []);
     let items = PLANS[kind].items;
     if (/^shift/.test(kind) && !tasks.length) items = items.filter((i) => i.type !== 'study');
     // Spread today's school tasks evenly over the school blocks, in order
@@ -320,7 +320,10 @@
     if (user) render();
     window.scrollTo(0, 0);
   }));
-  { const last = store.get('hq_tab'); const b = last && document.querySelector('.tab[data-tab="' + last + '"]'); if (b) b.click(); }
+  // A tapped reminder opens HQ at ?tab=… (or sends the open app a message): go to that tab
+  const goTab = (name) => { const b = name && document.querySelector('.tab[data-tab="' + name + '"]'); if (b) { b.click(); return true; } return false; };
+  { const q = new URLSearchParams(location.search).get('tab'); if (!(q && goTab(q))) { const last = store.get('hq_tab'); goTab(last); } if (q) history.replaceState(null, '', location.pathname); }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) { const m = String(e.data.nav).match(/tab=([a-z]+)/); if (m) goTab(m[1]); } });
 
   function render() {
     try { data.streak = streak(); } catch (e) { console.error(e); }
@@ -330,7 +333,7 @@
       try { C = window.HQ_CALC.compute(data); } catch (e) { console.error(e); }
       const ctx = {D: data, C, sb, user, toast, rerender: render};
       if (C) window.HQ_TABS.render(ctx);
-      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_LIFE].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
+      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_LIFE, window.HQ_NOTIFY].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
     }
   }
 

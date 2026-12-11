@@ -261,6 +261,7 @@
     const lead = el('div', 'panel pw-lead');
     lead.append(el('h2', '', 'Life'), el('p', 'pw-sub', 'What actually happened, from what you entered. Nothing here is guessed, and nothing is a score of you.'));
     parts.push(lead);
+    if (window.HQ_NOTIFY) parts.push(window.HQ_NOTIFY.panel());
 
     // Check-ins, last 14 days
     const s14 = el('section', 'pw-sec'); s14.append(el('h3', 'pw-h3', 'Last 14 days'));
@@ -329,5 +330,5 @@
   }
 
   function draw() { try { renderToday(); } catch (e) { console.error(e); } try { renderLife(); } catch (e) { console.error(e); } }
-  window.HQ_LIFE = {render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+  window.HQ_LIFE = {redraw: draw, render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
 })();

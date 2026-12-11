@@ -249,5 +249,40 @@ test('hardStats: reasons and short nights come only from entries', () => {
   assert.equal(h.hard, 3); assert.deepEqual(h.reasons, {exhausted: 2, schedule: 1}); assert.equal(h.sleepKnown, 2); assert.equal(h.shortNight, 1); assert.equal(h.reported, 1);
 });
 
+// ---------- Reminders (v142): made-up days ----------
+const RLATE = [{key: 'wake', time: '8:30 am'}, {key: 'study1', type: 'study', time: '9:15 am'}, {key: 'rest', type: 'move', time: '1:30 pm', what: 'Rest or walk'}, {key: 'pack', time: '2:15 pm', what: 'Pack dinner and water'}, {key: 'review', time: '12:45 am'}];
+test('clockMin: am, pm, noon, midnight, words', () => {
+  assert.equal(C.clockMin('7:30 am'), 450); assert.equal(C.clockMin('12:45 am'), 45); assert.equal(C.clockMin('12:00 pm'), 720); assert.equal(C.clockMin('1:15 am'), 75);
+  assert.equal(C.clockMin('Before bed'), null); assert.equal(C.clockMin(''), null);
+});
+test('buildReminders: a late shift crosses midnight', () => {
+  const now = new RealDate(2026, 11, 12, 6, 0).getTime();
+  const r = C.buildReminders({date: '2026-12-12', kind: 'shiftPM', rows: RLATE, bed: '1:15 am', now, task: 'Late: Unit 2 review'});
+  const by = (k) => r.find((x) => x.kind === k);
+  assert.equal(new RealDate(by('checkin').at).getDate(), 13); assert.equal(new RealDate(by('checkin').at).getHours(), 0);
+  assert.equal(new RealDate(by('bedtime').at).getDate(), 13); assert.equal(new RealDate(by('bedtime').at).getMinutes(), 30);
+  assert.equal(by('study').body, 'Unit 2 review'); assert.equal(new RealDate(by('study').at).getHours(), 9);
+  assert.equal(by('morning').ref, '2026-12-12:morning:three'); assert.equal(by('meals').title, 'Pack dinner and water');
+  const refs = r.map((x) => x.ref); assert.equal(new Set(refs).size, refs.length); // no duplicates
+});
+test('buildReminders: done, moved and work-clash items get no reminder; approved days get no morning nudge', () => {
+  const now = new RealDate(2026, 11, 12, 6, 0).getTime();
+  const day = {approved_at: 'x', commitments: [{area: 'econ', status: 'done'}, {area: 'body', status: 'conflict'}, {area: 'food', status: 'moved'}]};
+  const kinds = C.buildReminders({date: '2026-12-12', kind: 'shiftPM', rows: RLATE, bed: '1:15 am', now, day}).map((x) => x.kind);
+  assert.deepEqual(kinds.sort(), ['bedtime', 'checkin']);
+});
+test('buildReminders: categories off, past times dropped, hard day keeps check-in and bedtime', () => {
+  const now = new RealDate(2026, 11, 12, 14, 0).getTime();
+  const r = C.buildReminders({date: '2026-12-12', kind: 'shiftPM', rows: RLATE, bed: '1:15 am', now, cats: {bedtime: false}});
+  assert.ok(!r.some((x) => x.kind === 'bedtime')); assert.ok(!r.some((x) => x.kind === 'study')); assert.ok(r.some((x) => x.kind === 'meals'));
+  const h = C.buildReminders({date: '2026-12-12', kind: 'shiftPM', rows: RLATE, bed: '1:15 am', now, day: {hard_day: true}});
+  assert.deepEqual(h.map((x) => x.kind).sort(), ['bedtime', 'checkin']);
+});
+test('buildReminders: detail off hides the text; Sunday adds the weekly review', () => {
+  const now = new RealDate(2026, 11, 13, 6, 0).getTime();
+  const r = C.buildReminders({date: '2026-12-13', kind: 'off', rows: [{key: 'wake', time: '7:00 am'}, {key: 'review', time: '9:30 pm'}], bed: '10:00 pm', now, detail: false});
+  assert.ok(r.every((x) => x.body === '')); assert.ok(r.some((x) => x.kind === 'weekly' && x.url === './?tab=life'));
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

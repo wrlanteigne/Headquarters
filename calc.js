@@ -305,5 +305,47 @@
       reported: rows.filter(reported).length};
   }
 
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, G};
+  // ---------- Reminders (Project William A3, v142) ----------
+  // (clockMin, above, turns "7:30 am" into minutes after midnight; words like "Before bed" give null)
+  // The moment a plan time happens. On a late-shift day, times after midnight (before 5 am) belong to the next calendar day.
+  function planMoment(date, min, kind) {
+    const d = parse(date); const late = kind === 'shiftPM' && min < 300;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + (late ? 1 : 0), Math.floor(min / 60), min % 60, 0, 0);
+  }
+  const CLOSED = ['done', 'moved', 'conflict', 'rest'];
+  // The day's reminders from its plan, its three and what's already done. Pure: the caller queues them.
+  // o = {date, kind, rows, bed, three, day, task, cats, detail, now (ms), label}
+  function buildReminders(o) {
+    const out = [], cats = o.cats || {}, day = o.day || {}, three = (day.commitments || o.three || []).filter((c) => !c.displaced);
+    const closed = (area) => { const c = three.find((x) => x.area === area); return !!(c && CLOSED.includes(c.status)); };
+    const add = (kind, key, min, title, body, meta, url) => {
+      if (min == null || cats[kind] === false) return;
+      const at = planMoment(o.date, min, o.kind);
+      if (at.getTime() <= (o.now || Date.now()) + 60000) return;
+      out.push({ref: o.date + ':' + kind + ':' + key, kind, at: at.toISOString(), title, body: o.detail === false ? '' : body, url: url || './?tab=today', meta: Object.assign({date: o.date}, meta || {})});
+    };
+    if (day.hard_day) { // a hard day keeps only the check-in and bedtime
+      const bed = clockMin(o.bed);
+      if (bed != null) add('bedtime', 'bed', bed - 45, 'Wind down · bed by ' + o.bed, 'Phone on the charger, outside the bedroom.', {check: 'none'});
+      const rv = (o.rows || []).find((r) => r.key === 'review');
+      add('checkin', 'review', rv ? clockMin(rv.time) : bed != null ? bed - 60 : null, 'How did today go? · 2 min', 'A hard day still gets a check-in. Blank stays “not reported”.', {check: 'debrief'});
+      return out;
+    }
+    const rows = o.rows || [], wake = rows.find((r) => r.key === 'wake');
+    if (!day.approved_at && wake) add('morning', 'three', clockMin(wake.time) != null ? clockMin(wake.time) + 10 : null, 'Set today’s three', (o.label || 'Today') + '. One tap to approve, or change them.', {check: 'approved'});
+    if (!closed('econ')) rows.filter((r) => r.type === 'study').slice(0, 2).forEach((r) => add('study', r.key, clockMin(r.time) != null ? clockMin(r.time) - 10 : null, 'Economics in 10 minutes', o.task ? String(o.task).replace(/^Late: /, '') : 'The next lesson', {check: 'area', area: 'econ'}));
+    const body = three.find((x) => x.area === 'body'), mv = rows.find((r) => r.type === 'move');
+    const bmin = body && clockMin(body.at) != null ? clockMin(body.at) : mv ? clockMin(mv.time) : null;
+    if (!closed('body')) add('workout', 'move', bmin != null ? bmin - 5 : null, body ? body.text : mv ? mv.what : 'Move', 'In 5 minutes.', {check: 'area', area: 'body'});
+    const pack = rows.find((r) => r.key === 'pack');
+    if (pack && !closed('food')) add('meals', 'pack', clockMin(pack.time), pack.what, 'A real meal before you leave, dinner and water for the break.', {check: 'area', area: 'food'});
+    const bed = clockMin(o.bed);
+    if (bed != null) add('bedtime', 'bed', bed - 45, 'Wind down · bed by ' + o.bed, 'Phone on the charger, outside the bedroom.', {check: 'none'});
+    const rv = rows.find((r) => r.key === 'review');
+    add('checkin', 'review', rv ? clockMin(rv.time) : bed != null ? bed - 60 : null, 'How did today go? · 2 min', 'Done, partly, missed or moved. Blank stays “not reported”.', {check: 'debrief'});
+    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Weekly review · 10 minutes', 'What worked, what didn’t, one change for next week.', {check: 'none'}, './?tab=life');
+    return out.sort((a, b) => (a.at < b.at ? -1 : 1));
+  }
+
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, G};
 })();

@@ -109,7 +109,16 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Statuses.** `done`, `partly`, `missed`, `conflict` (Work clash: a shift took the time; not a failure), `moved` (chosen reschedule), `rest`. Blank stays not reported: nothing is ever assumed done.
 - **Day changed.** If the plan kind changes after the three were approved (a shift added, moved or removed), Today asks before replacing them: done ones stay, the rest become `conflict` with `displaced: true` (hidden from the three, shown in the check-in).
 - **Classes** start with `pw-`. Unsaved check-in taps live in memory (`draft`) so a background refresh never wipes them.
-- **Notifications** are prepared in `supabase/prepared/` (not applied, not deployed). See its README.
+
+## Reminders (Project William A3, v142)
+
+- **How.** Web Push to the iPhone (HQ installed on the Home Screen). HQ turns them on per device (`notify.js`: Life › Reminders: status line, Turn on, Send a test, snooze, categories, quiet hours, daily limit, lock-screen detail, Next up / Recent, 30-day usage).
+- **Queue.** HQ rebuilds the next two days of reminders in `notify_queue` from `calc.buildReminders()` (tested: late shifts cross midnight, done/moved/work-clash items get none, hard days keep only check-in and wind-down, categories, lock-screen detail). One row per `ref` (`date:kind:key`), so nothing is queued twice. A shift change (trigger `shifts_notify`) drops the touched days' queued reminders and queues a notice that HQ cancels if it is open.
+- **Sending.** Edge function `notify` (`supabase/functions/notify`, `verify_jwt` off, its own checks): pg_cron job `hq-notify` every 2 minutes with a secret from Vault. At send time it checks the reminder again (already done, set, checked in, hard day), categories, snooze, quiet hours (by the phone's own UTC offset, saved by HQ), a daily limit, at most one every 20 minutes, nothing older than 20 minutes. Missed check-ins: one follow-up a day from 10:00, every second day after 3 days, none after 14. Dead subscriptions (404/410) are deleted.
+- **Keys.** The VAPID key pair is made by the function on first run and kept in Supabase Vault (`hq_vapid_public`, `hq_vapid_private`), with `notify_cron_secret`. `notify_secret()` is callable by the service role only. Nothing secret is in the repo. Web Push encryption is hand-written on Web Crypto (`webpush.ts`) and checked with `tests/webpush.check.mjs` against an independent decoder.
+- **Tables.** `push_subs`, `notify_queue`, `notify_log` (owner-only RLS). Migration `supabase/migrations/20261211_notify.sql`.
+- **Tap.** The service worker opens `./?tab=…`; `app.js` goes to that tab (or the open app gets a message).
+- **Undo.** `select cron.unschedule('hq-notify');` stops all sending at once.
 
 ## Today (v134)
 
