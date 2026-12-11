@@ -71,7 +71,7 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 ## Goals (v130)
 
 - **Chapters.** `life_goals.chapters` is a list of `{name, from}`, where `from` is the name of the stop a chapter starts at. A heading is drawn above that stop. No `chapters`, no headings.
-- **Road zoom.** "Next stops" shows the stop before the current one and the three after it; "Whole road" shows all. The choice lives in memory only.
+- **Road zoom.** Gone in v136: the whole road is always shown (see "Goals › Roadmap (v136)").
 - **What if.** Replaced by the Simulator in v131 (below).
 - **Vision.** The button on the Goals hero opens the hero photos full screen. Arrow keys or a tap move on, Esc leaves. No auto-play, no captions beyond the name and its stop.
 
@@ -83,6 +83,13 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Collection.** Opens on one residence with what lives there; the arrow moves to the next. A home can carry `art: {url}` beside `photo` in `life_goals`: `art` is used on that feature only, with `photo` as the fallback.
 - **Simulator.** Replaced What if. One monthly amount and a growth rate over 40 years, with `grow()` and `monthsTo()` from `calc.js`. It never writes to Supabase; the values are remembered on the device in `hq_sim`.
 - New class names start with `gq-`. Don't reuse short global names such as `.now` inside them: `styles.css` has global rules for some.
+
+## Goals › Roadmap (v136)
+
+- **Shape.** `.gq-rd`: the whole road on the left as one timeline (`.gq-rd-list`: chapter headings and one button per stop, in the same dot-and-line language as Today's plan), and the stop you pick on the right (`.gq-rd-det`, sticky) with everything about it: what it gives you, progress if you are there, photos of what waits at it, how, rough timing, the numbered plan, what changes and what to watch for. It opens on the stop you are at.
+- **Phone.** The same detail element is moved under the stop you tap (`pick()` in `renderLife`), so there is one copy of it.
+- **State.** The picked stop lives in memory only (`roadSel`). Stop states are `done`, `here`, `later`; the picked row is `is-sel` (a bare `.sel` is taken by `styles.css`).
+- The old road styles (`.gx-road`, `.jr-…` in `styles.css` and `tabs.css`) are no longer used by any markup.
 
 ## Today (v134)
 

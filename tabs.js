@@ -953,59 +953,68 @@
     }
     placeSec.append(ph, wrap);
 
-    // ── The road: a glowing path from today to everything, with what's waiting at each stop ──
-    const lv = el('ol', 'lg-levels journey gx-road');
+    // ── The road: every stop on the left as one timeline; the stop you pick opens on the right with its whole plan ──
     // Each thing waits at its own stop, or at the first savings stop that covers it
     const savedLv = LV.filter((x) => x.kind !== 'profit');
     const stopFor = (a) => (a.st.k === 'family' ? null : lvlFor(a.g) || savedLv.find((x) => x.amount >= a.st.at) || savedLv[savedLv.length - 1]);
-    const nearStop = (i) => (curIdx < 0 ? i >= LV.length - 4 : i >= curIdx - 1 && i <= curIdx + 3);
-    LV.forEach((x, i) => {
-      const chap = CHP.find((c) => c.from === x.name);
-      if (chap) { const h = el('li', 'jr-ch', chap.name); h.setAttribute('role', 'presentation'); lv.append(h); }
-      const cur = x.kind === 'profit' ? C.businessNet : have, pct = Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
-      const li = el('li', (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later') + ' gx-rv');
-      const lt = el('div', 'lg-lt'); lt.append(el('span', '', x.name), el('b', '', x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount)));
-      li.append(lt);
-      if (i === curIdx) li.append(bar(pct), el('p', 'jr-here', 'You are here · ' + pct + '%'));
-      // Every stop says what it gives you and how to get there, so the whole road reads as a plan
-      if (x.takes) li.append(el('p', 'jr-takes', x.takes));
-      const ahead = !(i < curIdx || curIdx < 0);
-      if (x.how && ahead) li.append(el('p', 'jr-how', 'How: ' + x.how));
+    const rdAmt = (x) => (x.kind === 'profit' ? money(x.amount) + '/mo' : big(x.amount));
+    const rdState = (i) => (i < curIdx || curIdx < 0 ? 'done' : i === curIdx ? 'here' : 'later');
+    const chapOf = (i) => chIdx.filter((c) => c.i <= i).pop();
+    const road = el('div', 'gq-rd'), list = el('ol', 'gq-rd-list'), det = el('aside', 'gq-rd-det'); det.setAttribute('aria-live', 'polite');
+    const rows = [];
+    const drawStop = (i) => {
+      const x = LV[i], st = rdState(i), ch = chapOf(i), last = i === LV.length - 1;
+      const cur = x.kind === 'profit' ? C.businessNet : have, pct = st === 'done' ? 100 : Math.max(0, Math.min(100, Math.round(cur / x.amount * 100)));
+      const eye = el('p', 'gq-rd-eye'); eye.append('Stop ' + (i + 1) + ' of ' + LV.length + (ch ? ' · ' + ch.c.name : ''));
+      const tag = el('span', 'gq-rd-tag ' + st, st === 'done' ? 'Reached' : st === 'here' ? 'You are here' : 'Ahead');
+      const top = el('div', 'gq-rd-top'); top.append(eye, tag);
+      const hd = el('div', 'gq-rd-hd'); hd.append(el('h3', 'gq-rd-name', x.name), el('b', 'gq-rd-amt', rdAmt(x)));
+      const kids = [top, hd];
+      if (x.takes) kids.push(el('p', 'gq-rd-takes', x.takes));
+      if (st === 'here') { const pr = el('div', 'gq-rd-prog'), tr = el('span', 'gq-rd-bar'), fi = el('i'); fi.style.width = pct + '%'; tr.append(fi); pr.append(tr, el('span', '', (x.kind === 'profit' ? money(Math.max(0, cur)) + ' a month of ' + money(x.amount) : money(cur) + ' of ' + big(x.amount)) + ' · ' + pct + '%')); kids.push(pr); }
       // What's waiting at this stop
-      const last = i === LV.length - 1;
-      const won = last ? slides.slice(0, 5) : all.filter((a) => stopFor(a) === x);
+      const won = (last ? slides.slice(0, 3) : all.filter((a) => stopFor(a) === x)).filter((a) => a.g.photo).slice(0, 3);
+      const wonAll = last ? [] : all.filter((a) => stopFor(a) === x);
       if (won.length) {
-        const r = el('div', 'jr-reward');
-        won.slice(0, 5).forEach((a) => { if (a.g.photo) { r.append(pic(a.g.photo, a.g.name)); } });
-        r.append(el('span', '', last ? 'All of it, paid for by your investments' : won.length <= 2 ? won.map((a) => short(a.g)).join(' + ') : short(won[0].g) + ' + ' + (won.length - 1) + ' more'));
-        li.append(r);
+        const fg = el('figure', 'gq-rd-won n' + won.length); won.forEach((a) => fg.append(pic(a.g.photo, a.g.name)));
+        fg.append(el('figcaption', '', last ? 'All of it, paid for by your investments' : 'Waiting here: ' + (wonAll.length <= 2 ? wonAll.map((a) => short(a.g)).join(' + ') : short(wonAll[0].g) + ' + ' + (wonAll.length - 1) + ' more')));
+        kids.push(fg);
       }
-      // Tap a stop for the full plan: the steps, a rough timeline, what changes and what to watch out for
-      if (ahead && (x.steps || x.when || x.watch)) {
-        const d = el('div', 'jr-detail');
-        if (x.when) d.append(el('p', 'jr-when', '⏱ ' + x.when));
-        if (x.steps && x.steps.length) { const ol = el('ol', 'jr-steps'); x.steps.forEach((t) => ol.append(el('li', '', t))); d.append(ol); }
-        if (x.changes) d.append(el('p', 'jr-changes', '✦ ' + x.changes));
-        if (x.watch) d.append(el('p', 'jr-watch', '⚠ ' + x.watch));
-        li.append(d, el('span', 'jr-toggle', i === curIdx ? 'Hide the plan' : 'See the plan ›'));
-        li.classList.add('has-plan'); if (i === curIdx) li.classList.add('open');
-        li.tabIndex = 0; li.setAttribute('role', 'button');
-        const tog = (e) => { if (e.target.closest('a')) return; li.classList.toggle('open'); li.querySelector('.jr-toggle').textContent = li.classList.contains('open') ? 'Hide the plan' : 'See the plan ›'; };
-        li.addEventListener('click', tog); li.addEventListener('keydown', (e) => { if (e.key === 'Enter') tog(e); });
-      }
-      if (!nearStop(i)) li.classList.add('jr-far');
-      lv.append(li);
+      const fact = (k, v) => { const d = el('div', 'gq-rd-f'); d.append(el('span', '', k), el('p', '', v)); return d; };
+      const facts = el('div', 'gq-rd-facts');
+      if (x.how) facts.append(fact('How', x.how));
+      if (x.when) facts.append(fact('Rough timing', String(x.when).replace(/^rough timing:\s*/i, '').replace(/^./, (c) => c.toUpperCase())));
+      if (facts.children.length) kids.push(facts);
+      if (x.steps && x.steps.length) { const sec = el('div', 'gq-rd-steps'); sec.append(el('span', 'gq-rd-k', 'The plan')); const ol = el('ol'); x.steps.forEach((t) => ol.append(el('li', '', t))); sec.append(ol); kids.push(sec); }
+      const notes = el('div', 'gq-rd-facts');
+      if (x.changes) notes.append(fact('What changes', x.changes));
+      if (x.watch) { const w = fact('Watch out for', x.watch); w.classList.add('warn'); notes.append(w); }
+      if (notes.children.length) kids.push(notes);
+      det.replaceChildren(...kids);
+    };
+    const phoneRd = () => window.matchMedia('(max-width: 899px)').matches;
+    const pick = (i, user) => {
+      roadSel = i; rows.forEach((r, k) => { r.li.classList.toggle('is-sel', k === i); r.btn.setAttribute('aria-expanded', String(k === i)); });
+      drawStop(i);
+      // On a phone the plan opens under the stop you tapped; on a laptop it stays beside the road
+      if (phoneRd()) rows[i].li.append(det); else if (det.parentNode !== road) road.append(det);
+      if (user && phoneRd()) rows[i].li.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    };
+    LV.forEach((x, i) => {
+      const chap = chIdx.find((c) => c.i === i);
+      if (chap) { const nx = chIdx.find((c) => c.i > i), h = el('li', 'gq-rd-ch'); h.setAttribute('role', 'presentation'); h.append(el('b', '', chap.c.name), el('span', '', 'Stops ' + (i + 1) + ' to ' + (nx ? nx.i : LV.length))); list.append(h); }
+      const st = rdState(i), li = el('li', 'gq-rd-st ' + st), btn = el('button', 'gq-rd-row'); btn.type = 'button';
+      const tx = el('span', 'gq-rd-tx'); tx.append(el('b', '', x.name)); if (st === 'here') tx.append(el('em', '', 'You are here')); else if (x.takes) tx.append(el('small', '', x.takes));
+      btn.append(el('i', 'gq-rd-dot'), el('span', 'gq-rd-no', String(i + 1).padStart(2, '0')), tx, el('span', 'gq-rd-a', rdAmt(x)));
+      btn.addEventListener('click', () => pick(i, true));
+      li.append(btn); list.append(li); rows.push({li, btn});
     });
-    // A chapter heading hides with its stops when the road is zoomed in
-    [...lv.children].forEach((n, k, a) => { if (!n.classList.contains('jr-ch')) return; let far = true; for (let j = k + 1; j < a.length && !a[j].classList.contains('jr-ch'); j++) if (!a[j].classList.contains('jr-far')) far = false; if (far) n.classList.add('jr-far'); });
-    const road = el('div', 'panel lg gx-roadp');
-    const jh = el('div', 'panel-h jr-h'); jh.append(el('h2', '', 'The road'), el('span', 'muted small', 'Stop ' + stopN + ' of ' + LV.length));
-    // Zoom: the next few stops, or the whole road
-    const zoom = el('div', 'jr-zoom'); zoom.setAttribute('role', 'group'); zoom.setAttribute('aria-label', 'How much of the road to show');
-    const setZoom = (z) => { roadZoom = z; lv.classList.toggle('jr-near', z === 'near'); [...zoom.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.z === z))); };
-    [['near', 'Next stops'], ['all', 'Whole road']].forEach(([z, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.z = z; b.addEventListener('click', () => setZoom(z)); zoom.append(b); });
-    jh.append(zoom); setZoom(roadZoom);
-    road.append(jh, lv);
+    const rh = el('div', 'gq-rd-h'), rhr = el('span', 'gq-rd-hr'); rhr.append(el('b', '', String(reached)), ' of ' + LV.length + ' reached');
+    rh.append(el('h3', 'gq-h3', 'The road'), rhr);
+    const lcol = el('div', 'gq-rd-l'); lcol.append(rh, list);
+    road.append(lcol, det);
+    pick(roadSel != null && roadSel < LV.length ? roadSel : Math.max(0, Math.min(LV.length - 1, curIdx < 0 ? LV.length - 1 : curIdx)));
+    if (window.matchMedia) { const mq = window.matchMedia('(max-width: 899px)'); if (roadMq && roadMqFn) roadMq.removeEventListener('change', roadMqFn); roadMq = mq; roadMqFn = () => { if (document.body.contains(road)) pick(roadSel); }; mq.addEventListener('change', roadMqFn); }
 
     // ── Four views of one page: Overview, Roadmap, Collection, Simulator. The choice lives in memory only. ──
     const svgI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -1160,7 +1169,7 @@
       if (window.HQ_DECK && window.HQ_DECK.countUp) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); window.HQ_DECK.countUp(bigN, number, big, 1600); } }); once.observe(hero); }
     }
   }
-  let lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadZoom = 'near';
+  let lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null;
   // The simulator's amounts are remembered on this device only; they are not part of the plan
   let simS = {add: 500, g: 0.05, t: ''};
   try { const w = JSON.parse(localStorage.getItem('hq_sim') || 'null'); if (w && typeof w.add === 'number' && w.add >= 0 && w.add <= 50000 && w.g >= 0.01 && w.g <= 0.1) simS = {add: w.add, g: w.g, t: String(w.t || '')}; } catch (e) { /* keep the defaults */ }
