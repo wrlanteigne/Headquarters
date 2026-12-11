@@ -90,7 +90,7 @@
     const allDay = isNew ? !!preset.allDay : e.allDay;
     const endShown = allDay ? addDays(en, -1) : en;
     const f = el('div', 'evform');
-    f.append(U.field('Title', 'title', 'text', isNew ? '' : e.title, {placeholder: 'Add title'}));
+    f.append(U.field('Title', 'title', 'text', isNew ? (preset.title || '') : e.title, {placeholder: 'Add title'}));
     const calSel = U.field('Calendar', 'cal', 'select', null, {options: writable.map((c) => [c.id, c.name + (c.primary ? ' (main)' : '')])});
     calSel.querySelector('select').value = isNew ? (setting('cal_default') || (writable.find((c) => c.primary) || writable[0]).id) : e.cal.id;
     if (!isNew) calSel.querySelector('select').disabled = true;

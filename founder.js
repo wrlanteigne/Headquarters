@@ -123,6 +123,9 @@
         el('p', 'pw-p', 'One line a month: what came in' + (s >= 5 ? ' and what it cost' : '') + '.'));
       c.append(quick(s >= 5 ? 'Month: revenue, costs, profit' : 'Month: revenue', (v) => addEv(s, s >= 5 ? 'profit' : 'revenue', v)));
     }
+    // Commit to it: one tap puts this stage's action into today (nothing happens without the tap)
+    const ACT = ['Write down one problem I noticed', 'Have one conversation about ' + (f.problem || 'the problem').toLowerCase().slice(0, 50), 'Ask one person for a commitment', 'Ask for the first payment', 'Log this month’s revenue', 'Log this month’s costs and profit', 'Compare this month with the job'][s];
+    if (window.HQ_LIFE && window.HQ_LIFE.addToToday) { const cr = el('div', 'pw-f'); cr.append(btn('Make it today’s commitment: ' + ACT.toLowerCase(), 'pw-act', () => window.HQ_LIFE.addToToday('Founder · ' + ACT, 'founder'))); c.append(cr); }
     if (ev.length) { const ul = el('ul', 'fd-sw'); ev.slice(-4).forEach((e) => ul.append(el('li', '', e.date + ' · ' + e.text))); c.append(el('span', 'pw-q', ev.length + ' of ' + NEED[s] + ' so far'), ul); }
     if (ev.length >= NEED[s] && s < STAGES.length - 1) { const f2 = el('div', 'pw-f'); f2.append(btn('The evidence is there: next stage', 'btn primary', () => save({stage: s + 1}, 'Stage ' + (s + 2) + ': ' + STAGES[s + 1][0] + '.'))); c.append(f2); }
     return c;

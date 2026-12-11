@@ -71,6 +71,8 @@
     ctx.rerender();
     const {error} = await ctx.sb.from('school_tasks').update(row).eq('id', r.id);
     if (error) { ctx.toast('That tick wasn’t saved. Try again.'); return; }
+    // An Economics task done counts for today's Economics commitment (v157)
+    if (on && courseOf(r).k === 'econ' && window.HQ_LIFE && window.HQ_LIFE.markArea) { try { await window.HQ_LIFE.markArea(t, 'econ', 'done'); } catch (e) { /* the tick itself is saved */ } }
     if (silent) return;
     const left = ctx.D.tasks.filter((x) => !x.done && x.date <= t).length;
     window.HQ_UI.undoable(on ? (left ? 'Done. ' + left + ' left today.' : 'Today’s school is done. 🎉') : 'Unticked “' + r.task.slice(0, 40) + '”.', async () => {

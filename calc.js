@@ -565,7 +565,8 @@
     const rows = [];
     const first = (() => { const econ = open.find((c) => c.area === 'econ'); return o.lateEcon && econ ? econ : open[0] || null; })();
     // 1 What matters most
-    rows.push({k: 'today', title: 'What matters', text: hard ? 'A hard day: the minimum, and a check-in tonight. That counts.'
+    const ACT = {econ: 'study', body: 'workout', food: 'meal'};
+    rows.push({k: 'today', act: !hard && first ? ACT[first.area] : null, title: 'What matters', text: hard ? 'A hard day: the minimum, and a check-in tonight. That counts.'
       : (sh && st != null ? 'Work ' + min2clock(st) + '–' + min2clock(en) + '. ' : 'No shift today. ') + (first ? 'Most important: ' + first.text.replace(/ · .*$/, '') + '.' : cm.length ? 'Your three are done.' : 'Set today’s three.')});
     // 2 What to do next
     let next;
@@ -574,19 +575,19 @@
     else if (st != null && now < st && st - now <= 90) next = 'Get ready for work: eat now, pack food and water, leave by ' + min2clock(st - commute - 5) + '.';
     else if (first) next = first.text + (first.at ? ' (' + first.at + ')' : '') + '.';
     else next = 'Everything on today’s list is done. Anything more is extra; rest counts.';
-    rows.push({k: 'next', title: 'Next', text: next});
+    rows.push({k: 'next', title: 'Next', text: next, act: !o.approved && !hard ? 'approve' : st != null && now < st && st - now <= 90 ? null : first ? ACT[first.area] : null});
     // 3 Behind: day counts from his own logs
     const behind = [];
     if (o.lateEcon) behind.push('Economics: ' + o.lateEcon + (o.lateEcon === 1 ? ' task' : ' tasks') + ' late');
     const ds = since(o.lastStrength); if (ds != null && ds >= 5) behind.push('No strength session in ' + ds + ' days');
     if (o.everCheckedIn && !o.checkedInLast3) behind.push('No check-in in the last 3 days');
-    if (behind.length) rows.push({k: 'behind', title: 'Behind', items: behind});
+    if (behind.length) rows.push({k: 'behind', title: 'Behind', items: behind, act: o.lateEcon ? 'study' : ds != null && ds >= 5 ? 'workout' : null});
     // 4 Conflicts
     const cf = [];
     if (st != null) cm.forEach((c) => { const m = clockMin(c.at) != null ? clockMin(c.at) : hm2min(c.at); if (m != null && c.status !== 'done' && ((m >= st - commute && m < en) || (m + 1440 >= st && m + 1440 < en))) cf.push(c.text.replace(/ · .*$/, '') + ' at ' + c.at + ' falls inside your shift'); });
     (o.gaps || []).slice(0, 2).forEach((g) => cf.push('Back-to-back shifts (' + g.from + ' → ' + g.to + '): about ' + g.hours + ' h to sleep'));
     if (o.night && o.night.short) cf.push('Tonight: only ' + o.night.hours + ' h before tomorrow’s start');
-    if (cf.length) rows.push({k: 'conflicts', title: 'Watch out', items: cf});
+    if (cf.length) rows.push({k: 'conflicts', title: 'Watch out', items: cf, act: o.night && o.night.short ? 'winddown' : null});
     // 5 Neglected: one area at most, lightly
     if (!hard) {
       const dx = since(o.lastExperience), dc = since(o.lastCooked), df = since(o.lastFounder);
@@ -594,7 +595,7 @@
         : dx >= 14 ? 'Nothing social or new in ' + dx + ' days. One thing this week, even small.'
         : dc != null && dc >= 7 ? 'You haven’t cooked in ' + dc + ' days. Your next day off is a good time.'
         : df != null && df >= 14 ? 'No founder evidence in ' + df + ' days. One real conversation would move it.' : null;
-      if (ng) rows.push({k: 'neglect', title: 'Don’t let slide', text: ng});
+      if (ng) rows.push({k: 'neglect', title: 'Don’t let slide', text: ng, act: dx == null || dx >= 14 ? 'experience' : dc != null && dc >= 7 ? 'meal' : 'founder'});
     }
     // 6 Realistic capacity: waking time left, minus the shift, the commute and an hour and a half for meals and getting ready
     const bedM = o.night && o.night.bedMin != null ? o.night.bedMin : 23 * 60;
@@ -604,14 +605,35 @@
     free = Math.max(0, Math.round((free - (free > 240 ? 90 : 30)) / 30) / 2);   // meals and getting ready
     const tired = o.sleepLast != null && o.sleepLast < 6.5;
     rows.push({k: 'capacity', title: 'Realistic', text: hard ? 'Today is for the minimum.' : 'About ' + free + ' h of your own time left' + (tired ? ', after a ' + o.sleepLast + '-hour night: the three, nothing more.' : free < 2 ? ': enough for one thing, done properly.' : free < 4 ? ': the three, then stop.' : ': room for the three and something you enjoy.'), hours: free});
+    // Work this week (employment and projected earnings; the gross is an estimate until the cheque lands)
+    if (o.work && o.work.n) rows.push({k: 'work', title: 'Work', text: 'This week: ' + o.work.n + (o.work.n === 1 ? ' shift' : ' shifts') + ', about $' + Math.round(o.work.gross) + ' gross (estimate)' + (o.work.next ? ' · next ' + o.work.next : '') + '.'});
+    // When you can relax: after the last thing still open, until wind-down
+    {
+      const wind = o.night && o.night.bedMin != null ? (o.night.bedMin < 300 ? o.night.bedMin + 1440 : o.night.bedMin) - 45 : 22 * 60 + 15;
+      const times = open.map((c) => clockMin(c.at)).filter((m) => m != null);
+      let from = times.length ? Math.max(...times) + 60 : null;
+      if (st != null && en != null && now < en) from = Math.max(from || 0, en + commute + 15);
+      // A shift still to come today: the free time that matters is the gap before it
+      const pre = times.filter((m) => st != null && m < st), ga = Math.max(now, pre.length ? Math.max(...pre) + 60 : now), gb = st != null ? st - commute - 30 : null;
+      const beforeWork = !hard && st != null && now < st ? (gb - ga >= 30 ? 'Before work: about ' + min2clock(ga) + ' to ' + min2clock(gb) + (open.length ? ', once the list is done.' : '.') : 'Not much today: work fills the evening. Rest counts after it.') : null;
+      const text = hard ? 'All evening. Rest is the plan today.' : beforeWork ? beforeWork
+        : !open.length && cm.length ? 'Now. Today’s list is done; the rest of the day is yours until wind-down at ' + min2clock(wind) + '.'
+        : from != null && from < wind ? 'From about ' + min2clock(from) + ' until wind-down at ' + min2clock(wind) + ', once the list is done.'
+        : open.length ? 'Once the ' + open.length + (open.length === 1 ? ' thing' : ' things') + ' left are done.' : null;
+      if (text) rows.push({k: 'relax', title: 'Free time', text});
+    }
+    // Screen time against his own target (only when he set one and logged yesterday)
+    const overScreen = o.screenTarget && o.screenYesterday != null && o.screenYesterday > o.screenTarget ? o.screenYesterday - o.screenTarget : 0;
     // 7 What not to do
     const no = [];
     if (hard) no.push('Catching up. Not today.');
     if (tired || (o.night && o.night.short)) no.push('Hard training: mobility at most');
     if (o.lateEcon && !hard) no.push('New projects or founder research before one late Economics task is done');
     if (!hard && st != null && free < 3) no.push('Extra plans: work and the three are the day');
-    if (no.length) rows.push({k: 'not', title: 'Not today', items: no.slice(0, 3)});
-    if (o.priorities && o.priorities.length) rows.push({k: 'week', title: 'This week', items: o.priorities.slice(0, 3)});
+    if (overScreen && !no.some((x) => /Scrolling/.test(x))) no.push('Scrolling on autopilot: yesterday was ' + overScreen + ' min over your target');
+    if (no.length) rows.push({k: 'not', title: 'Not today', items: no.slice(0, 3), act: overScreen ? 'instead' : null});
+    if (o.coach) rows.push({k: 'coach', title: 'Try', text: o.coach.text, act: o.coach.act || null});
+    if (o.priorities && o.priorities.length) rows.push({k: 'week', title: 'This week', items: o.priorities.slice(0, 3), act: 'review'});
     return {rows, free};
   }
 
@@ -692,5 +714,31 @@
   }
   // Rest from the program's text: '3 min' 180, '2–3 min' 150, '90 s' 90
   function restSec(t) { const m = /(\d+)(?:\s*[–-]\s*(\d+))?\s*(min|s)/.exec(t || ''); if (!m) return 90; const a = +m[1], b = m[2] ? +m[2] : a; return Math.round((a + b) / 2 * (m[3] === 'min' ? 60 : 1)); }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, G};
+
+  // ---------- Coaching that adapts (v157) ----------
+  // Off until there's enough to go on: at least 7 checked-in days in the last 14. Then, when the same commitment was
+  // missed 3+ times (work clashes don't count), it suggests a different approach instead of a louder reminder.
+  // Returns {ready, reported, text?, act?, area?}.
+  function coach(o) {
+    const t = o.today, from = (() => { const d = parse(t); d.setDate(d.getDate() - 14); return ymd(d); })();
+    const days = (o.days || []).filter((d) => d.date >= from && d.date < t && (d.debrief_at || (d.commitments || []).some((c) => c.status)));
+    if (days.length < 7) return {ready: false, reported: days.length};
+    const shiftDays = new Set((o.shifts || []).filter((s) => !s.extra).map((s) => s.date));
+    const miss = (area) => days.filter((d) => (d.commitments || []).some((c) => c.area === area && c.status === 'missed'));
+    const onShift = (list) => list.filter((d) => shiftDays.has(d.date)).length;
+    const pick = [['econ', 'study'], ['body', 'workout'], ['food', 'meal']].map(([a, act]) => ({a, act, m: miss(a)})).filter((x) => x.m.length >= 3).sort((x, y) => y.m.length - x.m.length)[0];
+    if (pick) {
+      const sh = onShift(pick.m) >= Math.ceil(pick.m.length / 2), n = pick.m.length;
+      const text = {
+        econ: sh ? 'Economics was missed ' + n + ' times in two weeks, mostly on shift days. Do it before work on those days: 20 minutes, then stop.' : 'Economics was missed ' + n + ' times in two weeks. Make the block smaller and earlier: 20 minutes right after waking, before the phone.',
+        body: sh ? 'Training was missed ' + n + ' times, mostly on shift days. On shift days, plan mobility only; lift on days off.' : 'Training was missed ' + n + ' times. Pick a fixed time on your next day off and treat it like a shift.',
+        food: sh ? 'Meals slipped ' + n + ' times, mostly on shift days. Cook one batch on your day off so shift days are grab and go.' : 'Meals slipped ' + n + ' times. Choose tomorrow’s food tonight instead of deciding when hungry.'
+      }[pick.a];
+      return {ready: true, reported: days.length, text, act: pick.act, area: pick.a};
+    }
+    const sc = (o.days || []).filter((d) => d.date >= from && d.screen_social_min != null).slice(-7);
+    if (o.screenTarget && sc.length >= 5 && sc.filter((d) => d.screen_social_min > o.screenTarget).length >= 4) return {ready: true, reported: days.length, text: 'Screen time went over your target on ' + sc.filter((d) => d.screen_social_min > o.screenTarget).length + ' of the last ' + sc.length + ' days. Change the setting, not the willpower: phone charging outside the bedroom tonight.', act: 'instead', area: 'screen'};
+    return {ready: true, reported: days.length};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, G};
 })();

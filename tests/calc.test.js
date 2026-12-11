@@ -420,5 +420,35 @@ test('training records: estimated max, records, new records, trend, rest', () =>
   assert.equal(C.restSec('3 min'), 180); assert.equal(C.restSec('2–3 min'), 150); assert.equal(C.restSec('90 s'), 90);
 });
 
+
+test('coach: off below 7 check-ins; adapts to repeated misses; work clashes do not count', () => {
+  const day = (date, st, shift) => ({date, debrief_at: date + 'T22:00Z', commitments: [{area: 'econ', status: st}]});
+  const few = C.coach({today: '2026-03-15', days: [day('2026-03-10', 'missed'), day('2026-03-11', 'missed')]});
+  assert.equal(few.ready, false); assert.equal(few.reported, 2);
+  const ds = ['01', '02', '03', '04', '05', '06', '07', '08'].map((d, i) => day('2026-03-' + d, i < 3 ? 'missed' : 'done'));
+  const shifts = [{date: '2026-03-01'}, {date: '2026-03-02'}, {date: '2026-03-03'}];
+  const c = C.coach({today: '2026-03-10', days: ds, shifts});
+  assert.equal(c.ready, true); assert.equal(c.area, 'econ'); assert.ok(/before work/.test(c.text)); assert.equal(c.act, 'study');
+  const clash = ds.map((d) => ({...d, commitments: d.commitments.map((x) => (x.status === 'missed' ? {...x, status: 'conflict'} : x))}));
+  assert.equal(C.coach({today: '2026-03-10', days: clash, shifts}).text, undefined);
+});
+test('briefing: work this week, free time, screen target, actions', () => {
+  const b = C.briefing({today: '2026-03-07', now: 9 * 60, approved: true, commitments: [{area: 'econ', text: 'Economics · 20 minutes', at: '4:00 pm', status: null}],
+    work: {n: 3, gross: 900, next: 'Sun 3:00 pm'}, screenTarget: 60, screenYesterday: 95, night: {bed: '11:00 pm', bedMin: 23 * 60}});
+  const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
+  assert.ok(/3 shifts, about \$900 gross \(estimate\)/.test(r.work.text));
+  assert.ok(/From about 5:00 pm until wind-down at 10:15 pm/.test(r.relax.text));
+  assert.ok(r.not.items.some((x) => /35 min over your target/.test(x))); assert.equal(r.not.act, 'instead');
+  assert.equal(r.today.act, 'study'); assert.equal(r.next.act, 'study');
+});
+
+
+test('briefing: free time on a late-shift day is the gap before work', () => {
+  const b = C.briefing({today: '2026-03-07', now: 9 * 60, approved: true, commute: 2, shift: {start_time: '15:00', end_time: '00:30'},
+    commitments: [{area: 'econ', text: 'Economics', at: '10:00 am', status: null}], night: {bed: '1:15 am', bedMin: 75}});
+  const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
+  assert.ok(/Before work: about 11:00 am to 2:28 pm/.test(r.relax.text), r.relax.text);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

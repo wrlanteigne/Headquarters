@@ -104,6 +104,11 @@
     c.append(el('p', 'ex-ok', p.ok ? 'Verified ' + K().parse(p.ok).toLocaleDateString('en-CA', {month: 'short', day: 'numeric', year: 'numeric'}) + (age > 90 ? ': may be out of date' : '') : 'Not checked against a source'));
     const f = el('div', 'ex-f'); if (p.src) { const a = el('a', 'link', 'Source'); a.href = p.src; a.target = '_blank'; a.rel = 'noopener'; f.append(a); }
     const tried = (st('explore', EX).log || []).some((x) => x.id === p.id);
+    if (extra && extra.date && extra.at && window.HQ_CAL) f.append(btn('Add to calendar', 'btn', () => {
+      const m = /(\d{1,2}):(\d{2}) (am|pm)/.exec(extra.at); if (!m) return; const d = K().parse(extra.date); d.setHours((+m[1] % 12) + (m[3] === 'pm' ? 12 : 0), +m[2], 0, 0);
+      const mins = (p.slots && p.slots[0] && p.slots[0].min) || (p.window && p.window.min) || 60;
+      window.HQ_CAL.newEvent({start: d, end: new Date(d.getTime() + mins * 60000), title: p.name});
+    }));
     f.append(btn(tried ? 'Did it again' : 'I did this', 'btn', () => logSheet(p))); c.append(f);
     return c;
   }
@@ -120,13 +125,17 @@
     w.append(ctl);
     if (wx) w.append(el('p', 'ex-wx', 'Whistler now: ' + Math.round(wx.t) + '°, ' + (wx.cond || '').toLowerCase() + ((wx.per || [])[0] && wx.per[0].sum ? ' · ' + wx.per[0].name + ': ' + wx.per[0].sum.toLowerCase() : '') + ' (' + wx.src + (wx.at ? ', ' + wx.at : '') + ')'));
     const now = new Date();
-    const R = K().pickExperiences({places: PLACES, log: L, today: today(), nowMin: now.getHours() * 60 + now.getMinutes(), days: 7, want, energy,
+    // No energy picked: use last night's check-in, if there is one (v157)
+    const yd = (ctx.D.days || []).find((d) => d.date === K().ymd(new Date(Date.now() - 864e5)));
+    const en = energy != null ? energy : yd && yd.energy != null ? +yd.energy : null;
+    if (energy == null && en != null) w.append(el('p', 'lo-meta', 'Using last night’s energy (' + en + ' of 5). Pick above to change it.'));
+    const R = K().pickExperiences({places: PLACES, log: L, today: today(), nowMin: now.getHours() * 60 + now.getMinutes(), days: 7, want, energy: en,
       shifts: ctx.D.shifts || [], commute: commute(), budget: false, wxBad: wxBad(), limit: 3});
     const g = el('div', 'ex-grid');
     R.picks.forEach((x) => {
       const p = PLACES.find((q) => q.id === x.id), d = K().parse(x.date);
       const dl = x.date === today() ? 'Today' : K().daysUntil(x.date) === 1 ? 'Tomorrow' : d.toLocaleDateString('en-CA', {weekday: 'long'});
-      g.append(card(p, {label: dl + (x.at ? (x.exact ? ' · ' : ' · from ') + x.at : ' · check times'), why: x.why}));
+      g.append(card(p, {label: dl + (x.at ? (x.exact ? ' · ' : ' · from ') + x.at : ' · check times'), why: x.why, date: x.date, at: x.at}));
     });
     w.append(el('span', 'pw-q', R.picks.length ? 'Fits your week' : 'Nothing fits around your shifts this week'), g);
     if (R.interests.length && L.length >= 3) w.append(el('p', 'pw-sub', 'What you’ve enjoyed so far: ' + R.interests.slice(0, 4).map((i) => i.tag + ' ' + i.avg + '/4').join(' · ') + '. Picks lean towards these.'));

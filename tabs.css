@@ -927,3 +927,10 @@ body.wk-on { overflow: hidden; }
 .fo-rl li { display: flex; gap: 10px; justify-content: space-between; color: var(--fg); }
 .fo-tag { color: var(--amber); border-color: rgba(224, 182, 127, .5); }
 @media (max-width: 600px) { .fo-res .fo-q { flex-direction: column; } }
+
+/* ---------- Actionable briefing (v157) ---------- */
+.pw-bv > span { display: block; }
+.pw-act { display: inline-flex; align-items: center; margin-top: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(224, 182, 127, .45); background: rgba(224, 182, 127, .07); color: var(--fg); font: inherit; font-size: 13.5px; cursor: pointer; }
+.pw-act:hover { border-color: var(--amber); }
+.pw-bk.is-relax { color: var(--green); } .pw-bk.is-coach { color: var(--blue); }
+.pw-prio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; }

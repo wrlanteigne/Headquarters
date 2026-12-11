@@ -356,6 +356,8 @@
     drawFocus();
   }
   function closeFocus() { $('focus').hidden = true; releaseWake(); }
+  // Other modules start a focus block from a recommendation (v157): {key, what, mins}
+  window.HQ_FOCUS = {open: (r, date) => openFocus(r, date)};
   async function holdWake() { try { if ('wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
   function releaseWake() { try { if (wake) wake.release(); } catch (e) { /* ignore */ } wake = null; }
   function beep() {

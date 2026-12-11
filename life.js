@@ -40,6 +40,8 @@
       ctx.toast('Not saved: ' + error.message); draw(); return false;
     }
     if (msg) ctx.toast(msg);
+    // Reminders follow at once: done, moved or clashed items drop out of the queue (the server also re-checks at send time)
+    try { if (window.HQ_NOTIFY) window.HQ_NOTIFY.sync(false); } catch (e) { /* the save itself succeeded */ }
     return true;
   }
 
@@ -64,6 +66,22 @@
   function threeList(t, r, P) {
     return (r && (r.approved_at || r.hard_day)) ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind), foodText(P.kind))));
   }
+  // What a briefing row's button does: straight to the thing, never creating anything on its own
+  const clockTxt = (hm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); if (!m) return ''; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' am' : ' pm'); };
+  const actBtn = (label, fn) => btn(label + ' →', 'pw-act', fn);
+  const ACTS = {
+    study: () => { const task = firstTask(); const L = window.HQ_SCHOOL && window.HQ_SCHOOL.links().find((l) => l.course === 'econ');
+      return actBtn('Start studying', () => { if (window.HQ_FOCUS) window.HQ_FOCUS.open({key: 'econ:' + (task || 'next'), what: 'Economics' + (task ? ' · ' + String(task).replace(/^Late: /, '') : ''), mins: 25}, today()); if (L) window.open(L.url, '_blank', 'noopener'); }); },
+    workout: () => { const wip = window.HQ_WORKOUT && window.HQ_WORKOUT.inProgress(), n = window.HQ_BODY && window.HQ_BODY.info() ? window.HQ_BODY.info().next : null; if (!n || !window.HQ_WORKOUT) return null;
+      return actBtn(wip ? 'Resume ' + wip.step : 'Start ' + n, () => window.HQ_WORKOUT.start(wip ? wip.step : n)); },
+    meal: () => actBtn('What to eat', () => { if (window.HQ_FOOD) window.HQ_FOOD.setView('today'); window.HQ_LIFEOS && window.HQ_LIFEOS.go('nutrition'); }),
+    experience: () => actBtn('Things to do', () => window.HQ_LIFEOS && window.HQ_LIFEOS.go('experiences')),
+    founder: () => actBtn('Open the Founder journey', () => { const b = document.querySelector('.tab[data-tab="ideas"]'); if (b) b.click(); }),
+    instead: () => actBtn('Instead of scrolling', () => window.HQ_EXPLORE && window.HQ_EXPLORE.instead()),
+    winddown: () => actBtn('Wind-down plan', () => window.HQ_LIFEOS && window.HQ_LIFEOS.go('recovery')),
+    review: () => actBtn('This week', () => window.HQ_LIFEOS && window.HQ_LIFEOS.go('review')),
+    approve: () => null
+  };
   function briefCard(t, r, P) {
     const D = ctx.D, S = (k) => { const s = (D.settings || []).find((x) => x.key === k); return (s && s.value) || {}; };
     const last = (arr) => (arr || []).map((x) => x.date).filter(Boolean).sort().pop() || null;
@@ -79,20 +97,28 @@
       gaps: K().recoveryGaps(D.shifts || [], t, 7, commuteMin()).map((g) => ({from: nice(g.from), to: nice(g.to), hours: g.hours})),
       sleepLast: r ? K().sleepHours(r.bed, r.wake) : null,
       lastExperience: last(S('explore').log), lastCooked: last(S('food').cooked), lastFounder: last(S('founder').evidence),
-      priorities: window.HQ_REVIEW ? window.HQ_REVIEW.current() : []
+      priorities: window.HQ_REVIEW ? window.HQ_REVIEW.current() : [],
+      work: (() => { const wk = K().weekOf(t), end = addDays(wk, 6), ws = sh.filter((s) => s.date >= wk && s.date <= end), nx = sh.filter((s) => s.date > t || (s.date === t && s.start_time && K().clockMin(s.start_time) == null)).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+        const nx2 = sh.filter((s) => s.date > t).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+        return {n: ws.length, gross: ws.reduce((x, s) => x + (+s.gross_cad || 0), 0), next: nx2 ? K().parse(nx2.date).toLocaleDateString('en-CA', {weekday: 'short'}) + (nx2.start_time ? ' ' + clockTxt(nx2.start_time) : '') : null}; })(),
+      screenTarget: (S('discipline') || {}).target || null,
+      screenYesterday: (() => { const y = days().find((d) => d.date === addDays(t, -1)); return y ? (y.screen_social_min != null ? +y.screen_social_min : y.screen_total_min != null ? +y.screen_total_min : null) : null; })(),
+      coach: (() => { const c = K().coach({today: t, days: days(), shifts: D.shifts || [], screenTarget: (S('discipline') || {}).target || null}); return c.ready && c.text ? c : null; })()
     });
     const c = el('div', 'panel pw-card pw-brief'), h = el('div', 'td-h pw-h'); h.append(el('h2', '', 'Briefing')); c.append(h);
     const dl = el('dl', 'pw-bl');
     B.rows.forEach((x) => {
       const dt = el('dt', 'pw-bk is-' + x.k, x.title), dd = el('dd', 'pw-bv');
-      if (x.items) { if (x.items.length === 1) dd.textContent = x.items[0]; else { const ul = el('ul'); x.items.forEach((i) => ul.append(el('li', '', i))); dd.append(ul); } } else dd.textContent = x.text;
+      if (x.items) { if (x.items.length === 1) dd.append(el('span', '', x.items[0])); else { const ul = el('ul'); x.items.forEach((i) => ul.append(el('li', '', i))); dd.append(ul); } } else dd.append(el('span', '', x.text));
+      const a = x.act && ACTS[x.act] && ACTS[x.act](t, r, P); if (a) dd.append(a);
       dl.append(dt, dd);
     });
     c.append(dl);
     return c;
   }
-  function foodText(kind) { try { return window.HQ_FOOD ? window.HQ_FOOD.today(kind) : null; } catch (e) { return null; } }
-  function bodyText(kind) { try { const nb = night(today()); if (nb && nb.short) return 'Mobility · 10 min (short night ahead: save the energy)'; const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
+  function foodText(kind) { try { if (!window.HQ_FOOD) return null; const f = window.HQ_FOOD.today(kind), b = bodyText(kind); return /^(Upper|Lower) [AB]/.test(b || '') && f.length < 70 ? f + ' · protein after training' : f; } catch (e) { return null; } }
+  function bodyText(kind) { try { const nb = night(today()); if (nb && nb.short) return 'Mobility · 10 min (short night ahead: save the energy)';
+      const tr = row(today()), sl = tr ? K().sleepHours(tr.bed, tr.wake) : null; if (sl != null && sl < 6) return 'Mobility or an easy 20-min run (slept ' + sl + ' h: lift tomorrow)'; const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
   function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
 
   function card(title, sub, cls) {
@@ -134,6 +160,18 @@
       li.append(dot, tx); ul.append(li);
     });
     c.append(ul);
+    // This week's priorities (from the weekly review) can take the third slot before approving: one tap, nothing automatic
+    const pr = window.HQ_REVIEW ? window.HQ_REVIEW.current() : [];
+    if (!approved && !hard && pr.length) {
+      const AREA = (x) => (/econom/i.test(x) ? 'econ' : /strength|train|lift|run|mobility/i.test(x) ? 'body' : /cook|meal|eat/i.test(x) ? 'food' : /sleep|bed/i.test(x) ? 'sleep' : /social|things to do|people/i.test(x) ? 'social' : /founder|conversation/i.test(x) ? 'founder' : 'other');
+      const cur = draft['three' + t] || [];
+      const free = pr.filter((x) => !cur.some((c) => c.text === x));
+      if (free.length) {
+        const pw = el('div', 'pw-prio'); pw.append(el('span', 'pw-sub', 'From this week’s priorities:'));
+        free.slice(0, 2).forEach((x) => pw.append(btn(x.length > 60 ? x.slice(0, 58) + '…' : x, 'pw-chip', () => { const list = (draft['three' + t] || []).slice(); list[Math.min(2, list.length - 1)] = {id: 'c3', area: AREA(x), text: x, at: '', status: null}; draft['three' + t] = list; draw(); })));
+        c.append(pw);
+      }
+    }
     // The day changed after the three were set (a shift was added, moved or removed): suggest a new three, and ask first
     if (approved && !hard && r.mode && P.kind && r.mode !== P.kind) {
       const ch = el('div', 'pw-chg');
@@ -395,5 +433,13 @@
     if (i < 0) return;
     await save(date, {commitments: cs.map((c, j) => (j === i ? Object.assign({}, c, {status}) : c))});
   }
-  window.HQ_LIFE = {redraw: draw, markArea, night, stripSection, numsSection, profileSection, commute: () => commuteMin(), render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+  // Add something to today from elsewhere (a founder action, a priority). Only ever from a tap: before the three are
+  // approved it takes the third slot in the suggestion; after, it's added as one more commitment for today.
+  async function addToToday(text, area) {
+    const t = today(), r = row(t), item = {id: 'x' + Date.now().toString(36), area: area || 'other', text, at: '', status: null};
+    if (r && (r.approved_at || r.hard_day)) { await save(t, {commitments: (r.commitments || []).concat([item])}, 'Added to today.'); return; }
+    const P = plan(), list = threeList(t, r, P).slice(); list[Math.min(2, Math.max(0, list.length - 1))] = Object.assign(item, {id: 'c3'}); draft['three' + t] = list; draw();
+    ctx.toast('In today’s three. Approve it on Today.');
+  }
+  window.HQ_LIFE = {redraw: draw, markArea, night, addToToday, stripSection, numsSection, profileSection, commute: () => commuteMin(), render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
 })();
