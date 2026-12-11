@@ -852,5 +852,49 @@
    ]
   ],
   "done": true
+ },
+ {
+  "id": "dusk-zug",
+  "note": "Lake house at dusk (generated image, used behind the Goals opening)",
+  "width": 1600,
+  "from": [
+   [
+    "url",
+    "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/22b84d69-76ff-4949-ba43-436ade3f03a6.jpeg"
+   ]
+  ]
+ },
+ {
+  "id": "dusk-sard",
+  "note": "Beach villa at dusk (generated image)",
+  "width": 1600,
+  "from": [
+   [
+    "url",
+    "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/a097549e-3dd8-419f-b58a-9c6bbec4fc5c.jpeg"
+   ]
+  ]
+ },
+ {
+  "id": "dusk-pem",
+  "note": "Horse estate at dusk (generated image)",
+  "width": 1600,
+  "from": [
+   [
+    "url",
+    "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/30e67bd3-d2f4-4e34-ae0e-9f4df055416d.jpeg"
+   ]
+  ]
+ },
+ {
+  "id": "dusk-peaks",
+  "note": "Mountains at dusk (generated image, page backdrop)",
+  "width": 1600,
+  "from": [
+   [
+    "url",
+    "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/a7bef7b8-bf63-4868-90e9-33d5b9626b5a.jpeg"
+   ]
+  ]
  }
 ]
