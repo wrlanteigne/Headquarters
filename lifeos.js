@@ -101,7 +101,8 @@
       const dots = el('div', 'lo-dots'); dots.setAttribute('aria-label', body.week.strength + ' of 4 strength sessions this week');
       for (let i = 0; i < 4; i++) dots.append(el('i', i < body.week.strength ? 'on' : ''));
       ft.append(dots, el('span', 'lo-meta', body.week.strength + ' of 4 this week · ' + body.week.cardio + (body.week.cardio === 1 ? ' run' : ' runs') + ' · ' + body.week.mobility + ' mobility'));
-      ft.append(btn('Start ' + body.next, 'btn primary', () => { go('training'); setTimeout(() => window.HQ_BODY.logNext(), 50); }));
+      const wip = window.HQ_WORKOUT && window.HQ_WORKOUT.inProgress();
+      ft.append(btn(wip ? 'Resume ' + wip.step : 'Start ' + body.next, 'btn primary', () => { go('training'); setTimeout(() => window.HQ_WORKOUT ? window.HQ_WORKOUT.start(wip ? wip.step : body.next) : window.HQ_BODY.logNext(), 50); }));
       tr.append(ft); g.append(tr);
     }
     // Recovery: tonight and the last 7 nights
@@ -269,7 +270,7 @@
   }
   function body(cur) {
     if (cur === 'overview') return overview();
-    if (cur === 'training') { const w = el('div', 'lo-sec'); if (window.HQ_BODY) w.append(window.HQ_BODY.panel()); return w; }
+    if (cur === 'training') return window.HQ_WORKOUT ? window.HQ_WORKOUT.panel() : (() => { const w = el('div', 'lo-sec'); if (window.HQ_BODY) w.append(window.HQ_BODY.panel()); return w; })();
     if (cur === 'nutrition') { const w = el('div', 'lo-sec lo-nut'); setTimeout(() => window.HQ_FOOD && window.HQ_FOOD.mount(w), 0); return w; }
     if (cur === 'recovery') return recovery();
     if (cur === 'discipline') return discipline();

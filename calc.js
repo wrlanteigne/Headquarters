@@ -666,5 +666,31 @@
     const interests = Object.entries(taste).filter(([, a]) => a.n >= 1).map(([t, a]) => ({tag: t, n: a.n, avg: Math.round((a.s / a.n + 2.5) * 10) / 10})).sort((a, b) => b.avg - a.avg);
     return {picks: Object.values(best).sort((a, b) => b.score - a.score).slice(0, o.limit || 4), interests};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, G};
+
+  // ---------- Training records (v155) ----------
+  // Estimated one-rep max (Epley), only for sets of 1–12 reps with a weight; used to compare sets, not as a max to test
+  const e1rm = (lb, reps) => (lb > 0 && reps > 0 && reps <= 12 ? Math.round(lb * (1 + reps / 30)) : 0);
+  // Best set per exercise across strength sessions: by estimated max, plus the heaviest weight and the most reps at it
+  function prs(logs) {
+    const out = {};
+    (logs || []).filter((w) => w.kind === 'strength').slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((w) => (w.exercises || []).forEach((ex) => (ex.sets || []).forEach((st) => {
+      const e = e1rm(+st.lb, +st.reps), o = out[ex.name] = out[ex.name] || {name: ex.name, e1: 0, lb: 0, reps: 0, date: null, sessions: 0, last: null};
+      if (e > o.e1) Object.assign(o, {e1: e, lb: +st.lb, reps: +st.reps, date: w.date});
+    })));
+    (logs || []).filter((w) => w.kind === 'strength').forEach((w) => (w.exercises || []).forEach((ex) => { const o = out[ex.name]; if (o) { o.sessions++; if (!o.last || w.date > o.last) o.last = w.date; } }));
+    return out;
+  }
+  // Which sets in a new session beat the record from before it
+  function newPrs(prevLogs, exercises) {
+    const best = prs(prevLogs), hit = [];
+    (exercises || []).forEach((ex) => { const top = (ex.sets || []).reduce((m, st) => Math.max(m, e1rm(+st.lb, +st.reps)), 0); const was = best[ex.name] ? best[ex.name].e1 : 0; if (top && was && top > was) hit.push({name: ex.name, e1: top, was}); });
+    return hit;
+  }
+  // Top-set estimated max per session for one exercise, oldest first (the strength line)
+  function liftTrend(logs, name) {
+    return (logs || []).filter((w) => w.kind === 'strength').map((w) => { const ex = (w.exercises || []).find((e) => e.name === name); const top = ex ? (ex.sets || []).reduce((m, st) => Math.max(m, e1rm(+st.lb, +st.reps)), 0) : 0; return top ? {date: w.date, e1: top} : null; }).filter(Boolean).sort((a, b) => (a.date < b.date ? -1 : 1));
+  }
+  // Rest from the program's text: '3 min' 180, '2–3 min' 150, '90 s' 90
+  function restSec(t) { const m = /(\d+)(?:\s*[–-]\s*(\d+))?\s*(min|s)/.exec(t || ''); if (!m) return 90; const a = +m[1], b = m[2] ? +m[2] : a; return Math.round((a + b) / 2 * (m[3] === 'min' ? 60 : 1)); }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, G};
 })();

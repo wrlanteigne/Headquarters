@@ -405,5 +405,20 @@ test('pickExperiences: shifts block slots, disliked ones drop, social wins when 
   assert.equal(r2.picks[0].id, 'walk');
 });
 
+
+test('training records: estimated max, records, new records, trend, rest', () => {
+  assert.equal(C.e1rm(100, 10), 133); assert.equal(C.e1rm(100, 0), 0); assert.equal(C.e1rm(100, 20), 0);
+  const logs = [
+    {kind: 'strength', date: '2026-03-01', exercises: [{name: 'Squat', sets: [{lb: 100, reps: 5}, {lb: 100, reps: 4}]}]},
+    {kind: 'strength', date: '2026-03-05', exercises: [{name: 'Squat', sets: [{lb: 110, reps: 5}]}, {name: 'Curl', sets: [{lb: 30, reps: 8}]}]},
+    {kind: 'cardio', date: '2026-03-06', minutes: 20}];
+  const p = C.prs(logs);
+  assert.equal(p.Squat.lb, 110); assert.equal(p.Squat.date, '2026-03-05'); assert.equal(p.Squat.sessions, 2); assert.equal(p.Curl.e1, 38);
+  assert.deepEqual(C.newPrs(logs, [{name: 'Squat', sets: [{lb: 115, reps: 5}]}, {name: 'Curl', sets: [{lb: 30, reps: 6}]}]).map((x) => x.name), ['Squat']);
+  assert.deepEqual(C.newPrs([], [{name: 'Squat', sets: [{lb: 115, reps: 5}]}]), [], 'a first session sets no record to beat');
+  assert.deepEqual(C.liftTrend(logs, 'Squat').map((x) => x.e1), [117, 128]);
+  assert.equal(C.restSec('3 min'), 180); assert.equal(C.restSec('2–3 min'), 150); assert.equal(C.restSec('90 s'), 90);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

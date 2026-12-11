@@ -143,7 +143,10 @@
     panel: () => (ctx ? panel() : el('div')),
     // Today's body commitment: next session on days with room, a run or mobility on early shifts or a full week
     today(kind) { if (!ctx) return null; return K().bodyPlan(kind, next(), K().weekCounts(logs(), today())); },
-    logNext: () => logSheet(next()), logRun: cardioSheet,
+    logNext: () => (window.HQ_WORKOUT ? window.HQ_WORKOUT.start(next()) : logSheet(next())), logRun: cardioSheet,
+    // For workout.js (v155): the program and the data layer
+    program: PROGRAM, seq: SEQ, mobilityList: MOBILITY, insert: (row, msg) => insert(row, msg), logs: () => logs(), next: () => next(),
+    importCard() { const L = (() => { try { return localStorage.getItem('hq_liftlog_imported') ? null : liftlog(); } catch (e) { return null; } })(); if (!(L && (L.sessions.length || L.weights.length))) return null; const lc = el('div', 'pw-chg'); lc.append(el('p', 'pw-p', 'LiftLog history on this device: ' + L.sessions.length + ' sessions, ' + L.runs.length + ' runs, ' + L.weights.length + ' bodyweights. Bring it into HQ once; LiftLog itself isn’t changed.')); const lb = btn('Bring LiftLog history in', 'btn', () => importLiftlog(lb)); const lf = el('div', 'pw-f'); lf.append(lb); lc.append(lf); return lc; },
     // For the Life overview: the next session, its exercises, this week's counts and the last strength session
     info() { if (!ctx) return null; const n = next(), L = logs(); return {next: n, exercises: PROGRAM[n], week: K().weekCounts(L, today()), last: L.filter((w) => w.kind === 'strength').sort((a, b) => (a.date < b.date ? 1 : -1))[0] || null, logs: L}; },
     mobility: () => insert({kind: 'mobility', minutes: 10}, 'Mobility saved.')
