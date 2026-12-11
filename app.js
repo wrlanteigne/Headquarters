@@ -326,7 +326,7 @@
   // A tab named in the address (a tapped reminder) wins over "Open HQ on" in Settings: window.HQ_OPEN_TAB tells prefs.js
   // Links into a tab and a Life section: ?tab=life&sec=training. Older links still work: ?tab=food → Life › Nutrition,
   // &review=1 → Life › Review. window.HQ_LIFE_SEC tells lifeos.js which section to open.
-  const route = (href) => { const P = new URL(href, location.href).searchParams; let q = P.get('tab'), sec = P.get('sec'); if (P.get('review') === '1') sec = 'review'; if (q === 'food') { q = 'life'; sec = 'nutrition'; } return {q, sec}; };
+  const route = (href) => { const P = new URL(href, location.href).searchParams; let q = P.get('tab'), sec = P.get('sec'); if (P.get('private') === '1') { window.HQ_PRIVATE_MODE = true; q = 'life'; sec = 'private'; } if (P.get('review') === '1') sec = 'review'; if (q === 'food') { q = 'life'; sec = 'nutrition'; } return {q, sec}; };
   { const {q, sec} = route(location.href); if (sec) window.HQ_LIFE_SEC = sec; if (q && goTab(q)) window.HQ_OPEN_TAB = q; else goTab(store.get('hq_tab') === 'food' ? 'life' : store.get('hq_tab')); if (q || sec) history.replaceState(null, '', location.pathname); }
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) { const {q, sec} = route(String(e.data.nav)); if (sec) window.HQ_LIFE_SEC = sec; if (q) goTab(q); if (sec && window.HQ_LIFEOS) window.HQ_LIFEOS.go(sec); } });
 

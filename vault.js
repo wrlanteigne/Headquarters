@@ -15,7 +15,7 @@
   const meta = () => { const r = row(); return r && r.value && r.value.meta; };
   const today = () => window.HQ_CALC.ymd(new Date());
   // Locking also closes any open sheet, so no decrypted text stays on screen
-  function lock() { key = null; items = null; clearTimeout(timer); if (sheetOpen) { try { sheetOpen.close(); } catch (e) { /* gone */ } sheetOpen = null; } draw(); }
+  function lock() { key = null; items = null; clearTimeout(timer); window.HQ_PRIVATE_MODE = false; if (sheetOpen) { try { sheetOpen.close(); } catch (e) { /* gone */ } sheetOpen = null; } draw(); }
   function poke() { if (!key) return; clearTimeout(timer); timer = setTimeout(lock, IDLE); }
   document.addEventListener('pointerdown', poke, true); document.addEventListener('keydown', poke, true);
   document.addEventListener('visibilitychange', () => {
@@ -75,15 +75,28 @@
   }
   function locked() {
     const w = el('div', 'vt-box'), f = passInputs(false), err = el('p', 'ex-check', msg); msg = '';
+    // v159: decrypted entries never share the page with an outside script. Google's sign-in script is the only one HQ
+    // loads; if it's already on this page, offer a fresh page without it (?private=1 keeps it from loading at all).
+    const gsi = !!(window.google && window.google.accounts);
     const go = async () => {
       if (busy) return; const p = f.querySelector('input').value; if (!p) return;
       busy = true; err.textContent = 'Unlocking…';
       const k = await C().unlock(p, meta()); busy = false;
       if (!k) { err.textContent = 'That passphrase doesn’t open it.'; f.querySelector('input').value = ''; return; }
-      key = k; await decryptAll(); poke(); draw();
+      key = k; window.HQ_PRIVATE_MODE = true; await decryptAll(); poke();
+      // Life doesn't redraw while a field in it has focus (v154): let go of the passphrase box first, or Enter would leave the old screen up
+      try { if (document.activeElement) document.activeElement.blur(); } catch (e) { /* none */ }
+      draw();
     };
     f.querySelector('input').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    w.append(el('p', 'pw-p', 'Locked.'), f, err);
+    w.append(el('p', 'pw-p', 'Locked.'));
+    if (gsi && !window.HQ_PRIVATE_MODE) {
+      const iso = el('div', 'vt-iso');
+      iso.append(el('p', 'lo-meta', 'Google’s sign-in script (for Mail and Calendar) is loaded on this page. For the most privacy, open Private on a fresh page without it.'),
+        btn('Reopen without Google', 'btn', () => { location.href = location.pathname + '?private=1'; }));
+      w.append(iso);
+    }
+    w.append(f, err);
     const ft = el('div', 'pw-f'); ft.append(btn('Unlock', 'btn primary', go), btn('Delete everything', 'link', wipe)); w.append(ft);
     return w;
   }

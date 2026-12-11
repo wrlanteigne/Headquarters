@@ -174,6 +174,7 @@
       g.append(rv);
     }
     w.append(g);
+    const tl = testLink(); if (tl) w.append(tl);
     return w;
   }
 
@@ -258,6 +259,55 @@
     return w;
   }
 
+
+  // ---------- Project William testing checklist (temporary, v159) ----------
+  // Real-world checks, kept out of the daily commitments. Results stay in settings.pwtest for Claude to read and fix
+  // friction from. "Looks done" hints come from his own records; he still confirms. Dismiss removes it.
+  const TESTS = [
+    ['morning', 'Morning: approve today’s three', 'On Today, tap “Looks right” (or change one first).', () => days().some((d) => d.approved_at)],
+    ['checkin', 'Evening check-in', 'Mark how each of the three went, at night.', () => days().some((d) => d.debrief_at)],
+    ['push', 'A reminder arrives on your iPhone', 'Settings › Notifications: Turn on, Send a test, then wait for a real one with the phone locked.', () => false],
+    ['gym', 'A full gym session in gym mode', 'Life › Training › Start. Tick every set, then Save.', () => ((ctx.D.workouts) || []).some((w) => w.kind === 'strength' && w.minutes)],
+    ['draft', 'Workout comes back after closing HQ', 'Mid-workout, close HQ completely, reopen: Training should say Resume.', () => false],
+    ['meal', 'Cook a recipe from Nutrition', 'Follow the steps on your phone in the kitchen, then “I cooked it”.', () => (((set('food') || {}).cooked) || []).length > 0],
+    ['screen', 'Log screen time three mornings', 'Each morning on Today: yesterday’s total and social time.', () => days().filter((d) => d.screen_total_min != null).length >= 3],
+    ['shift', 'An unexpected shift change', 'Add or move a shift: Today should ask before changing your three, and reminders should follow.', () => false],
+    ['review', 'The Sunday weekly review', 'Open it from the Sunday reminder or Life › Review, pick priorities, save.', () => Object.keys(set('reviews') || {}).length > 0],
+    ['experience', 'Plan an experience', 'Life › Experiences: add one to your calendar, then log it after.', () => (((set('explore') || {}).log) || []).length > 0],
+    ['founder', 'One Founder action', 'Ideas: write down a problem, or log a conversation.', () => (((set('founder') || {}).evidence) || []).length > 0]
+  ];
+  async function saveTest(patch) {
+    const D = ctx.D, v = Object.assign({dismissed: false, items: {}}, set('pwtest') || {}, patch), s = D.settings.find((x) => x.key === 'pwtest'), before = s ? s.value : null;
+    if (s) s.value = v; else D.settings.push({key: 'pwtest', value: v});
+    const {error} = await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'pwtest', value: v}, {onConflict: 'user_id,key'});
+    if (error) { if (s) s.value = before; ctx.toast('Not saved: ' + error.message); }
+    return !error;
+  }
+  function testSheet() {
+    const U = window.HQ_UI, T = Object.assign({items: {}}, set('pwtest') || {}), w = el('div', 'pt');
+    w.append(el('p', 'lo-meta', 'Temporary. Not part of your day: do these when they come up naturally. Problems you note here are what gets fixed next.'));
+    const ul = el('ul', 'pt-list');
+    TESTS.forEach(([id, name, how, hint]) => {
+      const it = T.items[id] || {}, li = el('li', 'pt-i' + (it.s ? ' is-' + it.s : ''));
+      const top = el('div', 'pt-top'); top.append(el('b', '', name)); if (!it.s && (() => { try { return hint(); } catch (e) { return false; } })()) top.append(el('span', 'pt-hint', 'Looks done'));
+      li.append(top, el('p', 'lo-meta', how));
+      const row = el('div', 'pt-acts'), note = el('input', 'vt-in'); note.placeholder = 'What went wrong or felt slow?'; note.value = it.note || ''; note.hidden = it.s !== 'issue';
+      const mark = (s2) => async () => { const items = Object.assign({}, (set('pwtest') || {}).items || {}); items[id] = {s: s2, note: s2 === 'issue' ? note.value.trim() || null : null, date: today()}; if (await saveTest({items})) { sh.close(); testSheet(); } };
+      const ok = btn('Works', 'pw-chip', mark('ok')); ok.setAttribute('aria-pressed', String(it.s === 'ok'));
+      const bad = btn('Problem', 'pw-chip', () => { if (note.hidden) { note.hidden = false; note.focus(); } else mark('issue')(); }); bad.setAttribute('aria-pressed', String(it.s === 'issue'));
+      note.addEventListener('keydown', (e) => { if (e.key === 'Enter') mark('issue')(); });
+      row.append(ok, bad); li.append(row, note); ul.append(li);
+    });
+    w.append(ul);
+    const done = TESTS.filter(([id]) => T.items[id] && T.items[id].s).length;
+    let sh; sh = U.sheet('Testing checklist · ' + done + ' of ' + TESTS.length, w, {noFocus: true, actions: [btn('Remove the checklist', 'btn', async () => { if (await saveTest({dismissed: true})) { sh.close(); draw(); ctx.toast('Checklist removed. Your notes are kept.'); } })]});
+  }
+  function testLink() {
+    const T = set('pwtest') || {}; if (T.dismissed) return null;
+    const done = TESTS.filter(([id]) => T.items && T.items[id] && T.items[id].s).length, issues = TESTS.filter(([id]) => T.items && T.items[id] && T.items[id].s === 'issue').length;
+    const b = btn('Testing checklist (temporary) · ' + done + ' of ' + TESTS.length + ' tried' + (issues ? ' · ' + issues + (issues === 1 ? ' problem' : ' problems') + ' noted' : ''), 'lo-go pt-link', testSheet);
+    return b;
+  }
   // ---------- the workspace ----------
   function nav(cur) {
     const n = el('nav', 'lo-nav'); n.setAttribute('aria-label', 'Life sections'); n.dataset.noswipe = '';

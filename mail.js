@@ -26,6 +26,8 @@
 
   function loadGis() {
     if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve();
+    // v159: no outside script is loaded while the private area is open (see vault.js)
+    if (window.HQ_PRIVATE_MODE) return Promise.reject(new Error('Google is paused while Private is open. Lock it, then try again.'));
     if (gisLoading) return gisLoading;
     gisLoading = new Promise((res, rej) => {
       const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
@@ -207,8 +209,13 @@
   // newsletters to fit and reports the height so the frame grows to the whole email instead of scrolling inside.
   // The mail frame's only script. Its SHA-256 is allowed in index.html's CSP; scripts/csp.mjs (run by check.sh) checks they match.
   const MAIL_FRAME_JS = '(function(){var post=function(){parent.postMessage({hqMailH:document.documentElement.scrollHeight},"*")};var fit=function(){var b=document.body;if(!b)return;b.style.zoom="";var w=document.documentElement.scrollWidth,v=window.innerWidth;if(w>v+4)b.style.zoom=(v/w).toFixed(3);post()};document.addEventListener("DOMContentLoaded",function(){fit();new ResizeObserver(post).observe(document.body)});addEventListener("load",fit)})()';
+  // Remote images per message (this session) or per sender (remembered on this device only)
+  const IMG_ONCE = new Set();
+  const imgList = () => { try { return JSON.parse(localStorage.getItem('hq_mail_img') || '[]'); } catch (e) { return []; } };
+  const imgOk = (from, id) => IMG_ONCE.has(id) || imgList().includes(String(from || '').toLowerCase());
+  const imgTrust = (from) => { try { const l = imgList(); const f = String(from || '').toLowerCase(); if (f && !l.includes(f)) localStorage.setItem('hq_mail_img', JSON.stringify(l.concat([f]).slice(-200))); } catch (e) { /* storage off */ } };
   const FRAME_HEAD = '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-    + '<meta http-equiv="Content-Security-Policy" content="script-src \'nonce-hqmail\'">'
+    + '<meta http-equiv="Content-Security-Policy" content="script-src \'nonce-hqmail\'; connect-src \'none\'; form-action \'none\'">'
     + '<base target="_blank"><style>html{-webkit-text-size-adjust:100%}body{font:16px/1.6 -apple-system,system-ui,sans-serif;margin:0;padding:16px;color:#1a1a1a;background:#fff;word-wrap:break-word}'
     + 'img{max-width:100%;height:auto}a{color:#0b62c4}pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ddd;color:#555}</style>'
     + '<script nonce="hqmail">' + MAIL_FRAME_JS + '<\/script>';
@@ -276,8 +283,16 @@
         const paint = (v) => {
           if (v.html) {
             const f = el('iframe', 'mail-frame'); f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox'); f.setAttribute('title', 'Email from ' + w.name);
-            f.srcdoc = FRAME_HEAD + v.html;
-            view.replaceChildren(f);
+            // v159: remote images (and CSS backgrounds, web fonts) are blocked until asked for: they can tell the sender
+            // when and where an email was opened. The frame's own CSP adds the block; the page's CSP still applies too.
+            const remote = /<img[^>]+src\s*=\s*["']?https?:|url\(\s*["']?https?:|<link[^>]+href\s*=\s*["']?https?:/i.test(v.html);
+            const allow = !remote || imgOk(w.email, x.id);
+            f.srcdoc = (allow ? FRAME_HEAD : FRAME_HEAD.replace("form-action 'none'", "form-action 'none'; img-src data: cid:; font-src data:")) + v.html;
+            if (!allow) {
+              const bar = el('div', 'mail-imgbar'); bar.append(el('span', 'muted small', 'Images are hidden: they can tell the sender you opened this.'));
+              bar.append(btn('Show images', 'mini', () => { IMG_ONCE.add(x.id); paint(v); }), btn('Always from this sender', 'mini ghost', () => { imgTrust(w.email); paint(v); }));
+              view.replaceChildren(bar, f);
+            } else view.replaceChildren(f);
           } else view.replaceChildren(textView(v.text || x.snippet || ''));
         };
         paint(b);
