@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content-Security-Policy (v153). GitHub Pages can't send headers, so it is a meta tag: see CLAUDE.md for what that can't do. scripts/csp.mjs checks it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client 'sha256-AXtOjIyPVDT/n4laFkBsJZhf/Jjy3UJU+hXBv0nwpig='; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://gwjpyqimqnubyjyrgonx.supabase.co wss://gwjpyqimqnubyjyrgonx.supabase.co https://api.weather.gc.ca https://api.open-meteo.com https://www.googleapis.com https://gmail.googleapis.com https://accounts.google.com https://clearformstudio.ca https://rebateguard.ca; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>William's HQ</title>
   <meta name="theme-color" content="#111113">
@@ -10,18 +12,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="HQ">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="icons/logo.svg?v=152">
+  <link rel="icon" type="image/svg+xml" href="icons/logo.svg?v=153">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=152">
-  <link rel="stylesheet" href="deck.css?v=152">
-  <link rel="stylesheet" href="trail.css?v=152">
-  <link rel="stylesheet" href="dusk.css?v=152">
-  <link rel="stylesheet" href="tabs.css?v=152">
+  <link rel="stylesheet" href="styles.css?v=153">
+  <link rel="stylesheet" href="deck.css?v=153">
+  <link rel="stylesheet" href="trail.css?v=153">
+  <link rel="stylesheet" href="dusk.css?v=153">
+  <link rel="stylesheet" href="tabs.css?v=153">
 </head>
 <body>
   <!-- Apply the saved theme before anything paints (no white flash) -->
-  <script>try{var P=JSON.parse(localStorage.getItem('hq_prefs')||'{}'),T=P.theme||'dusk',O=T==='obsidian',d=T==='dusk'||O||T==='mission'||T==='trail'||T==='dark'||(T==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.body.classList.add('dark');if(T==='mission'||T==='dusk'||O)document.body.classList.add('theme-mission');if(T==='dusk'||O)document.body.classList.add('theme-dusk');if(O)document.body.classList.add('theme-obsidian');if(T==='trail')document.body.classList.add('theme-trail');if(P.motion===false)document.body.classList.add('no-motion');}catch(e){document.body.classList.add('dark','theme-mission','theme-dusk');}</script>
+  <script src="theme.js?v=153"></script>
   <!-- Start-up screen: plays every time the app opens -->
   <div class="boot" id="boot" role="status" aria-label="Loading William's HQ">
     <svg class="boot-logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="blg" gradientUnits="userSpaceOnUse" x1="0" y1="130" x2="0" y2="390"><stop offset="0" stop-color="#FFEBC8"/><stop offset=".5" stop-color="#F2B061"/><stop offset="1" stop-color="#DD8433"/></linearGradient></defs><g fill="none" stroke="url(#blg)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M170 372V176"/><path pathLength="1" d="M342 372V176"/><path pathLength="1" d="M170 322L256 236L342 322"/></g><circle cx="256" cy="158" r="24" fill="#FFF1D6"/></svg>
@@ -39,7 +41,7 @@
   <!-- Sign in -->
   <main class="login" id="login" hidden>
     <div class="panel login-box">
-      <img class="login-mark" src="icons/logo.svg?v=152" alt="" width="64" height="64">
+      <img class="login-mark" src="icons/logo.svg?v=153" alt="" width="64" height="64">
       <p class="eyebrow">Locked</p>
       <h1>William's HQ</h1>
       <form id="login-pass">
@@ -55,7 +57,7 @@
   <!-- The app -->
   <div class="app" id="app" hidden>
     <aside class="side">
-      <div class="brand"><img class="logo-mark" src="icons/logo.svg?v=152" alt="" width="36" height="36"><div><b>William's HQ</b><span>Whistler, BC</span></div></div>
+      <div class="brand"><img class="logo-mark" src="icons/logo.svg?v=153" alt="" width="36" height="36"><div><b>William's HQ</b><span>Whistler, BC</span></div></div>
       <button class="side-search" type="button" data-act="search"><span>Search…</span><kbd>⌘K</kbd></button>
       <button class="side-new" type="button" data-act="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
       <nav class="tabs" role="tablist" aria-label="Sections">
@@ -235,34 +237,34 @@
     <p class="muted small" id="focus-note">Phone face down. One thing only.</p>
   </div>
 
-  <script src="vendor/supabase-2.120.0.js?v=152"></script>
-  <script src="config.js?v=152"></script>
-  <script src="plans.js?v=152"></script>
-  <script src="calc.js?v=152"></script>
-  <script src="ui.js?v=152"></script>
-  <script src="prefs.js?v=152"></script>
-  <script src="tabs.js?v=152"></script>
-  <script src="mail.js?v=152"></script>
-  <script src="calendar.js?v=152"></script>
-  <script src="learn-data.js?v=152"></script>
-  <script src="learn.js?v=152"></script>
-  <script src="docs.js?v=152"></script>
-  <script src="school.js?v=152"></script>
-  <script src="extras.js?v=152"></script>
-  <script src="more.js?v=152"></script>
-  <script src="deck.js?v=152"></script>
-  <script src="body.js?v=152"></script>
-  <script src="food.js?v=152"></script>
-  <script src="explore.js?v=152"></script>
-  <script src="founder.js?v=152"></script>
-  <script src="vaultcrypto.js?v=152"></script>
-  <script src="vault.js?v=152"></script>
-  <script src="review.js?v=152"></script>
-  <script src="life.js?v=152"></script>
-  <script src="notify.js?v=152"></script>
-  <script src="app.js?v=152"></script>
-  <script src="swipe.js?v=152"></script>
-  <script src="fx.js?v=152"></script>
-  <script src="bottomnav.js?v=152"></script>
+  <script src="vendor/supabase-2.120.0.js?v=153"></script>
+  <script src="config.js?v=153"></script>
+  <script src="plans.js?v=153"></script>
+  <script src="calc.js?v=153"></script>
+  <script src="ui.js?v=153"></script>
+  <script src="prefs.js?v=153"></script>
+  <script src="tabs.js?v=153"></script>
+  <script src="mail.js?v=153"></script>
+  <script src="calendar.js?v=153"></script>
+  <script src="learn-data.js?v=153"></script>
+  <script src="learn.js?v=153"></script>
+  <script src="docs.js?v=153"></script>
+  <script src="school.js?v=153"></script>
+  <script src="extras.js?v=153"></script>
+  <script src="more.js?v=153"></script>
+  <script src="deck.js?v=153"></script>
+  <script src="body.js?v=153"></script>
+  <script src="food.js?v=153"></script>
+  <script src="explore.js?v=153"></script>
+  <script src="founder.js?v=153"></script>
+  <script src="vaultcrypto.js?v=153"></script>
+  <script src="vault.js?v=153"></script>
+  <script src="review.js?v=153"></script>
+  <script src="life.js?v=153"></script>
+  <script src="notify.js?v=153"></script>
+  <script src="app.js?v=153"></script>
+  <script src="swipe.js?v=153"></script>
+  <script src="fx.js?v=153"></script>
+  <script src="bottomnav.js?v=153"></script>
 </body>
 </html>

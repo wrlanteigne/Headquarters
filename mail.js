@@ -205,13 +205,13 @@
   // ---------- Reader ----------
   // HTML mail sits in a sandboxed frame. Only HQ's own tiny script may run in it (CSP nonce): it scales wide
   // newsletters to fit and reports the height so the frame grows to the whole email instead of scrolling inside.
+  // The mail frame's only script. Its SHA-256 is allowed in index.html's CSP; scripts/csp.mjs (run by check.sh) checks they match.
+  const MAIL_FRAME_JS = '(function(){var post=function(){parent.postMessage({hqMailH:document.documentElement.scrollHeight},"*")};var fit=function(){var b=document.body;if(!b)return;b.style.zoom="";var w=document.documentElement.scrollWidth,v=window.innerWidth;if(w>v+4)b.style.zoom=(v/w).toFixed(3);post()};document.addEventListener("DOMContentLoaded",function(){fit();new ResizeObserver(post).observe(document.body)});addEventListener("load",fit)})()';
   const FRAME_HEAD = '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
     + '<meta http-equiv="Content-Security-Policy" content="script-src \'nonce-hqmail\'">'
     + '<base target="_blank"><style>html{-webkit-text-size-adjust:100%}body{font:16px/1.6 -apple-system,system-ui,sans-serif;margin:0;padding:16px;color:#1a1a1a;background:#fff;word-wrap:break-word}'
     + 'img{max-width:100%;height:auto}a{color:#0b62c4}pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ddd;color:#555}</style>'
-    + '<script nonce="hqmail">(function(){var post=function(){parent.postMessage({hqMailH:document.documentElement.scrollHeight},"*")};'
-    + 'var fit=function(){var b=document.body;if(!b)return;b.style.zoom="";var w=document.documentElement.scrollWidth,v=window.innerWidth;if(w>v+4)b.style.zoom=(v/w).toFixed(3);post()};'
-    + 'document.addEventListener("DOMContentLoaded",function(){fit();new ResizeObserver(post).observe(document.body)});addEventListener("load",fit)})()<\/script>';
+    + '<script nonce="hqmail">' + MAIL_FRAME_JS + '<\/script>';
   window.addEventListener('message', (e) => {
     if (!e.data || typeof e.data.hqMailH !== 'number') return;
     const f = [...document.querySelectorAll('iframe.mail-frame')].find((x) => x.contentWindow === e.source);

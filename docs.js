@@ -150,8 +150,10 @@
     else if (kind === 'pdf') {
       const w = window.open('', '_blank');
       if (!w) { ctx.toast('Allow pop-ups to print.'); return; }
-      w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(d.title) + '</title><style>body{font:11pt/1.5 Arial,sans-serif;max-width:680px;margin:40px auto;color:#111;padding:0 24px}h1{font-size:26pt;margin:0 0 18px}h2{font-size:15pt;margin:22px 0 6px}h3{font-size:12.5pt}ul.todo{list-style:none;padding-left:4px}ul.todo li:before{content:"☐  "}ul.todo li.done:before{content:"☑  "}ul.todo li.done{color:#888;text-decoration:line-through}blockquote{border-left:3px solid #ddd;margin:0;padding-left:14px;color:#555}a{color:#2563EB}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}</style></head><body><h1>' + esc(d.title) + '</h1>' + html + '<script>onload=()=>{print()}<\/script></body></html>');
+      w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(d.title) + '</title><style>body{font:11pt/1.5 Arial,sans-serif;max-width:680px;margin:40px auto;color:#111;padding:0 24px}h1{font-size:26pt;margin:0 0 18px}h2{font-size:15pt;margin:22px 0 6px}h3{font-size:12.5pt}ul.todo{list-style:none;padding-left:4px}ul.todo li:before{content:"☐  "}ul.todo li.done:before{content:"☑  "}ul.todo li.done{color:#888;text-decoration:line-through}blockquote{border-left:3px solid #ddd;margin:0;padding-left:14px;color:#555}a{color:#2563EB}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}</style></head><body><h1>' + esc(d.title) + '</h1>' + html + '</body></html>');
       w.document.close();
+      // Print from here: the new window inherits HQ's CSP, so it can't run an inline script of its own
+      setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* closed */ } }, 300);
     } else if (kind === 'email') window.HQ_MAIL.compose({subject: d.title, body: plain(html)});
   }
 

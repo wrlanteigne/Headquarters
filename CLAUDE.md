@@ -161,7 +161,7 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Never.** Nothing from it goes to reminders, `notify_queue`, logs, the profile, Today, tests with real data, or any scheduled job.
 - **Delete everything** removes the `vault` row (type "delete" to confirm). Tested in `tests/vault.check.mjs` (run by `check.sh`).
 - **v149 review.** Format v2: each ciphertext is bound to its id with AES-GCM additional data (`hq-vault:2:<id>`; the check value uses `check`), so entries can't be swapped or copied undetected. `unlock` refuses meta with another version, under 600,000 rounds or a salt that isn't 16 bytes. Entry ids are random. Writes merge with the server's latest copy (`change()`), so a second device's entries aren't lost. Lock closes any open entry sheet. Delete also removes the vault from `hq_snap` on this device. Passphrase minimum 12.
-- **Known limits (not fixed by crypto).** Anything running inside HQ's page while it is unlocked can read it (no Content-Security-Policy yet; see Known small bugs). JavaScript can't wipe memory: decrypted text lives until garbage collection after lock. A weak passphrase can be guessed offline by whoever holds the database. Other devices keep the encrypted copy in `hq_snap` until HQ next loads there. Supabase may hold its own daily copies for up to about 7 days.
+- **Known limits (not fixed by crypto).** Anything running inside HQ's page while it is unlocked can read it; since v153 the CSP blocks injected inline and outside scripts, which narrows this a lot but can't rule out a compromised allowed source (Google's sign-in script). JavaScript can't wipe memory: decrypted text lives until garbage collection after lock. A weak passphrase can be guessed offline by whoever holds the database. Other devices keep the encrypted copy in `hq_snap` until HQ next loads there. Supabase may hold its own daily copies for up to about 7 days.
 
 ## Weekly review (v150)
 
@@ -174,6 +174,15 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 - **What.** The first card of `#pw-today`: What matters, Next, Behind, Watch out (shift clashes, back-to-back shifts, a short night), Don't let slide (one area at most), Realistic (hours of his own time left), Not today, This week (priorities from the last saved weekly review). It replaced the separate "Short recovery ahead" card (kept only as a fallback if the briefing throws).
 - **Logic.** `calc.briefing()` (tested): today's records only. "Behind" and "Don't let slide" are plain day counts from his own logs; nothing is called a pattern. Inputs are gathered in `briefCard()` in `life.js`; `threeList()` is the one source for today's three.
+
+## Content-Security-Policy (v153)
+
+- **Where.** A `<meta http-equiv="Content-Security-Policy">` as the first tag after the charset in `index.html`. GitHub Pages can't send response headers, so a header CSP isn't possible here. `scripts/csp.mjs` (run by `check.sh`) fails the build if the meta tag moves below a script, if `script-src` gains `'unsafe-inline'` or `'unsafe-eval'`, if an inline `<script>` appears in `index.html`, or if the mail frame's hash no longer matches `MAIL_FRAME_JS` in `mail.js`.
+- **Policy.** `script-src 'self'` + Google sign-in (`https://accounts.google.com/gsi/client`) + the SHA-256 of the mail frame's one script. No inline scripts and no eval. `connect-src` lists every host HQ calls: Supabase (https + wss), Environment Canada and Open-Meteo (weather), Google APIs and Gmail, Google sign-in, and the two site checks (clearformstudio.ca, rebateguard.ca). `img-src https:` (email images, Wikimedia goal photos), `frame-src` Google sign-in only, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `worker-src 'self'`.
+- **Why `style-src 'unsafe-inline'`.** Email bodies are shown in `srcdoc` frames, and a `srcdoc` frame inherits the page's policy, so email HTML (inline styles) would break without it. CSS can't run code; the remaining risk is CSS-based data leaks from injected markup, which is narrow.
+- **Refactored for it.** The theme loader moved from an inline script to `theme.js`. The PDF print window (it inherits the policy) no longer runs its own inline `onload`; `docs.js` calls `print()` from HQ instead.
+- **A meta CSP can't:** set `frame-ancestors` (HQ could be framed by another site: clickjacking isn't covered), report violations (`report-to`), or protect the service worker script (`sw.js` has no policy of its own; it only caches same-origin files). Google's sign-in script isn't version-pinned: Google doesn't offer pinned copies, so its integrity depends on Google.
+- **Adding a host.** New outside fetch, script, font or frame → add its exact origin to the matching directive, never a wildcard.
 
 ## Today (v134)
 
@@ -194,4 +203,4 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 ## Known small bugs (not requested yet)
 
 - Timed tasks from earlier days can linger.
-- There is no Content-Security-Policy. Adding one needs care: Google sign-in, fonts, the mail frame's inline script and the weather call all have to be allowed.
+- The CSP is a meta tag (GitHub Pages has no headers): no `frame-ancestors`, no violation reports. See "Content-Security-Policy (v153)".
