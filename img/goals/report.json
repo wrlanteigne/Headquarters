@@ -81,9 +81,6 @@
  "ross-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Les_escaliers_de_la_Tine_de_Conflens.jpg/1280px-Les_escaliers_de_la_Tine_de_Conflens.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "ross-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/La_Tine_20220804E406d.jpg/1280px-La_Tine_20220804E406d.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "ross-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Grand_Chalet.jpg/1280px-Grand_Chalet.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "ross:errors": [
-  "Pays-d'Enhaut Rossini\u00e8re: 'query'"
- ],
  "chav-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Chavannes-pr%C3%A8s-Renens_vers_le_quartier_de_la_plaine.jpg/1280px-Chavannes-pr%C3%A8s-Renens_vers_le_quartier_de_la_plaine.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "chav-2": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Karte_Gemeinde_Chavannes-pr%C3%A8s-Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
  "chav-3": "https://upload.wikimedia.org/wikipedia/commons/6/67/Karte_Gemeinde_Renens_2008.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
@@ -93,5 +90,21 @@
  "cirrus-1": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Cirrus_SR22T_N671MV_FDK_MD1.jpg/1280px-Cirrus_SR22T_N671MV_FDK_MD1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "cirrus-2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Cirrus_Design_Corp_%28N20GH%29_Cirrus_SR22T_G7_GTS_taxiing_at_Wagga_Wagga_Airport.jpg/1280px-Cirrus_Design_Corp_%28N20GH%29_Cirrus_SR22T_G7_GTS_taxiing_at_Wagga_Wagga_Airport.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
  "cirrus-3": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Cirrus_SR22_N307A_Cockpit.jpg/1280px-Cirrus_SR22_N307A_Cockpit.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
- "cirrus-4": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Cirrus_Demo_Aircraft_%28270448097%29.jpg/1280px-Cirrus_Demo_Aircraft_%28270448097%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+ "cirrus-4": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Cirrus_Demo_Aircraft_%28270448097%29.jpg/1280px-Cirrus_Demo_Aircraft_%28270448097%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+ "dusk-zug": {
+  "ok": "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/22b84d69-76ff-4949-ba43-436ade3f03a6.jpeg",
+  "bytes": 138198
+ },
+ "dusk-sard": {
+  "ok": "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/a097549e-3dd8-419f-b58a-9c6bbec4fc5c.jpeg",
+  "bytes": 213322
+ },
+ "dusk-pem": {
+  "ok": "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/30e67bd3-d2f4-4e34-ae0e-9f4df055416d.jpeg",
+  "bytes": 159090
+ },
+ "dusk-peaks": {
+  "ok": "https://ai-thumbnails.s3.amazonaws.com/editor/72dd12d2-525a-4e0c-92c4-b5d28295e762/a7bef7b8-bf63-4868-90e9-33d5b9626b5a.jpeg",
+  "bytes": 94350
+ }
 }
