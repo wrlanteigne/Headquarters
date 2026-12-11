@@ -1,0 +1,333 @@
+// Project William, Phase A1 (v141): Today's three, the check-in, the morning numbers, Hard day, the return protocol,
+// and the Life tab (check-in history, sleep, screen time, weight, the profile).
+// Data: day_log (one row per day) and settings.profile. The logic lives in calc.js (proposeThree, minimumDay, reportGap,
+// checkinTarget, sleepHours, hardStats) and is tested. Nothing is guessed: what isn't entered stays "not reported".
+(function () {
+  'use strict';
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const btn = (label, cls, fn) => { const b = el('button', cls || 'btn', label); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
+  const K = () => window.HQ_CALC;
+  let ctx = null;
+  const draft = {}; // unsaved check-in choices, by date, so a background refresh never wipes them
+
+  // Missed (it didn't happen), Work clash (a shift took the time: not a failure), Moved (you chose to reschedule it), Rest (planned rest)
+  const STAT = [['done', 'Done'], ['partly', 'Partly'], ['missed', 'Missed'], ['conflict', 'Work clash'], ['moved', 'Moved'], ['rest', 'Rest']];
+  const HARD = [['exhausted', 'Exhausted'], ['sick', 'Sick'], ['schedule', 'Schedule clash'], ['sleep', 'Slept badly'], ['low', 'Low mood'], ['notfeeling', 'Not feeling it'], ['unsure', 'Not sure']];
+  const BLOCK = [['time', 'Ran out of time'], ['tired', 'Tired'], ['phone', 'Phone'], ['notfeeling', 'Didn’t feel like it'], ['toomuch', 'Plan was too much'], ['shift', 'Shift ran over']];
+  const BACK = [['busy', 'Busy with shifts'], ['lost', 'Lost track'], ['avoid', 'Didn’t want to look'], ['toomuch', 'Too much to fill in'], ['low', 'Felt low'], ['away', 'Away'], ['unsure', 'Not sure']];
+  const label = (list, k) => { const f = list.find((x) => x[0] === k); return f ? f[1] : k === 'restart' ? 'Restart after a break' : k; };
+  const STATUS = {said: 'You said', data: 'From your data', assumed: 'Assumed', target: 'Target', missing: 'Missing'};
+
+  const today = () => K().ymd(new Date());
+  const addDays = (s, n) => { const d = K().parse(s); d.setDate(d.getDate() + n); return K().ymd(d); };
+  const nice = (s) => K().parse(s).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
+  const days = () => (ctx && ctx.D.days) || [];
+  const row = (date) => days().find((r) => r.date === date) || null;
+  const nowIso = () => new Date().toISOString();
+  const store = {get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }};
+
+  // Save part of a day's row. The screen changes first; a failed save puts it back and says so.
+  async function save(date, patch, msg) {
+    const D = ctx.D; if (!D.days) D.days = [];
+    let r = row(date); const before = r ? JSON.parse(JSON.stringify(r)) : null;
+    if (!r) { r = {date, commitments: [], hard_day: false}; D.days.push(r); }
+    const at = nowIso();
+    Object.assign(r, patch, {updated_at: at});
+    draw();
+    const {error} = await ctx.sb.from('day_log').upsert(Object.assign({user_id: ctx.user.id, date}, patch, {updated_at: at}), {onConflict: 'user_id,date'});
+    if (error) {
+      if (before) { Object.keys(r).forEach((k) => delete r[k]); Object.assign(r, before); } else D.days.splice(D.days.indexOf(r), 1);
+      ctx.toast('Not saved: ' + error.message); draw(); return false;
+    }
+    if (msg) ctx.toast(msg);
+    return true;
+  }
+
+  // ---------- Today ----------
+  function plan() { try { return window.HQ_PLAN.build(); } catch (e) { return {kind: 'off', plan: {bed: ''}, rows: []}; } }
+  function firstTask() { try { const t = window.HQ_PLAN.openTasks(today()); return t[0] ? t[0].task : ''; } catch (e) { return ''; } }
+  function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
+
+  function card(title, sub, cls) {
+    const c = el('div', 'panel pw-card' + (cls ? ' ' + cls : '')), h = el('div', 'td-h pw-h');
+    h.append(el('h2', '', title)); c.append(h);
+    if (sub) c.append(el('p', 'pw-sub', sub));
+    return {c, h};
+  }
+  function chips(list, sel, multi, onPick) {
+    const w = el('div', 'pw-chips');
+    list.forEach(([k, l]) => {
+      const on = multi ? sel.has(k) : sel === k;
+      const b = btn(l, 'pw-chip', () => onPick(k)); b.setAttribute('aria-pressed', String(on)); w.append(b);
+    });
+    return w;
+  }
+
+  function threeCard(t, r, P) {
+    const approved = !!(r && r.approved_at), hard = !!(r && r.hard_day);
+    const all = approved || hard ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask())));
+    const list = all.filter((x) => !x.displaced), kept = all.filter((x) => x.displaced);
+    const {c, h} = card(hard ? 'Hard day' : 'Today’s three',
+      hard ? (r.hard_reason ? label(HARD, r.hard_reason) + ' · ' : '') + 'The minimum, and a check-in tonight.' : approved ? '' : 'Suggested from today’s plan. Tap one to change it, then approve.');
+    if (approved && !hard) h.append(btn('Hard day', 'link pw-hl', () => hardSheet(t, P)));
+    if (hard) h.append(btn('Back to the normal day', 'link pw-hl', () => save(t, {hard_day: false, hard_reason: null, approved_at: null, commitments: []})));
+    const ul = el('ul', 'pw-three');
+    list.forEach((it, i) => {
+      const li = el('li', 'pw-c' + (it.status === 'done' ? ' is-done' : ''));
+      const dot = btn('', 'pw-dot'); dot.setAttribute('aria-label', (it.status === 'done' ? 'Not done: ' : 'Done: ') + it.text);
+      dot.disabled = !approved;
+      dot.addEventListener('click', () => {
+        const cs = list.map((x, j) => (j === i ? Object.assign({}, x, {status: x.status === 'done' ? null : 'done'}) : x)).concat(kept);
+        save(t, {commitments: cs});
+      });
+      const tx = btn('', 'pw-ct'); tx.append(el('span', 'pw-cn', it.text)); if (it.at) tx.append(el('span', 'pw-ca', it.at));
+      tx.addEventListener('click', () => editSheet(t, list, i, approved, kept));
+      li.append(dot, tx); ul.append(li);
+    });
+    c.append(ul);
+    // The day changed after the three were set (a shift was added, moved or removed): suggest a new three, and ask first
+    if (approved && !hard && r.mode && P.kind && r.mode !== P.kind) {
+      const ch = el('div', 'pw-chg');
+      ch.append(el('p', 'pw-p', 'Your day changed after you set these: it is now “' + ((P.plan && P.plan.label) || P.kind) + '”. Want a new three that fit it? What the shift pushes out is recorded as a work clash, not a miss.'));
+      const fb = el('div', 'pw-f');
+      fb.append(btn('Use a new three', 'btn primary', () => {
+        // Keep what's done; fill the rest from the new plan, skipping areas already done; what the shift pushed out is a work clash
+        const done = list.filter((x) => x.status === 'done'), areas = new Set(done.map((x) => x.area));
+        const fresh = K().proposeThree(P.rows, P.kind, firstTask()).filter((x) => !areas.has(x.area)).slice(0, Math.max(1, 3 - done.length)).map((x, j) => Object.assign({}, x, {id: 'n' + Date.now() + j}));
+        const out = list.filter((x) => x.status !== 'done').map((x) => Object.assign({}, x, {status: 'conflict', displaced: true}));
+        save(t, {mode: P.kind, commitments: done.concat(fresh, kept, out)}, 'New three for the new day.');
+      }), btn('Keep mine', 'btn', () => save(t, {mode: P.kind})));
+      ch.append(fb); c.append(ch);
+    }
+    if (kept.length) c.append(el('p', 'pw-sub', 'Pushed out by a shift today: ' + kept.map((x) => x.text).join(' · ') + '. Recorded as a work clash.'));
+    if (!approved && !hard) {
+      const f = el('div', 'pw-f');
+      f.append(btn('Looks right', 'btn primary', () => { delete draft['three' + t]; save(t, {mode: P.kind, commitments: list, approved_at: nowIso()}, 'Today’s three are set.'); }),
+        btn('Hard day', 'btn', () => hardSheet(t, P)));
+      c.append(f);
+    }
+    return c;
+  }
+  function editSheet(t, list, i, approved, kept) {
+    const U = window.HQ_UI, w = el('div'), f = U.field('Commitment', 'text', 'text', list[i].text), a = U.field('When (optional)', 'at', 'text', list[i].at || '');
+    w.append(f, a);
+    let sh;
+    const done = (cs) => { sh.close(); if (approved) save(t, {commitments: cs.concat(kept || [])}); else { draft['three' + t] = cs; draw(); } };
+    sh = U.sheet('Change it', w, {actions: [
+      btn('Remove', 'btn', () => done(list.filter((_, j) => j !== i))),
+      btn('Save', 'btn primary', () => { const v = U.values(w); if (!v.text) return; done(list.map((x, j) => (j === i ? Object.assign({}, x, {text: v.text, at: v.at}) : x))); })
+    ]});
+  }
+  function hardSheet(t, P) {
+    const U = window.HQ_UI, w = el('div', 'pw-sheet');
+    let reason = null;
+    w.append(el('p', 'pw-sub', 'Today shrinks to the minimum: food and water, one small step for Economics, sleep. You still check in tonight. Nothing else counts against you.'),
+      el('p', 'pw-q', 'What’s going on? (optional)'));
+    const holder = el('div'); w.append(holder);
+    const paint = () => holder.replaceChildren(chips(HARD, reason, false, (k) => { reason = reason === k ? null : k; paint(); }));
+    paint();
+    let sh;
+    sh = U.sheet('Hard day', w, {noFocus: true, actions: [btn('Make it a hard day', 'btn primary', () => {
+      sh.close();
+      save(t, {hard_day: true, hard_reason: reason, mode: P.kind, commitments: K().minimumDay(reason, P.plan && P.plan.bed), approved_at: nowIso()}, 'Hard day. Just the minimum today.');
+    })]});
+  }
+
+  function checkinCard(date, when, r) {
+    // st holds only what was tapped here; anything not tapped shows (and saves) the status already on the commitment
+    const d = draft['ci' + date] || (draft['ci' + date] = {st: {}, bl: new Set((r && r.blockers) || []), en: (r && r.energy) || null, ph: r ? r.phone_out : null, note: (r && r.note) || ''});
+    const morning = when === 'morning';
+    const {c, h} = card(morning ? 'Yesterday isn’t checked in' : 'How did today go?', 'About two minutes. Anything left blank stays “not reported”, never “done”.', 'pw-ci');
+    if (morning) h.append(btn('Not now', 'link pw-hl', () => { store.set('hq_pw_skip_ci_' + date, '1'); draw(); }));
+    (r && r.commitments || []).forEach((cm) => {
+      const g = el('div', 'pw-row'); g.append(el('div', 'pw-rl', cm.text));
+      const seg = el('div', 'pw-seg pw-seg6'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', cm.text);
+      const cur = () => (cm.id in d.st ? d.st[cm.id] : cm.status || null);
+      STAT.forEach(([k, l]) => { const b = btn(l, 'pw-s pw-s-' + k, () => { d.st[cm.id] = cur() === k ? null : k; draw(); }); b.setAttribute('aria-pressed', String(cur() === k)); seg.append(b); });
+      g.append(seg); c.append(g);
+    });
+    if (!(r && r.commitments && r.commitments.length)) c.append(el('p', 'pw-sub', 'No commitments were set for this day. Energy and a line are still worth a few seconds.'));
+    c.append(el('p', 'pw-q', 'What got in the way? (optional)'), chips(BLOCK, d.bl, true, (k) => { if (d.bl.has(k)) d.bl.delete(k); else d.bl.add(k); draw(); }));
+    const en = el('div', 'pw-en'); en.append(el('span', 'pw-q', 'Energy'));
+    const eg = el('div', 'pw-seg'); eg.setAttribute('role', 'group'); eg.setAttribute('aria-label', 'Energy, 1 to 5');
+    [1, 2, 3, 4, 5].forEach((n) => { const b = btn(String(n), 'pw-s pw-n', () => { d.en = d.en === n ? null : n; draw(); }); b.setAttribute('aria-pressed', String(d.en === n)); eg.append(b); });
+    en.append(eg); c.append(en);
+    const nl = el('label', 'pw-line'); const ni = el('input'); ni.type = 'text'; ni.maxLength = 200; ni.placeholder = 'One honest line (optional)'; ni.value = d.note; ni.addEventListener('input', () => { d.note = ni.value; });
+    nl.append(ni); c.append(nl);
+    if (!morning) {
+      const pl = el('label', 'pw-chk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!d.ph; cb.addEventListener('change', () => { d.ph = cb.checked; });
+      pl.append(cb, el('span', '', 'Phone charging outside the bedroom tonight')); c.append(pl);
+    }
+    const f = el('div', 'pw-f');
+    f.append(btn('Save check-in', 'btn primary', async () => {
+      const cs = (r && r.commitments || []).map((x) => Object.assign({}, x, {status: x.id in d.st ? d.st[x.id] : x.status || null}));
+      const ok = await save(date, {commitments: cs, blockers: [...d.bl], energy: d.en, note: d.note.trim() || null, phone_out: morning ? (r ? r.phone_out : null) : !!d.ph, debrief_at: nowIso()}, 'Checked in.');
+      if (ok) delete draft['ci' + date];
+    }));
+    c.append(f);
+    return c;
+  }
+
+  const hm = (v) => { v = String(v || '').trim(); if (!v) return null; const m = v.match(/^(\d{1,2})(?::(\d{1,2}))?$/); if (!m) return NaN; const h = +m[1], mm = +(m[2] || 0); return mm > 59 ? NaN : h * 60 + mm; };
+  function numbersCard(t, r) {
+    const {c, h} = card('This morning', 'Ten seconds. Skip anything you don’t know.', 'pw-num');
+    h.append(btn('Skip today', 'link pw-hl', () => { store.set('hq_pw_skip_n_' + t, '1'); draw(); }));
+    const y = row(addDays(t, -1));
+    const g = el('div', 'pw-grid');
+    const f = (lab, name, type, val, ph) => { const l = el('label', 'pw-fld'); l.append(el('span', '', lab)); const i = el('input'); i.type = type; i.name = name; if (val != null) i.value = val; if (ph) i.placeholder = ph; if (type === 'number') { i.step = '0.1'; i.inputMode = 'decimal'; } l.append(i); g.append(l); return i; };
+    const bed = f('Bed last night', 'bed', 'time', r && r.bed), wake = f('Up this morning', 'wake', 'time', r && r.wake);
+    const st = f('Screen time yesterday', 'st', 'text', y && y.screen_total_min != null ? Math.floor(y.screen_total_min / 60) + ':' + String(y.screen_total_min % 60).padStart(2, '0') : '', 'h:mm');
+    const ss = f('Of it social', 'ss', 'text', y && y.screen_social_min != null ? Math.floor(y.screen_social_min / 60) + ':' + String(y.screen_social_min % 60).padStart(2, '0') : '', 'h:mm');
+    const kg = f('Weight, kg (optional)', 'kg', 'number', r && r.weight_kg, 'kg');
+    [st, ss].forEach((i) => { i.inputMode = 'numeric'; });
+    c.append(g);
+    const n = days().filter((x) => x.screen_total_min != null).length;
+    c.append(el('p', 'pw-sub', 'Screen time: Settings › Screen Time on your iPhone. Weigh in the same way each morning. ' + (n < 7 ? 'Baseline: ' + n + ' of 7 days entered.' : 'Baseline done; keep entering it to see the trend.')));
+    const fo = el('div', 'pw-f');
+    fo.append(btn('Save', 'btn primary', async () => {
+      const a = hm(st.value), b = hm(ss.value), w = kg.value ? +kg.value : null;
+      if (Number.isNaN(a) || Number.isNaN(b)) { ctx.toast('Screen time looks like 3:20 (hours:minutes).'); return; }
+      if (w != null && (w < 30 || w > 200)) { ctx.toast('That weight looks off: kilograms, please.'); return; }
+      if (a != null && b != null && b > a) { ctx.toast('Social can’t be more than the total.'); return; }
+      const ok = await save(t, {bed: bed.value || null, wake: wake.value || null, weight_kg: w});
+      if (ok && (a != null || b != null)) await save(addDays(t, -1), {screen_total_min: a, screen_social_min: b});
+      if (ok) ctx.toast('Saved.');
+    }));
+    c.append(fo);
+    return c;
+  }
+
+  function returnCard(t, g, P) {
+    const d = draft['back' + t] || (draft['back' + t] = {why: null});
+    const {c} = card('Welcome back', null, 'pw-back');
+    c.append(el('p', 'pw-p', 'Nothing was reported from ' + nice(g.from) + ' to ' + nice(g.to) + ' (' + g.missing + ' days). Those days stay in your history as not reported. Nothing was deleted, and none of it is waiting on today’s list.'));
+    const late = lateTasks();
+    if (late) c.append(el('p', 'pw-sub', late + (late === 1 ? ' late school task is' : ' late school tasks are') + ' parked in School. Pick them up from there when you’re ready; they aren’t added to today.'));
+    c.append(el('p', 'pw-q', 'What got in the way? (optional, it helps find what to change)'), chips(BACK, d.why, false, (k) => { d.why = d.why === k ? null : k; draw(); }));
+    const f = el('div', 'pw-f');
+    f.append(btn('Restart with a light day', 'btn primary', () => { delete draft['back' + t]; save(t, {return_reason: d.why, return_at: nowIso(), hard_day: true, hard_reason: 'restart', mode: P.kind, commitments: K().minimumDay('restart', P.plan && P.plan.bed), approved_at: nowIso()}, 'Light day. One step at a time.'); }),
+      btn('Normal day', 'btn', () => { delete draft['back' + t]; save(t, {return_reason: d.why, return_at: nowIso()}); }));
+    c.append(f);
+    return c;
+  }
+
+  function renderToday() {
+    const root = document.getElementById('pw-today'); if (!root || !ctx) return;
+    const t = today(), hr = new Date().getHours(), r = row(t), P = plan(), parts = [];
+    const g = K().reportGap(days(), t);
+    if (g.back && !(r && r.return_at)) parts.push(returnCard(t, g, P));
+    const tg = K().checkinTarget(hr, t);
+    let ci = null;
+    if (tg) {
+      const tr = row(tg.date);
+      const due = !(tr && tr.debrief_at) && (tg.when === 'evening' || (tr && tr.approved_at)) && !(tg.when === 'morning' && store.get('hq_pw_skip_ci_' + tg.date));
+      if (due) ci = checkinCard(tg.date, tg.when, tr);
+    }
+    if (ci && tg.when !== 'evening') parts.push(ci);
+    if (ci && tg.when === 'evening') parts.push(ci);
+    parts.push(threeCard(t, r, P));
+    if (hr >= 4 && hr < 15 && !(r && (r.bed || r.wake)) && !store.get('hq_pw_skip_n_' + t)) parts.push(numbersCard(t, r));
+    root.replaceChildren(...parts);
+    const tv = document.getElementById('today'); if (tv) tv.classList.toggle('pw-hard', !!(r && r.hard_day));
+  }
+
+  // ---------- Life tab ----------
+  function profile() { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === 'profile'); return (s && Array.isArray(s.value)) ? s.value : []; }
+  async function saveProfile(list) {
+    const D = ctx.D, s = D.settings.find((x) => x.key === 'profile'), before = s ? s.value : null;
+    if (s) s.value = list; else D.settings.push({key: 'profile', value: list});
+    draw();
+    const {error} = await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'profile', value: list}, {onConflict: 'user_id,key'});
+    if (error) { if (s) s.value = before; ctx.toast('Not saved: ' + error.message); draw(); return; }
+    ctx.toast('Saved.');
+  }
+  function factSheet(i) {
+    const U = window.HQ_UI, list = profile(), f = i == null ? {id: 'f' + Date.now(), area: 'You', k: '', v: '', s: 'said'} : list[i];
+    const w = el('div');
+    w.append(U.field('What', 'k', 'text', f.k), U.field('Value', 'v', 'textarea', f.v, {rows: 3}),
+      U.field('Area', 'area', 'select', null, {options: ['You', 'Body', 'Food', 'Sleep', 'Screen', 'Work', 'School', 'Business', 'Life'].map((a) => [a, a])}),
+      U.field('This is', 's', 'select', null, {options: Object.entries(STATUS)}));
+    w.querySelector('[name=area]').value = f.area; w.querySelector('[name=s]').value = f.s;
+    let sh;
+    const acts = [btn('Save', 'btn primary', () => { const v = U.values(w); if (!v.k) return; sh.close(); const nf = Object.assign({}, f, v, {s: v.v ? (v.s === 'missing' ? 'said' : v.s) : 'missing'}); const nl = list.slice(); if (i == null) nl.push(nf); else nl[i] = nf; saveProfile(nl); })];
+    if (i != null) acts.unshift(btn('Remove', 'btn', () => { sh.close(); saveProfile(list.filter((_, j) => j !== i)); }));
+    sh = U.sheet(i == null ? 'Add a fact' : 'Correct it', w, {actions: acts});
+  }
+
+  function renderLife() {
+    const root = document.getElementById('life-root'); if (!root || !ctx) return;
+    if (document.getElementById('life').hidden) return;
+    const t = today(), all = days(), parts = [];
+    const lead = el('div', 'panel pw-lead');
+    lead.append(el('h2', '', 'Life'), el('p', 'pw-sub', 'What actually happened, from what you entered. Nothing here is guessed, and nothing is a score of you.'));
+    parts.push(lead);
+
+    // Check-ins, last 14 days
+    const s14 = el('section', 'pw-sec'); s14.append(el('h3', 'pw-h3', 'Last 14 days'));
+    const strip = el('ol', 'pw-strip');
+    for (let i = 13; i >= 0; i--) {
+      const d = addDays(t, -i), r = all.find((x) => x.date === d), rep = K().reported(r);
+      const st = r && r.hard_day ? 'hard' : r && r.debrief_at ? 'in' : rep ? 'set' : d === t ? 'today' : 'none';
+      const li = el('li', 'pw-d pw-d-' + st);
+      li.title = nice(d) + ': ' + ({hard: 'hard day', in: 'checked in', set: 'set, not checked in', today: 'today', none: 'not reported'})[st];
+      li.append(el('span', 'pw-dw', K().parse(d).toLocaleDateString('en-CA', {weekday: 'narrow'})), el('i', 'pw-dm'), el('span', 'pw-dd', String(+d.slice(8))));
+      strip.append(li);
+    }
+    s14.append(strip);
+    const hs = K().hardStats(all, t, 14);
+    const key = el('p', 'pw-sub', 'Filled: checked in · Ring: set but not checked in · H: hard day · Empty: not reported');
+    s14.append(key);
+    const lines = [];
+    lines.push('Reported on ' + hs.reported + ' of the last 14 days.');
+    if (hs.hard) lines.push(hs.hard + (hs.hard === 1 ? ' hard day' : ' hard days') + ': ' + Object.entries(hs.reasons).map(([k, n]) => label(HARD, k) + (n > 1 ? ' ×' + n : '')).join(', ') + '.');
+    const h30 = K().hardStats(all, t, 30);
+    if (h30.hard >= 3 && h30.sleepKnown >= 3) lines.push(h30.shortNight + ' of the ' + h30.sleepKnown + ' hard days with sleep entered came after a night under 6.5 hours. That is a link in your entries, not proof of a cause.');
+    const bl = {}; all.filter((r) => r.date >= addDays(t, -29)).forEach((r) => (r.blockers || []).forEach((b) => { bl[b] = (bl[b] || 0) + 1; }));
+    const top = Object.entries(bl).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 3) lines.push('Picked most often when something slipped (30 days): ' + label(BLOCK, top[0]) + ', ' + top[1] + ' times.');
+    lines.forEach((l) => s14.append(el('p', 'pw-p', l)));
+    parts.push(s14);
+
+    // Sleep, screen, weight: plain numbers from entries
+    const nums = el('section', 'pw-sec pw-nums');
+    const sl = all.filter((r) => r.date > addDays(t, -7)).map((r) => K().sleepHours(r.bed, r.wake)).filter((x) => x != null);
+    const ph = all.filter((r) => r.date > addDays(t, -7) && r.phone_out != null);
+    const sc = all.filter((r) => r.screen_total_min != null).slice(-7);
+    const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    const hmS = (m) => Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0');
+    const box = (k, v, s) => { const b = el('div', 'pw-nb'); b.append(el('span', 'pw-nk', k), el('b', 'pw-nv', v), el('span', 'pw-ns', s)); return b; };
+    nums.append(
+      box('Sleep · 7 nights', sl.length ? (Math.round(avg(sl) * 10) / 10) + ' h' : '—', sl.length ? 'average of ' + sl.length + ' entered' + (ph.length ? ' · phone outside ' + ph.filter((r) => r.phone_out).length + ' of ' + ph.length : '') : 'enter bed and wake in the morning'),
+      box('Screen time', sc.length ? hmS(avg(sc.map((r) => r.screen_total_min))) : '—', sc.length ? (sc.length < 7 ? 'baseline ' + sc.length + ' of 7 days' : 'average, last 7 entered') + (sc.some((r) => r.screen_social_min != null) ? ' · social ' + hmS(avg(sc.filter((r) => r.screen_social_min != null).map((r) => r.screen_social_min))) : '') : 'baseline: 7 days of entries'),
+      (() => {
+        const w = all.filter((r) => r.weight_kg != null), last = w[w.length - 1];
+        const g0 = ((ctx.D.gym) || []).filter((r) => r.bodyweight_lbs).slice(-1)[0];
+        const pr = profile().find((f) => f.id === 'weight');
+        return box('Weight', last ? (+last.weight_kg).toFixed(1) + ' kg' : '62 kg', last ? w.length + ' morning weigh-in' + (w.length === 1 ? '' : 's') + ', latest ' + nice(last.date) : 'self-reported' + (g0 ? ' · logged ' + (g0.bodyweight_lbs * 0.4536).toFixed(1) + ' kg on ' + nice(g0.date) : '') + (pr ? '' : ''));
+      })());
+    parts.push(nums);
+
+    // Profile
+    const sp = el('section', 'pw-sec'); const hh = el('div', 'pw-h'); hh.append(el('h3', 'pw-h3', 'Profile'), btn('Add a fact', 'link pw-hl', () => factSheet(null))); sp.append(hh);
+    sp.append(el('p', 'pw-sub', 'Everything HQ plans from. Tap a line to correct it. Each one says where it comes from.'));
+    const list = profile(), areas = [...new Set(list.map((f) => f.area))];
+    const miss = list.filter((f) => f.s === 'missing');
+    if (miss.length) sp.append(el('p', 'pw-p pw-miss', 'Missing: ' + miss.map((f) => f.k).join(' · ')));
+    areas.forEach((a) => {
+      const g = el('div', 'pw-pg'); g.append(el('h4', 'pw-pa', a));
+      const ul = el('ul', 'pw-facts');
+      list.forEach((f, i) => {
+        if (f.area !== a) return;
+        const li = el('li'), b = btn('', 'pw-fact');
+        b.append(el('span', 'pw-fk', f.k), el('span', 'pw-fv', f.v || 'Missing · tap to add'), el('span', 'pw-fs pw-fs-' + f.s, STATUS[f.s] || f.s));
+        b.addEventListener('click', () => factSheet(i)); li.append(b); ul.append(li);
+      });
+      g.append(ul); sp.append(g);
+    });
+    parts.push(sp);
+    root.replaceChildren(...parts);
+  }
+
+  function draw() { try { renderToday(); } catch (e) { console.error(e); } try { renderLife(); } catch (e) { console.error(e); } }
+  window.HQ_LIFE = {render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+})();

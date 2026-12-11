@@ -1087,8 +1087,9 @@
     if (calc && calc.monthsTo && targets.length) {
       const keep = () => { try { localStorage.setItem('hq_sim3', JSON.stringify(simS)); } catch (e) { /* private mode: the simulator just isn't remembered */ } };
       const now = new Date(), Y0 = now.getFullYear(), M0 = now.getMonth();
-      const yearAt = (m) => new Date(Y0, M0 + m, 1).getFullYear();
-      const span = (m) => { if (m === Infinity) return 'more than 100 years'; if (!m) return 'already there'; const y = Math.floor(m / 12), r = m % 12; return y ? y + (y === 1 ? ' year' : ' years') + (r && y < 5 ? ' ' + r + ' mo' : '') : r + (r === 1 ? ' month' : ' months'); };
+      // One date source for the year, the span and the comparisons (calc.reachDate, calc.dur, calc.moveLabel; tested)
+      const yearAt = (m) => calc.reachDate(m, now).getFullYear(), span = calc.dur;
+      const monthAt = (m) => calc.reachDate(m, now).toLocaleDateString('en-CA', {month: 'long', year: 'numeric'});
       const pc = (g) => (Math.round(g * 1000) / 10) + '%', ax = (v) => (v ? big(v) : '$0');
       // Long-term money only: the TFSA. The savings share of each cheque is for the move and gets spent, so it is not counted by default.
       // Pace now = the TFSA share of a typical cheque (26 a year). "All you save" adds the savings share, for comparison.
@@ -1105,8 +1106,12 @@
         const w = el('div', 'gq-sm-in'), top = el('div', 'gq-sm-it'), v = el('b'), r = el('input');
         r.type = 'range'; r.min = min; r.max = max; r.step = step; r.setAttribute('aria-label', label);
         top.append(el('span', '', label), v); w.append(top, r); if (foot) w.append(foot);
-        const show = () => { v.textContent = fmt(simS[key]); r.value = fromV(simS[key]); r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%'); };
-        r.addEventListener('input', () => { simS[key] = toV(+r.value); keep(); draw(); });
+        // While it is being dragged the thumb stays where the finger is; it snaps to the value when let go
+        let held = false;
+        const show = () => { v.textContent = fmt(simS[key]); if (!held) r.value = fromV(simS[key]); r.style.setProperty('--p', ((r.value - min) / (max - min) * 100) + '%'); };
+        r.addEventListener('input', () => { held = true; simS[key] = toV(+r.value); keep(); draw(); });
+        r.addEventListener('change', () => { held = false; show(); });
+        r.addEventListener('blur', () => { if (held) { held = false; show(); } });
         return {w, show};
       };
       // The monthly slider is finer at the low end: $0 to $1,000 in $25 steps over the first half, up to $20,000 over the rest
@@ -1116,6 +1121,10 @@
       const chip = (txt, v) => { const b = el('button', 'gq-sm-chip', txt); b.type = 'button'; b.addEventListener('click', () => { simS.add = v; keep(); draw(); }); return b; };
       const CH = [paceNow && ['TFSA now · ' + money(paceNow), paceNow], paceAll && ['All you save · ' + money(paceAll), paceAll], ['$1,000', 1000], ['$5,000', 5000]].filter(Boolean).filter((c, i, a) => a.findIndex((d) => d[1] === c[1]) === i);
       CH.forEach(([t, v]) => chips.append(chip(t, v)));
+      // Back to my pace: the TFSA share of a typical cheque, no yearly raise, 5% growth
+      const reset = el('button', 'gq-sm-chip gq-sm-reset', 'Back to my pace'); reset.type = 'button';
+      reset.addEventListener('click', () => { simS.add = paceNow || 500; simS.r = 0; simS.g = 0.05; keep(); draw(); });
+      chips.append(reset);
       const how = el('p', 'gq-sm-how', perMo ? 'A typical cheque is about ' + money(r50(C.typical)) + ' after tax, so about ' + money(r50(perMo)) + ' a month. ' + SP.tfsa + '% goes to the TFSA. The ' + SP.save + '% savings share is for the move, so it is left out unless you pick All you save.' : '');
       const chw = el('div'); chw.append(chips, how); const sAdd = slider('Into investments each month', 0, 100, 0.5, toAdd, fromAdd, (v) => money(v), 'add', chw);
       const sR = slider('Raise it each year', 0, 20, 1, (v) => v / 100, (v) => Math.round(v * 100), (v) => (v ? '+' + pc(v) : 'None'), 'r');
@@ -1139,7 +1148,8 @@
         let g = '';
         for (let v = 0; v <= top * 1.001; v += stp) g += '<line class="gl" x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text class="yl" x="' + (L - 10) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + ax(v) + '</text>';
         const every = ph ? (yrs <= 12 ? 4 : yrs <= 30 ? 10 : 20) : yrs <= 12 ? 2 : yrs <= 35 ? 5 : 10;
-        for (let y = 0; y <= yrs; y += every) g += '<text class="xl" x="' + X(y * 12).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + (Y0 + y) + '</text>';
+        // Year labels sit on January 1 of each year (month index 12·j − this month), not on this month a year later
+        for (let yr = Y0 + 1; 12 * (yr - Y0) - M0 <= n; yr++) { if ((yr - Y0) % every) continue; g += '<text class="xl" x="' + X(12 * (yr - Y0) - M0).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + yr + '</text>'; }
         const d = pts.map(([k, v], i) => (i ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
         g += '<path class="ar" d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0).toFixed(1) + ' L' + X(0) + ' ' + Y(0).toFixed(1) + 'z"/><path class="cv" d="' + d + '"/>';
         // Every road stop the line crosses gets a dot; names only where there is room, and always for the one you picked
@@ -1170,10 +1180,11 @@
       const draw = () => {
         const tg = T(), mo = mTo(tg.amount), yrs = Math.max(10, Math.min(60, mo === Infinity ? 40 : Math.ceil(mo / 12) + 3));
         sAdd.show(); sR.show(); sG.show();
-        [...chips.children].forEach((b, i) => b.setAttribute('aria-pressed', String(CH[i][1] === simS.add)));
+        [...chips.children].forEach((b, i) => { if (CH[i]) b.setAttribute('aria-pressed', String(CH[i][1] === simS.add)); });
+        reset.hidden = simS.add === (paceNow || 500) && !simS.r && simS.g === 0.05;
         aEye.textContent = tg.name + ' · ' + big(tg.amount);
         aYear.textContent = mo === Infinity ? 'Not yet' : String(yearAt(mo));
-        aSub.textContent = mo === Infinity ? 'Not within 100 years at this pace' : mo ? span(mo) + ' from now' : 'Already there';
+        aSub.textContent = mo === Infinity ? 'Not within 100 years at this pace' : mo ? monthAt(mo) + ' · ' + span(mo) + ' from now' : 'Already there';
         const put = calc.grow(0, simS.add, 0, Math.min(mo, 1200), simS.r);
         aLine.textContent = mo === Infinity || !mo ? '' : 'You would put in about ' + big(Math.round(put)) + '. Growth adds the other ' + big(Math.max(0, Math.round(tg.amount - start - put))) + '.';
         const end = drawChart(yrs, tg);
@@ -1196,9 +1207,9 @@
           ['Growth 2 points higher', {add: simS.add, g: simS.g + 0.02, r: simS.r}],
         ];
         wl.replaceChildren(...alt.map(([n, o]) => {
-          const m = mTo(tg.amount, o), r = el('div', 'gq-sm-wr'), diff = base === Infinity || m === Infinity ? null : Math.round((base - m) / 12);
+          const m = mTo(tg.amount, o), r = el('div', 'gq-sm-wr'), diff = base === Infinity || m === Infinity ? null : base - m;
           const right = el('span', 'gq-sm-wv'); right.append(el('b', '', m === Infinity ? 'Not yet' : String(yearAt(m))));
-          right.append(el('small', 'gq-sm-d' + (diff > 0 ? ' up' : diff < 0 ? ' dn' : ''), diff == null ? (m === Infinity && base !== Infinity ? 'later than 100 years' : base === Infinity && m !== Infinity ? 'gets you there' : '') : diff > 0 ? diff + (diff === 1 ? ' year' : ' years') + ' sooner' : diff < 0 ? -diff + (diff === -1 ? ' year' : ' years') + ' later' : 'about the same'));
+          right.append(el('small', 'gq-sm-d' + (diff > 0 ? ' up' : diff < 0 ? ' dn' : ''), calc.moveLabel(base, m)));
           r.append(el('span', 'gq-sm-wk', n), right); return r;
         }));
         fine.textContent = 'Starts from the ' + money(start) + ' in your TFSA today (savings for the move are left out). Money goes in at the end of each month and grows at ' + pc(simS.g) + ' a year; use an after-inflation rate to read every figure in today’s dollars. No taxes, no withdrawals, and the business-income stops on the road are left out. Arithmetic, not advice: real returns go up and down. Nothing here changes your plan or your accounts.';

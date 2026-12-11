@@ -228,5 +228,82 @@
     return hi;
   }
 
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, G};
+  // Simulator dates and spans (v141). One source for "when" and "how long", so the year, the span and the comparisons always agree.
+  // m = whole months from now (Infinity = not within 100 years). The month a target is reached is this month + m.
+  function reachDate(m, now) { const d = now || new Date(); return m === Infinity ? null : new Date(d.getFullYear(), d.getMonth() + m, 1); }
+  function dur(m) {
+    if (m === Infinity) return 'more than 100 years';
+    if (!m) return 'this month';
+    const y = Math.floor(m / 12), r = m % 12;
+    const ys = y ? y + (y === 1 ? ' year' : ' years') : '', rs = r ? r + (r === 1 ? ' month' : ' months') : '';
+    return ys && rs ? ys + ' ' + rs : ys || rs;
+  }
+  // How a choice moves the date: base and m are months from now
+  function moveLabel(base, m) {
+    if (base === Infinity && m === Infinity) return 'still not within 100 years';
+    if (m === Infinity) return 'not within 100 years';
+    if (base === Infinity) return 'gets you there';
+    const d = base - m;
+    return d === 0 ? 'same month' : dur(Math.abs(d)) + (d > 0 ? ' sooner' : ' later');
+  }
+
+  // ---------- Project William, Phase A1 (v141) ----------
+  // Pure helpers for the day's three commitments, the minimum day, check-ins and the return protocol. Tested.
+  const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+  // Three commitments suggested from the day's plan rows: Economics, body, food. Always editable before they are approved.
+  function proposeThree(rows, kind, task) {
+    const shiftDay = /^shift/.test(kind || '');
+    const study = (rows || []).find((r) => r.type === 'study'), move = (rows || []).find((r) => r.type === 'move'), pack = (rows || []).find((r) => r.key === 'pack');
+    const t = task ? String(task).replace(/^Late: /, '') : '';
+    return [
+      {id: 'c1', area: 'econ', text: 'Economics · ' + (t || (study ? 'next lesson' : '20 minutes')), at: study ? study.time : (shiftDay ? 'After work' : ''), status: null},
+      {id: 'c2', area: 'body', text: move ? move.what : shiftDay ? 'Stretch · 10 min' : 'Move · 45 min (gym, run or walk)', at: move ? move.time : '', status: null},
+      {id: 'c3', area: 'food', text: shiftDay ? 'Eat before work, pack food and water' : 'Three real meals', at: pack ? pack.time : '', status: null}
+    ];
+  }
+  // The minimum day: food and water, one small study step (none when sick), sleep. Accountability stays: it still gets a check-in.
+  function minimumDay(reason, bed) {
+    return [
+      {id: 'm1', area: 'food', text: 'Eat three times, drink water', at: '', status: null},
+      reason === 'sick' ? {id: 'm2', area: 'rest', text: 'Rest. Economics waits until you’re better', at: '', status: null} : {id: 'm2', area: 'econ', text: 'Economics · 20 minutes, one small step', at: '', status: null},
+      {id: 'm3', area: 'sleep', text: 'In bed by ' + (bed || 'your usual time'), at: '', status: null}
+    ];
+  }
+  // A day counts as reported when it was checked in, or its commitments were approved, or any commitment has a status.
+  const reported = (r) => !!r && (!!r.debrief_at || !!r.approved_at || (r.commitments || []).some((c) => c && c.status));
+  // Return protocol: days with nothing reported since the last reported day, up to yesterday. Shown from 3 days.
+  function reportGap(days, t) {
+    const rows = (days || []).filter((r) => r.date < t).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const last = [...rows].reverse().find(reported);
+    if (!last) return {last: null, missing: 0, from: null, to: null, back: false};
+    const from = addD(last.date, 1), to = addD(t, -1);
+    let missing = 0; for (let d = from; d <= to; d = addD(d, 1)) missing++;
+    return {last: last.date, missing, from: missing ? from : null, to: missing ? to : null, back: missing >= 3};
+  }
+  // Which day the check-in is for, by the hour: after midnight it is still last night's day (late shifts end at 00:30),
+  // in the evening it is today, in the morning it offers yesterday until noon, then it rests.
+  function checkinTarget(h, t) {
+    if (h < 5) return {date: addD(t, -1), when: 'late'};
+    if (h >= 19) return {date: t, when: 'evening'};
+    if (h < 12) return {date: addD(t, -1), when: 'morning'};
+    return null;
+  }
+  // Hours between bed and wake ("HH:MM"), across midnight
+  function sleepHours(bed, wake) {
+    if (!/^\d{1,2}:\d{2}$/.test(bed || '') || !/^\d{1,2}:\d{2}$/.test(wake || '')) return null;
+    const m = (x) => { const [h, mm] = x.split(':').map(Number); return h * 60 + mm; };
+    let d = m(wake) - m(bed); if (d <= 0) d += 1440;
+    return Math.round(d / 6) / 10;
+  }
+  // Hard days in the window, their reasons, and how many followed a short night: counts from his own entries only
+  function hardStats(days, t, n) {
+    const from = addD(t, -(n || 30) + 1), rows = (days || []).filter((r) => r.date >= from && r.date <= t);
+    const hard = rows.filter((r) => r.hard_day), reasons = {};
+    hard.forEach((r) => { const k = r.hard_reason || 'none given'; reasons[k] = (reasons[k] || 0) + 1; });
+    const withSleep = hard.map((r) => sleepHours(r.bed, r.wake)).filter((x) => x != null);
+    return {days: rows.length, hard: hard.length, reasons, sleepKnown: withSleep.length, shortNight: withSleep.filter((x) => x < 6.5).length,
+      reported: rows.filter(reported).length};
+  }
+
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, G};
 })();

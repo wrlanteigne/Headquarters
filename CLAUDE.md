@@ -93,11 +93,23 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 ## Goals › Simulator (v137)
 
+- **v141.** One date source for the year, the span and "What changes it" (`calc.reachDate`, `dur`, `moveLabel`), year labels on January 1, sliders don't jump under the finger (they snap on release), and a "Back to my pace" chip.
+
 - **Shape.** `.gq-sm`: one panel with three sliders on the left (each month, a yearly raise, growth a year) and the answer on the right (the picked stop, the year in large serif, how long from now, how much is put in versus grown). Then one chart that runs a few years past the picked stop, with a dot where the line crosses each road stop. Then the road at this pace (pick a stop to aim for) beside "What changes it" (the same stop under five other choices, in years sooner or later). Assumptions are one line of fine print.
 - **Starting values (v139).** It counts long-term money only: it starts from the TFSA (`C.inv.total_equity_cad`), and the monthly amount starts at the TFSA share of a typical cheque (`C.typical` × 26 ÷ 12 × `SPLIT.tfsa`), rounded to $50. The savings share is for spending (the move), so it is left out unless "All you save" is picked. A line under the chips shows how the pace was worked out.
 - **Maths.** `grow()` and `monthsTo()` in `calc.js` take an optional fifth argument, `raise`: the monthly amount goes up by that share every 12 months. Tested.
 - **Memory.** The three values and the picked stop are remembered on the device in `hq_sim3` (the older `hq_sim` and `hq_sim2` are removed). Nothing is written to Supabase.
 - The chart's size changes below 900px (a narrower drawing so the labels stay readable); it redraws when the width crosses that line.
+
+## Project William, Phase A1 (v141)
+
+- **What.** Today's three (suggested from the day plan, approved in one tap), the check-in (evening; after midnight it is still last night's day; the next morning offers yesterday until noon), the morning numbers (bed, wake, weight, yesterday's screen time), Hard day (optional reason, the day shrinks to `minimumDay()`, the plan and the next move are hidden, a check-in still happens), the return protocol (3+ days with nothing reported: says which days are missing, keeps them as not reported, offers a light restart; late school tasks stay parked in School), and the **Life** tab (last 14 days, sleep, screen time, weight, the profile).
+- **Files.** `life.js` (HQ_LIFE, new; listed in `sw.js`), logic in `calc.js`: `proposeThree`, `minimumDay`, `reported`, `reportGap`, `checkinTarget`, `sleepHours`, `hardStats`, plus the Simulator's `reachDate`, `dur`, `moveLabel`. All tested with made-up days. `app.js` exposes `window.HQ_PLAN = {build, openTasks}` and loads `day_log` (60 days) as `data.days`.
+- **Data.** Table `day_log` (one row per user and date; migration in `supabase/migrations/20261211_day_log.sql`), RLS like every table, no access for `anon`. The profile is `settings.profile`: a list of `{id, area, k, v, s}` where `s` is `said | data | assumed | target | missing`. Its contents live in Supabase only, never in this repo.
+- **Statuses.** `done`, `partly`, `missed`, `conflict` (Work clash: a shift took the time; not a failure), `moved` (chosen reschedule), `rest`. Blank stays not reported: nothing is ever assumed done.
+- **Day changed.** If the plan kind changes after the three were approved (a shift added, moved or removed), Today asks before replacing them: done ones stay, the rest become `conflict` with `displaced: true` (hidden from the three, shown in the check-in).
+- **Classes** start with `pw-`. Unsaved check-in taps live in memory (`draft`) so a background refresh never wipes them.
+- **Notifications** are prepared in `supabase/prepared/` (not applied, not deployed). See its README.
 
 ## Today (v134)
 

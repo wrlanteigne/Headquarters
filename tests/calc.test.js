@@ -186,5 +186,68 @@ test('what-if: growth compounds monthly', () => assert.ok(Math.abs(C.grow(1000, 
 test('what-if: months to a target', () => { assert.equal(C.monthsTo(0, 500, 0, 6000), 12); assert.equal(C.monthsTo(5000, 500, 0, 5000), 0); assert.equal(C.monthsTo(100, 0, 0, 1000), Infinity); });
 test('what-if: the month found is the first one that reaches the target', () => { const n = C.monthsTo(2000, 300, 0.05, 50000); assert.ok(C.grow(2000, 300, 0.05, n) >= 50000 && C.grow(2000, 300, 0.05, n - 1) < 50000); });
 
+// ---------- Simulator dates and spans (v141) ----------
+test('dur: months, years, both', () => {
+  assert.equal(C.dur(0), 'this month'); assert.equal(C.dur(1), '1 month'); assert.equal(C.dur(11), '11 months');
+  assert.equal(C.dur(12), '1 year'); assert.equal(C.dur(125), '10 years 5 months'); assert.equal(C.dur(Infinity), 'more than 100 years');
+});
+test('reachDate: counted from this month, across years', () => {
+  const now = new RealDate(2026, 11, 11);
+  const d = C.reachDate(125, now); assert.equal(d.getFullYear(), 2037); assert.equal(d.getMonth(), 4);
+  assert.equal(C.reachDate(1, now).getFullYear(), 2027); assert.equal(C.reachDate(Infinity, now), null);
+});
+test('reachDate and dur agree: the year shown is now + the span', () => {
+  const now = new RealDate(2026, 11, 11);
+  for (let m = 0; m < 600; m++) { const d = C.reachDate(m, now); assert.equal((d.getFullYear() - 2026) * 12 + d.getMonth() - 11, m); }
+});
+test('moveLabel: sooner, later, same, never', () => {
+  assert.equal(C.moveLabel(120, 114), '6 months sooner'); assert.equal(C.moveLabel(120, 135), '1 year 3 months later');
+  assert.equal(C.moveLabel(120, 120), 'same month'); assert.equal(C.moveLabel(120, Infinity), 'not within 100 years');
+  assert.equal(C.moveLabel(Infinity, 300), 'gets you there');
+});
+
+// ---------- Project William, Phase A1 (v141): made-up days ----------
+test('proposeThree: a shift day with a school task', () => {
+  const rows = [{key: 'study1', type: 'study', time: '9:15 am', what: 'School'}, {key: 'rest', type: 'move', time: '1:30 pm', what: 'Rest or walk · 30 min'}, {key: 'pack', time: '2:15 pm', what: 'Pack'}];
+  const c = C.proposeThree(rows, 'shiftPM', 'Late: Lesson 4 response');
+  assert.equal(c.length, 3); assert.equal(c[0].text, 'Economics · Lesson 4 response'); assert.equal(c[1].text, 'Rest or walk · 30 min'); assert.equal(c[2].at, '2:15 pm');
+  assert.ok(c.every((x) => x.status === null));
+});
+test('proposeThree: a day off with nothing due', () => {
+  const c = C.proposeThree([{key: 'study1', type: 'study', time: '7:30 am'}], 'off', '');
+  assert.equal(c[0].text, 'Economics · next lesson'); assert.equal(c[1].text, 'Move · 45 min (gym, run or walk)'); assert.equal(c[2].text, 'Three real meals');
+});
+test('minimumDay: keeps a check-in, drops study when sick', () => {
+  assert.equal(C.minimumDay('exhausted', '10:00 pm')[1].area, 'econ');
+  assert.equal(C.minimumDay('sick', '10:00 pm')[1].area, 'rest');
+  assert.equal(C.minimumDay('', '10:00 pm')[2].text, 'In bed by 10:00 pm');
+});
+test('reportGap: nothing reported for 4 days triggers the return protocol', () => {
+  const days = [{date: '2026-12-01', debrief_at: 'x'}, {date: '2026-12-02', approved_at: 'x'}, {date: '2026-12-04', commitments: [{status: null}]}];
+  const g = C.reportGap(days, '2026-12-07');
+  assert.equal(g.last, '2026-12-02'); assert.equal(g.missing, 4); assert.equal(g.from, '2026-12-03'); assert.equal(g.to, '2026-12-06'); assert.equal(g.back, true);
+});
+test('reportGap: yesterday reported, or never used, means no return protocol', () => {
+  assert.equal(C.reportGap([{date: '2026-12-06', commitments: [{status: 'done'}]}], '2026-12-07').back, false);
+  assert.equal(C.reportGap([], '2026-12-07').back, false);
+  assert.equal(C.reportGap([{date: '2026-12-04', debrief_at: 'x'}], '2026-12-07').missing, 2);
+});
+test('checkinTarget: after midnight it is still last night', () => {
+  assert.deepEqual(C.checkinTarget(0, '2026-12-13'), {date: '2026-12-12', when: 'late'});
+  assert.deepEqual(C.checkinTarget(20, '2026-12-13'), {date: '2026-12-13', when: 'evening'});
+  assert.deepEqual(C.checkinTarget(8, '2027-01-01'), {date: '2026-12-31', when: 'morning'});
+  assert.equal(C.checkinTarget(14, '2026-12-13'), null);
+});
+test('sleepHours: across midnight, same day, bad input', () => {
+  assert.equal(C.sleepHours('01:30', '10:00'), 8.5); assert.equal(C.sleepHours('22:15', '06:00'), 7.8); assert.equal(C.sleepHours('', '06:00'), null);
+});
+test('hardStats: reasons and short nights come only from entries', () => {
+  const days = [{date: '2026-12-01', hard_day: true, hard_reason: 'exhausted', bed: '02:00', wake: '07:00'},
+    {date: '2026-12-03', hard_day: true, hard_reason: 'exhausted'}, {date: '2026-12-05', hard_day: true, hard_reason: 'schedule', bed: '23:00', wake: '08:00'},
+    {date: '2026-12-06', debrief_at: 'x'}];
+  const h = C.hardStats(days, '2026-12-07', 30);
+  assert.equal(h.hard, 3); assert.deepEqual(h.reasons, {exhausted: 2, schedule: 1}); assert.equal(h.sleepKnown, 2); assert.equal(h.shortNight, 1); assert.equal(h.reported, 1);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

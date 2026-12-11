@@ -31,7 +31,7 @@
   // ---------- Supabase ----------
   const sb = window.supabase.createClient(C.url, C.key, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
   let user = null;
-  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: [], rgreq: [], todos: [], rgclaims: [], rgout: [], tickHist: []};
+  const data = {shifts: [], tasks: [], ticks: [], countdowns: [], accounts: [], paycheques: [], income: [], costs: [], expenses: [], attention: [], outreach: [], clients: [], log: [], invest: null, leads: [], docs: [], notes: [], settings: [], gym: [], focus: [], briefs: [], etsy: [], overnight: [], rgreq: [], todos: [], rgclaims: [], rgout: [], tickHist: [], days: []};
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -78,7 +78,7 @@
   let loadedAt = 0, fresh = false, loadSeq = 0;
   // One name per query below, in the same order
   const KEYS = ['shifts', 'tasks', 'ticks', 'countdowns', 'accounts', 'paycheques', 'income', 'costs', 'expenses', 'attention', 'outreach', 'clients', 'log', 'invest',
-    'leads', 'docs', 'notes', 'settings', 'gym', 'focus', 'briefs', 'etsy', 'overnight', 'rgreq', 'todos', 'rgclaims', 'rgout', 'tickHist'];
+    'leads', 'docs', 'notes', 'settings', 'gym', 'focus', 'briefs', 'etsy', 'overnight', 'rgreq', 'todos', 'rgclaims', 'rgout', 'tickHist', 'days'];
   async function load() {
     loadedAt = Date.now();
     const seq = ++loadSeq, uid = user && user.id;
@@ -117,13 +117,14 @@
         q('biz_todos', (x) => x.order('sort').order('created_at')),
         q('rebateguard_claims', (x) => x.order('created_at', {ascending: false}).limit(500)),
         all('rebateguard_outreach', (x) => x.order('id')),
-        q('day_ticks', (x) => x.eq('done', true).gte('date', addDays(today(), -45)).lt('date', today()))
+        q('day_ticks', (x) => x.eq('done', true).gte('date', addDays(today(), -45)).lt('date', today())),
+        q('day_log', (x) => x.gte('date', addDays(today(), -60)).order('date'))
       ]);
     } catch (e) { toast('HQ couldn’t reach the database. Showing the last saved copy.'); bootDone(); return; }
     // A newer refresh, or a lock, started while this one was on its way: drop this one
     if (seq !== loadSeq || !user || user.id !== uid) return;
     // A query that failed keeps what was already on screen. It never turns into an empty list.
-    const NAMES = {tasks: 'school tasks', ticks: 'today’s ticks', log: 'activity', invest: 'investments', focus: 'focus sessions', etsy: 'Etsy', overnight: 'overnight runs', rgreq: 'RebateGuard requests', todos: 'business to-dos', rgclaims: 'RebateGuard claims', rgout: 'RebateGuard outreach', tickHist: 'past ticks'};
+    const NAMES = {tasks: 'school tasks', ticks: 'today’s ticks', log: 'activity', invest: 'investments', focus: 'focus sessions', etsy: 'Etsy', overnight: 'overnight runs', rgreq: 'RebateGuard requests', todos: 'business to-dos', rgclaims: 'RebateGuard claims', rgout: 'RebateGuard outreach', tickHist: 'past ticks', days: 'check-ins'};
     const failed = [];
     res.forEach((r, i) => {
       const k = KEYS[i];
@@ -176,6 +177,9 @@
     });
     return {kind, plan: PLANS[kind], rows, t};
   }
+
+  // Project William (life.js) builds today's three from the same plan
+  window.HQ_PLAN = {build: buildPlan, openTasks};
 
   // Streak: days in a row with at least half the day's plan ticked. Today joins once it gets there.
   function streak() {
@@ -326,7 +330,7 @@
       try { C = window.HQ_CALC.compute(data); } catch (e) { console.error(e); }
       const ctx = {D: data, C, sb, user, toast, rerender: render};
       if (C) window.HQ_TABS.render(ctx);
-      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
+      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_LIFE].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
     }
   }
 
