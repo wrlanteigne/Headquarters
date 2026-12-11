@@ -359,5 +359,33 @@ test('weekReview: recorded facts, work clashes are not failures, late Economics 
   assert.ok(r.priorities.length <= 3);
 });
 
+
+test('briefing: late shift, an hour before start', () => {
+  const b = C.briefing({today: '2026-03-04', now: 13 * 60 + 45, approved: true, commute: 2,
+    shift: {start_time: '15:00', end_time: '00:30'}, lateEcon: 2, lastStrength: '2026-02-26', everCheckedIn: true, checkedInLast3: true,
+    commitments: [{area: 'econ', text: 'Economics · Unit 2', at: '10:00 am', status: null}, {area: 'body', text: 'Upper A', at: '6:00 pm', status: null}, {area: 'food', text: 'Big meal by 2 pm', status: 'done'}],
+    night: {bed: '1:30 am', bedMin: 90, short: false}});
+  const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
+  assert.ok(/Work 3:00 pm–12:30 am/.test(r.today.text)); assert.ok(/Economics/.test(r.today.text));
+  assert.ok(/Get ready for work/.test(r.next.text));
+  assert.ok(r.behind.items.some((x) => /2 tasks late/.test(x)) && r.behind.items.some((x) => /6 days/.test(x)));
+  assert.ok(r.conflicts.items.some((x) => /Upper A at 6:00 pm falls inside your shift/.test(x)));
+  assert.ok(r.not.items.length <= 3);
+  assert.ok(b.free >= 0 && b.free < 3);
+});
+test('briefing: day off, nothing logged yet, nothing invented', () => {
+  const b = C.briefing({today: '2026-03-07', now: 9 * 60, approved: false, commitments: [{area: 'econ', text: 'Economics · 20 minutes', status: null}]});
+  const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
+  assert.ok(/No shift today/.test(r.today.text)); assert.ok(/Approve/.test(r.next.text));
+  assert.equal(r.behind, undefined); assert.equal(r.conflicts, undefined);
+  assert.ok(/not logged|logged yet/.test(r.neglect.text));
+  assert.ok(b.free >= 10);
+});
+test('briefing: hard day keeps it small', () => {
+  const b = C.briefing({today: '2026-03-07', now: 9 * 60, approved: true, hard: true, commitments: []});
+  const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
+  assert.ok(/hard day/i.test(r.today.text)); assert.equal(r.neglect, undefined); assert.ok(r.not.items[0].startsWith('Catching up'));
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

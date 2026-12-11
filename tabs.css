@@ -727,3 +727,12 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .rv-p { text-align: left; min-height: 48px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font: inherit; font-size: 14.5px; cursor: pointer; }
 .rv-p[aria-pressed="true"] { border-color: var(--amber); color: var(--fg); background: rgba(224, 182, 127, .08); }
 @media (max-width: 700px) { .rv-two { grid-template-columns: 1fr; } .rv-areas { grid-template-columns: 1fr; } }
+
+/* ---------- Briefing (v151) ---------- */
+.pw-bl { margin: 4px 0 0; display: grid; grid-template-columns: 112px 1fr; gap: 10px 14px; }
+.pw-bk { margin: 0; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+.pw-bk.is-today, .pw-bk.is-next { color: var(--amber); }
+.pw-bk.is-conflicts { color: var(--red); }
+.pw-bv { margin: 0; font-size: 14.5px; line-height: 1.45; color: var(--fg); }
+.pw-bv ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; }
+@media (max-width: 600px) { .pw-bl { grid-template-columns: 1fr; gap: 2px; } .pw-bv { margin-bottom: 8px; } }

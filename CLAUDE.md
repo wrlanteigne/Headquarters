@@ -163,6 +163,11 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **State.** `settings.reviews` = `{[monday]: {good, hard, change, priorities, at}}`, 26 weeks kept. `HQ_REVIEW.current()` gives this week's chosen priorities. Built only in his browser: no scheduled job, and the private area is never an input.
 - **Look.** Classes `rv-`. The date title is a `div` (`role=heading`): a global `h2` rule in `styles.css` uses `!important`.
 
+## Briefing (v151)
+
+- **What.** The first card of `#pw-today`: What matters, Next, Behind, Watch out (shift clashes, back-to-back shifts, a short night), Don't let slide (one area at most), Realistic (hours of his own time left), Not today, This week (priorities from the last saved weekly review). It replaced the separate "Short recovery ahead" card (kept only as a fallback if the briefing throws).
+- **Logic.** `calc.briefing()` (tested): today's records only. "Behind" and "Don't let slide" are plain day counts from his own logs; nothing is called a pattern. Inputs are gathered in `briefCard()` in `life.js`; `threeList()` is the one source for today's three.
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.

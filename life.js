@@ -60,6 +60,37 @@
     gaps.forEach((g) => c.append(el('p', 'pw-p', nice(g.from) + ' shift, then ' + nice(g.to) + ': about ' + g.hours + ' hours to sleep. Ask to swap one if you can; if not, ' + nice(g.to) + ' becomes a minimum day.')));
     return c;
   }
+  // The briefing (v151): calc.briefing() answers the day's questions; this gathers its inputs from what's loaded
+  function threeList(t, r, P) {
+    return (r && (r.approved_at || r.hard_day)) ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind), foodText(P.kind))));
+  }
+  function briefCard(t, r, P) {
+    const D = ctx.D, S = (k) => { const s = (D.settings || []).find((x) => x.key === k); return (s && s.value) || {}; };
+    const last = (arr) => (arr || []).map((x) => x.date).filter(Boolean).sort().pop() || null;
+    const sh = (D.shifts || []).filter((s) => !s.extra), nb = night(t), now = new Date();
+    const d3 = addDays(t, -3), done = days().filter((d) => d.debrief_at);
+    const B = K().briefing({
+      today: t, now: now.getHours() * 60 + now.getMinutes(), approved: !!(r && r.approved_at), hard: !!(r && r.hard_day),
+      shift: sh.find((s) => s.date === t), commute: commuteMin(), commitments: threeList(t, r, P),
+      lateEcon: (D.tasks || []).filter((x) => /^econ/i.test(x.unit || '') && !x.done && x.date < t).length,
+      lastStrength: last((D.workouts || []).filter((w) => w.kind === 'strength')),
+      everCheckedIn: done.length > 0, checkedInLast3: done.some((d) => d.date >= d3 && d.date < t),
+      night: nb ? Object.assign({}, nb, {bedMin: K().clockMin(nb.bed)}) : null,
+      gaps: K().recoveryGaps(D.shifts || [], t, 7, commuteMin()).map((g) => ({from: nice(g.from), to: nice(g.to), hours: g.hours})),
+      sleepLast: r ? K().sleepHours(r.bed, r.wake) : null,
+      lastExperience: last(S('explore').log), lastCooked: last(S('food').cooked), lastFounder: last(S('founder').evidence),
+      priorities: window.HQ_REVIEW ? window.HQ_REVIEW.current() : []
+    });
+    const c = el('div', 'panel pw-card pw-brief'), h = el('div', 'td-h pw-h'); h.append(el('h2', '', 'Briefing')); c.append(h);
+    const dl = el('dl', 'pw-bl');
+    B.rows.forEach((x) => {
+      const dt = el('dt', 'pw-bk is-' + x.k, x.title), dd = el('dd', 'pw-bv');
+      if (x.items) { if (x.items.length === 1) dd.textContent = x.items[0]; else { const ul = el('ul'); x.items.forEach((i) => ul.append(el('li', '', i))); dd.append(ul); } } else dd.textContent = x.text;
+      dl.append(dt, dd);
+    });
+    c.append(dl);
+    return c;
+  }
   function foodText(kind) { try { return window.HQ_FOOD ? window.HQ_FOOD.today(kind) : null; } catch (e) { return null; } }
   function bodyText(kind) { try { const nb = night(today()); if (nb && nb.short) return 'Mobility · 10 min (short night ahead: save the energy)'; const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
   function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
@@ -81,7 +112,7 @@
 
   function threeCard(t, r, P) {
     const approved = !!(r && r.approved_at), hard = !!(r && r.hard_day);
-    const all = approved || hard ? (r.commitments || []) : (draft['three' + t] || (draft['three' + t] = K().proposeThree(P.rows, P.kind, firstTask(), bodyText(P.kind), foodText(P.kind))));
+    const all = threeList(t, r, P);
     const list = all.filter((x) => !x.displaced), kept = all.filter((x) => x.displaced);
     const {c, h} = card(hard ? 'Hard day' : 'Today’s three',
       hard ? (r.hard_reason ? label(HARD, r.hard_reason) + ' · ' : '') + 'The minimum, and a check-in tonight.' : approved ? '' : 'Suggested from today’s plan. Tap one to change it, then approve.');
@@ -248,7 +279,7 @@
     }
     if (ci && tg.when !== 'evening') parts.push(ci);
     if (ci && tg.when === 'evening') parts.push(ci);
-    const hu = headsUp(t); if (hu) parts.push(hu);
+    try { parts.push(briefCard(t, r, P)); } catch (e) { const hu = headsUp(t); if (hu) parts.push(hu); }
     parts.push(threeCard(t, r, P));
     if (hr >= 4 && hr < 15 && !(r && (r.bed || r.wake)) && !store.get('hq_pw_skip_n_' + t)) parts.push(numbersCard(t, r));
     root.replaceChildren(...parts);

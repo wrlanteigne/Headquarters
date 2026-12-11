@@ -549,5 +549,69 @@
       : 'A mixed week: some things moved, some didn’t.';
     return {from, to, areas: A, wins, obstacles, observations: obs, missing: none, priorities: pri, summary, reported: rep, elapsed};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, G};
+
+  // ---------- Daily briefing (v151) ----------
+  // Answers the day's seven questions from today's records only (shift, the three, tonight's bed, late tasks, last
+  // sessions). Nothing here claims a habit or a pattern: "behind" and "neglected" are plain day counts from his logs,
+  // and an area never logged is only mentioned as "not logged yet", once. Times are minutes after midnight.
+  function briefing(o) {
+    const t = o.today, now = o.now, sh = o.shift || null, hard = !!o.hard, cm = (o.commitments || []).filter((c) => !c.displaced);
+    const since = (d) => (d ? Math.round((parse(t) - parse(d)) / 864e5) : null);
+    const st = sh && sh.start_time ? hm2min(sh.start_time) : null; let en = sh && sh.end_time ? hm2min(sh.end_time) : null;
+    if (en != null && st != null && en <= st) en += 1440;
+    const commute = o.commute || 0, open = cm.filter((c) => c.status !== 'done' && c.status !== 'conflict' && c.status !== 'moved' && c.status !== 'rest');
+    const rows = [];
+    const first = (() => { const econ = open.find((c) => c.area === 'econ'); return o.lateEcon && econ ? econ : open[0] || null; })();
+    // 1 What matters most
+    rows.push({k: 'today', title: 'What matters', text: hard ? 'A hard day: the minimum, and a check-in tonight. That counts.'
+      : (sh && st != null ? 'Work ' + min2clock(st) + '–' + min2clock(en) + '. ' : 'No shift today. ') + (first ? 'Most important: ' + first.text.replace(/ · .*$/, '') + '.' : cm.length ? 'Your three are done.' : 'Set today’s three.')});
+    // 2 What to do next
+    let next;
+    if (!o.approved && !hard) next = 'Approve today’s three: one tap, then they’re set.';
+    else if (st != null && now >= st && now < en) next = 'At work until ' + min2clock(en) + '. After: ' + (open.length ? open[0].text.replace(/ · .*$/, '') : 'eat, then wind down') + '.';
+    else if (st != null && now < st && st - now <= 90) next = 'Get ready for work: eat now, pack food and water, leave by ' + min2clock(st - commute - 5) + '.';
+    else if (first) next = first.text + (first.at ? ' (' + first.at + ')' : '') + '.';
+    else next = 'Everything on today’s list is done. Anything more is extra; rest counts.';
+    rows.push({k: 'next', title: 'Next', text: next});
+    // 3 Behind: day counts from his own logs
+    const behind = [];
+    if (o.lateEcon) behind.push('Economics: ' + o.lateEcon + (o.lateEcon === 1 ? ' task' : ' tasks') + ' late');
+    const ds = since(o.lastStrength); if (ds != null && ds >= 5) behind.push('No strength session in ' + ds + ' days');
+    if (o.everCheckedIn && !o.checkedInLast3) behind.push('No check-in in the last 3 days');
+    if (behind.length) rows.push({k: 'behind', title: 'Behind', items: behind});
+    // 4 Conflicts
+    const cf = [];
+    if (st != null) cm.forEach((c) => { const m = clockMin(c.at) != null ? clockMin(c.at) : hm2min(c.at); if (m != null && c.status !== 'done' && ((m >= st - commute && m < en) || (m + 1440 >= st && m + 1440 < en))) cf.push(c.text.replace(/ · .*$/, '') + ' at ' + c.at + ' falls inside your shift'); });
+    (o.gaps || []).slice(0, 2).forEach((g) => cf.push('Back-to-back shifts (' + g.from + ' → ' + g.to + '): about ' + g.hours + ' h to sleep'));
+    if (o.night && o.night.short) cf.push('Tonight: only ' + o.night.hours + ' h before tomorrow’s start');
+    if (cf.length) rows.push({k: 'conflicts', title: 'Watch out', items: cf});
+    // 5 Neglected: one area at most, lightly
+    if (!hard) {
+      const dx = since(o.lastExperience), dc = since(o.lastCooked), df = since(o.lastFounder);
+      const ng = dx == null ? 'Nothing social or new logged yet. Things to do in Life has two picks for you.'
+        : dx >= 14 ? 'Nothing social or new in ' + dx + ' days. One thing this week, even small.'
+        : dc != null && dc >= 7 ? 'You haven’t cooked in ' + dc + ' days. Your next day off is a good time.'
+        : df != null && df >= 14 ? 'No founder evidence in ' + df + ' days. One real conversation would move it.' : null;
+      if (ng) rows.push({k: 'neglect', title: 'Don’t let slide', text: ng});
+    }
+    // 6 Realistic capacity: waking time left, minus the shift, the commute and an hour and a half for meals and getting ready
+    const bedM = o.night && o.night.bedMin != null ? o.night.bedMin : 23 * 60;
+    const from = Math.max(now, 7 * 60), bedAbs = bedM < 300 ? bedM + 1440 : bedM;
+    let free = bedAbs - from;
+    if (st != null) free -= Math.max(0, Math.min(en, bedAbs) - Math.max(st - commute, from)) + (now < en ? commute : 0);
+    free = Math.max(0, Math.round((free - (free > 240 ? 90 : 30)) / 30) / 2);   // meals and getting ready
+    const tired = o.sleepLast != null && o.sleepLast < 6.5;
+    rows.push({k: 'capacity', title: 'Realistic', text: hard ? 'Today is for the minimum.' : 'About ' + free + ' h of your own time left' + (tired ? ', after a ' + o.sleepLast + '-hour night: the three, nothing more.' : free < 2 ? ': enough for one thing, done properly.' : free < 4 ? ': the three, then stop.' : ': room for the three and something you enjoy.'), hours: free});
+    // 7 What not to do
+    const no = [];
+    if (hard) no.push('Catching up. Not today.');
+    if (tired || (o.night && o.night.short)) no.push('Hard training: mobility at most');
+    if (o.lateEcon && !hard) no.push('New projects or founder research before one late Economics task is done');
+    if (!hard && st != null && free < 3) no.push('Extra plans: work and the three are the day');
+    if (o.night && o.night.bed && o.night.wake) no.push('Screens in bed: aim to be in bed by ' + o.night.bed);
+    if (no.length) rows.push({k: 'not', title: 'Not today', items: no.slice(0, 3)});
+    if (o.priorities && o.priorities.length) rows.push({k: 'week', title: 'This week', items: o.priorities.slice(0, 3)});
+    return {rows, free};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, G};
 })();
