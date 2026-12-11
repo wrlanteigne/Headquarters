@@ -77,7 +77,7 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 ## Goals (v131): the opening and four views
 
-- **Opening.** One photograph (`img/goals/dusk-zug.webp`, a generated image), a serif headline in the system serif (nothing is loaded), the stats row and a ring of stops reached. The slideshow is gone; the hero photos live in Vision.
+- **Opening.** One photograph (`img/goals/zug-villa.webp` since v140, the Lake Zug house; it is also that home's `photo` and `art`. `dusk-zug.webp` is no longer used), a serif headline in the system serif (nothing is loaded), the stats row and a ring of stops reached. The slideshow is gone; the hero photos live in Vision.
 - **Views.** Overview, Roadmap, Collection and Simulator are four panes of the one page (`setTab()` in `renderLife`); the choice lives in memory only. The cards under Goals (`#goal-cards`, trips, Details) show on Overview only.
 - **Overview.** The journey by chapter, Capital allocation (yearly costs as "Kept invested", then each spot's one-time total) and Key destinations.
 - **Collection.** Opens on one residence with what lives there; the arrow moves to the next. A home can carry `art: {url}` beside `photo` in `life_goals`: `art` is used on that feature only, with `photo` as the fallback.
