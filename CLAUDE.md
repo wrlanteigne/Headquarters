@@ -153,6 +153,8 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Key.** Not extractable, held in a closure, dropped on Lock, after 5 minutes without a tap, after 5 minutes hidden, and on reload/sign-out.
 - **Never.** Nothing from it goes to reminders, `notify_queue`, logs, the profile, Today, tests with real data, or any scheduled job.
 - **Delete everything** removes the `vault` row (type "delete" to confirm). Tested in `tests/vault.check.mjs` (run by `check.sh`).
+- **v149 review.** Format v2: each ciphertext is bound to its id with AES-GCM additional data (`hq-vault:2:<id>`; the check value uses `check`), so entries can't be swapped or copied undetected. `unlock` refuses meta with another version, under 600,000 rounds or a salt that isn't 16 bytes. Entry ids are random. Writes merge with the server's latest copy (`change()`), so a second device's entries aren't lost. Lock closes any open entry sheet. Delete also removes the vault from `hq_snap` on this device. Passphrase minimum 12.
+- **Known limits (not fixed by crypto).** Anything running inside HQ's page while it is unlocked can read it (no Content-Security-Policy yet; see Known small bugs). JavaScript can't wipe memory: decrypted text lives until garbage collection after lock. A weak passphrase can be guessed offline by whoever holds the database. Other devices keep the encrypted copy in `hq_snap` until HQ next loads there. Supabase may hold its own daily copies for up to about 7 days.
 
 ## Today (v134)
 

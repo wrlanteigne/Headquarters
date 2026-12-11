@@ -171,7 +171,7 @@
   }
   function vWeek() {
     const w = el('div', 'fd-v'), S = state();
-    w.append(el('p', 'pw-p', 'Pick what to cook this week. The grocery list adds up the ingredients and leaves out what you have.'));
+    w.append(el('p', 'pw-p', 'Pick what to cook this week. The list adds up what the recipes need and leaves out what you’ve marked as in the house.'));
     const g = el('div', 'pw-chips');
     R.filter((r) => r.level <= level() || S.week.includes(r.id)).forEach((r) => { const on = S.week.includes(r.id); const b = btn(r.name, 'pw-chip', () => save({week: on ? S.week.filter((x) => x !== r.id) : S.week.concat([r.id])})); b.setAttribute('aria-pressed', String(on)); g.append(b); });
     w.append(g);
@@ -187,11 +187,11 @@
     const items = Object.values(need).filter((x) => !S.pantry.includes(x.i) && !STAPLES.includes(x.i));
     const staples = Object.values(need).filter((x) => !S.pantry.includes(x.i) && STAPLES.includes(x.i));
     const have = Object.values(need).filter((x) => S.pantry.includes(x.i));
-    const gl = el('div', 'fd-list'); gl.append(el('h4', 'fd-h', 'Grocery list'));
+    const gl = el('div', 'fd-list'); gl.append(el('h4', 'fd-h', 'What the recipes need'));
     SECTIONS.forEach((sec) => { const xs = items.filter((x) => (ING[x.i] || ['', 'Pantry'])[1] === sec); if (!xs.length) return; gl.append(el('div', 'fd-sec', sec)); const ul = el('ul', 'fd-ing'); xs.forEach((x) => { const li = el('li'); const cb = el('input'); cb.type = 'checkbox'; cb.setAttribute('aria-label', ING[x.i][0]); li.append(cb, el('span', '', ING[x.i][0]), el('span', 'fd-q', x.mixed ? 'enough for the week' : qtyFmt(x.q, x.u, 1))); ul.append(li); }); gl.append(ul); });
     if (staples.length) gl.append(el('p', 'pw-sub', 'Check you have: ' + staples.map((x) => ING[x.i][0].toLowerCase()).join(', ') + '.'));
     if (have.length) gl.append(el('p', 'pw-sub', 'Already have: ' + have.map((x) => ING[x.i][0]).join(', ') + '.'));
-    gl.append(el('p', 'pw-sub', 'No prices: a grocery budget isn’t set yet. Cheaper picks: chicken thighs, eggs, frozen vegetables, canned beans and tuna, store brands.'));
+    gl.append(el('p', 'pw-sub', 'Food is provided at home: check the kitchen first, then ask for what’s missing (screenshot this list). Easy swaps if something isn’t there are on each recipe.'));
     w.append(gl);
     const prep = el('div', 'fd-list'); prep.append(el('h4', 'fd-h', 'Prep plan'));
     const batch = S.week.map(byId).filter((r) => r && (r.tags || []).includes('batch'));

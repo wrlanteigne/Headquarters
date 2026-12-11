@@ -9,18 +9,26 @@
   const btn = (label, cls, fn) => { const b = el('button', cls || 'btn', label); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
   const C = () => window.HQ_VAULTCRYPTO;
   const IDLE = 5 * 60 * 1000;
-  let ctx = null, key = null, items = null, timer = null, hiddenAt = 0, busy = false, msg = '';
+  let ctx = null, key = null, items = null, timer = null, hiddenAt = 0, busy = false, msg = '', sheetOpen = null;
 
   const row = () => ((ctx && ctx.D.settings) || []).find((s) => s.key === 'vault');
   const meta = () => { const r = row(); return r && r.value && r.value.meta; };
   const today = () => window.HQ_CALC.ymd(new Date());
-  function lock() { key = null; items = null; clearTimeout(timer); draw(); }
+  // Locking also closes any open sheet, so no decrypted text stays on screen
+  function lock() { key = null; items = null; clearTimeout(timer); if (sheetOpen) { try { sheetOpen.close(); } catch (e) { /* gone */ } sheetOpen = null; } draw(); }
   function poke() { if (!key) return; clearTimeout(timer); timer = setTimeout(lock, IDLE); }
   document.addEventListener('pointerdown', poke, true); document.addEventListener('keydown', poke, true);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) hiddenAt = Date.now(); else if (key && Date.now() - hiddenAt > IDLE) lock();
   });
 
+  // Change entries against the server's latest copy (not this page's), so another device's new entries survive
+  async function change(fn) {
+    const {data, error} = await ctx.sb.from('settings').select('value').eq('user_id', ctx.user.id).eq('key', 'vault').maybeSingle();
+    if (error) { ctx.toast('Not saved: ' + error.message); return false; }
+    const cur = (data && data.value) || row().value;
+    return put({meta: cur.meta, entries: fn(cur.entries || [])});
+  }
   async function put(value) {
     const r = row(), before = r ? r.value : null;
     if (r) r.value = value; else ctx.D.settings.push({key: 'vault', value});
@@ -30,7 +38,7 @@
   }
   async function decryptAll() {
     const out = [];
-    for (const e of ((row().value.entries) || [])) { try { out.push(Object.assign({id: e.id}, await C().open(key, e))); } catch (x) { out.push({id: e.id, bad: true}); } }
+    for (const e of ((row().value.entries) || [])) { try { out.push(Object.assign({id: e.id}, await C().open(key, e, e.id))); } catch (x) { out.push({id: e.id, bad: true}); } }
     items = out.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   }
 
@@ -53,11 +61,11 @@
   }
   function setup() {
     const U = window.HQ_UI, w = el('div');
-    w.append(el('p', 'pw-sub', 'At least 10 characters. A short sentence works well. Write it down somewhere safe offline: it can’t be reset.'), passInputs(true));
+    w.append(el('p', 'pw-sub', 'At least 12 characters. Four or five random words are strong and easy to type. Don’t reuse a password from anywhere else. Write it down somewhere safe offline: it can’t be reset.'), passInputs(true));
     const err = el('p', 'ex-check'); w.append(err);
     let sh; sh = U.sheet('Choose a passphrase', w, {actions: [btn('Create', 'btn primary', async () => {
       const p = w.querySelector('[name=p]').value, p2 = w.querySelector('[name=p2]').value;
-      if (p.length < 10) { err.textContent = 'Use at least 10 characters.'; return; }
+      if (p.length < 12) { err.textContent = 'Use at least 12 characters.'; return; }
       if (p !== p2) { err.textContent = 'The two don’t match.'; return; }
       err.textContent = 'Setting up…';
       const made = await C().create(p);
@@ -116,26 +124,28 @@
     const acts = [btn('Save', 'btn primary', async () => {
       if (!key) { sh.close(); return; }
       const v = U.values(w), rec = {date: v.date || today(), urge: d.urge, acted: d.acted, trigger: v.trigger || null, note: v.note || null};
-      const box = await C().seal(key, rec), id = x ? x.id : (Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-      const cur = row().value, entries = (cur.entries || []).filter((e) => e.id !== id).concat([Object.assign({id}, box)]);
-      if (await put({meta: cur.meta, entries})) { await decryptAll(); sh.close(); draw(); ctx.toast('Saved privately.'); }
+      const id = x ? x.id : Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
+      const box = await C().seal(key, rec, id);
+      if (await change((es) => es.filter((e) => e.id !== id).concat([Object.assign({id}, box)]))) { await decryptAll(); sh.close(); draw(); ctx.toast('Saved privately.'); }
     })];
     if (x) acts.unshift(btn('Delete entry', 'link', async () => {
-      const cur = row().value;
-      if (await put({meta: cur.meta, entries: (cur.entries || []).filter((e) => e.id !== x.id)})) { await decryptAll(); sh.close(); draw(); }
+      if (await change((es) => es.filter((e) => e.id !== x.id))) { await decryptAll(); sh.close(); draw(); }
     }));
-    let sh; sh = U.sheet(x ? 'Edit entry' : 'New entry', w, {actions: acts});
+    let sh; sh = U.sheet(x ? 'Edit entry' : 'New entry', w, {actions: acts}); sheetOpen = sh;
   }
   function wipe() {
     const U = window.HQ_UI, w = el('div');
     w.append(el('p', 'pw-p', 'This deletes the private area and every entry in it from HQ’s database now. It can’t be undone.'),
-      el('p', 'pw-sub', 'Backups: Supabase may keep database backups for a limited time. Any copy in a backup holds only the encrypted data, which can’t be read without your passphrase, and it disappears when that backup expires.'),
+      el('p', 'pw-sub', 'Copies: Supabase’s free plan has no backups you can restore, but Supabase may keep its own daily copies for up to about 7 days. Those, and the copy saved on your other devices until HQ next loads there, hold only the encrypted data, unreadable without your passphrase.'),
       U.field('Type delete to confirm', 'c', 'text', ''));
     let sh; sh = U.sheet('Delete everything private', w, {actions: [btn('Delete', 'btn danger', async () => {
       if (U.values(w).c.toLowerCase() !== 'delete') return;
       const {error} = await ctx.sb.from('settings').delete().eq('user_id', ctx.user.id).eq('key', 'vault');
       if (error) { ctx.toast('Not deleted: ' + error.message); return; }
-      ctx.D.settings = ctx.D.settings.filter((s) => s.key !== 'vault'); sh.close(); lock(); ctx.toast('Deleted.');
+      ctx.D.settings = ctx.D.settings.filter((s) => s.key !== 'vault');
+      // The device copy of the data (hq_snap) also held the encrypted entries: drop them from it now
+      try { const sn = JSON.parse(localStorage.getItem('hq_snap')); if (sn && sn.d && sn.d.settings) { sn.d.settings = sn.d.settings.filter((s) => s.key !== 'vault'); localStorage.setItem('hq_snap', JSON.stringify(sn)); } else if (sn) localStorage.removeItem('hq_snap'); } catch (e) { try { localStorage.removeItem('hq_snap'); } catch (x) { /* none */ } }
+      sh.close(); lock(); ctx.toast('Deleted.');
     })]});
   }
 
@@ -143,7 +153,7 @@
     const w = el('section', 'pw-sec vt');
     const h = el('div', 'pw-h'); h.append(el('h3', 'pw-h3', 'Private')); w.append(h);
     if (!crypto || !crypto.subtle) { w.append(el('p', 'pw-sub', 'This browser can’t encrypt here. Open HQ over https.')); return w; }
-    w.append(!meta() ? intro() : key && items ? open() : locked());
+    w.append(!meta() ? intro() : !C().sound(meta()) ? (() => { const d = el('div', 'vt-box'); d.append(el('p', 'ex-check', 'This private area was made by an older version or was changed on the server, so HQ won’t open it.'), btn('Delete it and start again', 'link', wipe)); return d; })() : key && items ? open() : locked());
     return w;
   }
   function draw() { if (window.HQ_LIFE && window.HQ_LIFE.redraw) window.HQ_LIFE.redraw(); }
