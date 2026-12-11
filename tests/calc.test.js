@@ -467,5 +467,12 @@ test('opportunity: demand only from logged evidence; next step targets the weak 
   assert.ok(b.unknown.includes('Your time'));
 });
 
+
+test('briefing: free time never starts in the past', () => {
+  const b = C.briefing({today: '2026-03-07', now: 16 * 60, approved: true, commitments: [{area: 'econ', text: 'Economics', at: '7:30 am', status: null}], night: {bed: '10:00 pm', bedMin: 22 * 60}});
+  const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
+  assert.ok(/From about 4:00 pm until wind-down at 9:15 pm/.test(r.relax.text), r.relax.text);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

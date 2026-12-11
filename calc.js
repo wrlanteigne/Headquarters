@@ -611,7 +611,7 @@
     {
       const wind = o.night && o.night.bedMin != null ? (o.night.bedMin < 300 ? o.night.bedMin + 1440 : o.night.bedMin) - 45 : 22 * 60 + 15;
       const times = open.map((c) => clockMin(c.at)).filter((m) => m != null);
-      let from = times.length ? Math.max(...times) + 60 : null;
+      let from = times.length ? Math.max(Math.max(...times) + 60, now) : null;
       if (st != null && en != null && now < en) from = Math.max(from || 0, en + commute + 15);
       // A shift still to come today: the free time that matters is the gap before it
       const pre = times.filter((m) => st != null && m < st), ga = Math.max(now, pre.length ? Math.max(...pre) + 60 : now), gb = st != null ? st - commute - 30 : null;

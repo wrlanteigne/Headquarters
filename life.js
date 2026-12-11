@@ -106,11 +106,11 @@
       coach: (() => { const c = K().coach({today: t, days: days(), shifts: D.shifts || [], screenTarget: (S('discipline') || {}).target || null}); return c.ready && c.text ? c : null; })()
     });
     const c = el('div', 'panel pw-card pw-brief'), h = el('div', 'td-h pw-h'); h.append(el('h2', '', 'Briefing')); c.append(h);
-    const dl = el('dl', 'pw-bl');
+    const dl = el('dl', 'pw-bl'), usedActs = new Set();
     B.rows.forEach((x) => {
       const dt = el('dt', 'pw-bk is-' + x.k, x.title), dd = el('dd', 'pw-bv');
       if (x.items) { if (x.items.length === 1) dd.append(el('span', '', x.items[0])); else { const ul = el('ul'); x.items.forEach((i) => ul.append(el('li', '', i))); dd.append(ul); } } else dd.append(el('span', '', x.text));
-      const a = x.act && ACTS[x.act] && ACTS[x.act](t, r, P); if (a) dd.append(a);
+      const a = x.act && !usedActs.has(x.act) && ACTS[x.act] && ACTS[x.act](t, r, P); if (a) { usedActs.add(x.act); dd.append(a); }   // one button per action
       dl.append(dt, dd);
     });
     c.append(dl);
