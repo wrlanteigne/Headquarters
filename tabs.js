@@ -743,38 +743,40 @@
     }));
     const all = [...places, ...places.flatMap((x) => x.rides), ...loose];
 
-    // Hero: the dream, full bleed, slowly crossfading. Your number sits on top of it.
+    // Opening: one photograph, the headline and where you stand. The other photographs live in Vision.
     const named = (L.hero || []).map((n) => all.find((x) => x.g.name === n)).filter(Boolean);
     const slides = (named.length ? named : places.filter((x) => x.st.k !== 'family')).filter((x) => x.g.photo && (x.g.photo.url || x.g.photo.file));
-    const hero = el('section', 'gx-hero');
-    const stage = el('div', 'gx-stage');
-    const imgs = slides.map((x, i) => { const im = pic(x.g.photo, x.g.name, i < 2); im.className = 'gx-slide'; stage.append(im); return im; });
-    const cap = el('button', 'gx-cap'); cap.type = 'button';
-    const capK = el('span'), capN = el('b'); cap.append(capK, capN, el('i', '', '›'));
-    const dots = el('div', 'gx-dots');
-    const show = (i) => {
-      if (!slides.length) return;
-      heroIdx = (i + slides.length) % slides.length;
-      imgs.forEach((im, k) => im.classList.toggle('on', k === heroIdx));
-      [...dots.children].forEach((d, k) => d.classList.toggle('on', k === heroIdx));
-      const x = slides[heroIdx];
-      capK.textContent = isVeh(x.s) ? (locOf(x.g) || x.s.name) : (x.st.k === 'family' ? 'Yours already' : 'Home');
-      capN.textContent = short(x.g);
-    };
-    slides.forEach((x, i) => { const d = el('button'); d.type = 'button'; d.setAttribute('aria-label', 'Show ' + x.g.name); d.addEventListener('click', () => show(i)); dots.append(d); });
-    cap.addEventListener('click', () => { const x = slides[heroIdx]; if (x) openVehicle(x.g, x.s); });
-    const pctThere = number ? have / number * 100 : 0;
-    const pctTxt = (pctThere >= 10 ? Math.round(pctThere) : pctThere >= 0.1 ? pctThere.toFixed(1) : pctThere > 0 ? pctThere.toFixed(4) : 0) + '%';
-    const stopN = (curIdx < 0 ? LV.length : curIdx + 1);
-    const bigN = el('div', 'gx-num', big(number));
-    const hbar = el('div', 'gx-bar'); const hfill = el('i'); hfill.style.width = Math.max(0, Math.min(100, pctThere)) + '%'; hbar.append(hfill);
-    const info = el('div', 'gx-info');
-    info.append(el('div', 'gx-kick', 'Your number · everything, forever'), bigN, hbar, el('div', 'gx-sub', money(have) + ' saved · ' + pctTxt + ' there · stop ' + stopN + ' of ' + LV.length));
-    const top = el('div', 'gx-top'); top.append(el('span', 'gx-kick', 'The life you’re building'), cap);
-    hero.append(stage, top, info, dots);
-    show(heroIdx);
-    clearInterval(heroTimer);
-    if (slides.length > 1 && !still()) heroTimer = setInterval(() => { if (!hero.isConnected) { clearInterval(heroTimer); return; } if (document.hidden || hero.offsetParent === null) return; show(heroIdx + 1); }, 5200);
+    // Chapters group the stops; they are named in the plan itself (`chapters`: a name and the stop it starts from)
+    const CHP = (L.chapters || []).filter((c) => c && c.name && c.from);
+    const stopN = (curIdx < 0 ? LV.length : curIdx + 1), reached = curIdx < 0 ? LV.length : curIdx;
+    const chIdx = CHP.map((c) => ({c, i: LV.findIndex((x) => x.name === c.from)})).filter((x) => x.i >= 0);
+    const curCh = chIdx.filter((x) => x.i <= Math.min(stopN - 1, LV.length - 1)).pop();
+    // A photo with a second choice: the first that loads is shown
+    const pic2 = (first, second, alt, eager) => { const img = el('img'); img.alt = alt || ''; img.referrerPolicy = 'no-referrer'; img.loading = eager ? 'eager' : 'lazy'; img.decoding = 'async'; const list = [first, second].filter((ph) => ph && (ph.url || ph.file)); let k = 0; img.addEventListener('error', () => { k++; if (list[k]) img.src = imgSrc(list[k], 1600); else img.remove(); }); if (list[0]) img.src = imgSrc(list[0], 1600); return img; };
+    const ART = {url: 'img/goals/dusk-zug.webp'}, PEAKS = {url: 'img/goals/dusk-peaks.webp'};
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    const hero = el('section', 'gq-hero');
+    const hbg = pic2(ART, slides[0] && slides[0].g.photo, '', true); hbg.className = 'gq-bg';
+    const bigN = el('dd', 'gq-lead', big(number));
+    const stats = el('dl', 'gq-stats');
+    const stat1 = (k, v) => { const d = el('div'); d.append(el('dt', '', k), v); stats.append(d); };
+    const nxt = curIdx < 0 ? null : LV[curIdx];
+    stat1('Total target', bigN); stat1('Current capital', el('dd', '', money(have)));
+    stat1('Next milestone', el('dd', '', nxt ? (nxt.kind === 'profit' ? money(nxt.amount) + '/mo' : big(nxt.amount)) : 'All reached'));
+    if (curCh) stat1('Life chapter', el('dd', '', curCh.c.name));
+    const ring = el('div', 'gq-ring'), RC = 2 * Math.PI * 46;
+    ring.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="gq-on" cx="50" cy="50" r="46" stroke-dasharray="' + (RC * reached / LV.length).toFixed(1) + ' ' + RC.toFixed(1) + '"/></svg>';
+    const ringT = el('span'); ringT.append(el('b', '', reached + '/' + LV.length), el('small', '', 'Milestones')); ring.append(ringT);
+    const htx = el('div', 'gq-htx'); htx.append(el('p', 'gq-eye', 'Goals'), el('h2', 'gq-h1', 'The life you’re building.'), el('p', 'gq-sub', 'A long-term plan for freedom, family and the life I want.'));
+    hero.append(hbg, htx, stats, ring);
+    // Today carries one card that leads here
+    const tg = $('today-goals');
+    if (tg) {
+      const tim = pic2(ART, slides[0] && slides[0].g.photo, '', false), tt = el('span', 'gq-tg-t');
+      tt.append(el('span', 'gq-eye', 'Goals'), el('b', '', 'The life you’re building.'), el('small', '', big(number) + ' · ' + reached + ' of ' + LV.length + ' milestones'));
+      tg.replaceChildren(tim, tt); tg.hidden = false;
+      tg.onclick = () => { const b = document.querySelector('.tab[data-tab="goals"]'); if (b) b.click(); };
+    }
 
     // Map: where it all is. Tap a pin to jump to that place.
     const MAPS = [{id: 'eu', name: 'Switzerland & Sardinia', lon: [0.5, 17.5], lat: [38.6, 48.2], ar: '84 / 66'}, {id: 'bc', name: 'British Columbia', lon: [-130.5, -117.5], lat: [46.8, 53.5], ar: '84 / 68'}];
@@ -861,8 +863,6 @@
     // Each thing waits at its own stop, or at the first savings stop that covers it
     const savedLv = LV.filter((x) => x.kind !== 'profit');
     const stopFor = (a) => (a.st.k === 'family' ? null : lvlFor(a.g) || savedLv.find((x) => x.amount >= a.st.at) || savedLv[savedLv.length - 1]);
-    // Chapters group the stops; they are named in the plan itself (`chapters`: a name and the stop it starts from)
-    const CHP = (L.chapters || []).filter((c) => c && c.name && c.from);
     const nearStop = (i) => (curIdx < 0 ? i >= LV.length - 4 : i >= curIdx - 1 && i <= curIdx + 3);
     LV.forEach((x, i) => {
       const chap = CHP.find((c) => c.from === x.name);
@@ -912,36 +912,125 @@
     jh.append(zoom); setZoom(roadZoom);
     road.append(jh, lv);
 
-    // ── What if: move two amounts and see when each stop is reached. It only does arithmetic; nothing is saved to the plan or the accounts. ──
-    const wi = el('section', 'panel lg gx-wi'); const calc = window.HQ_CALC;
+    // ── Four views of one page: Overview, Roadmap, Collection, Simulator. The choice lives in memory only. ──
+    const svgI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+    const TI = {overview: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', roadmap: 'M4 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M8 17h5a3 3 0 0 0 3-3V9', collection: 'M3 16v-3l2-5h14l2 5v3zM3 13h18M7 16v2M17 16v2', simulator: 'M4 20V10M10 20V4M16 20v-7M21 20H3'};
+    const tabsBar = el('div', 'gq-tabs'); tabsBar.setAttribute('role', 'tablist'); tabsBar.setAttribute('data-noswipe', '');
+    const panes = {};
+    const setTab = (t) => { lifeTab = panes[t] ? t : 'overview'; [...tabsBar.children].forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === lifeTab))); Object.keys(panes).forEach((k) => { panes[k].hidden = k !== lifeTab; }); const sec = box.closest('section'); if (sec) sec.dataset.lt = lifeTab; };
+    [['overview', 'Overview'], ['roadmap', 'Roadmap'], ['collection', 'Collection'], ['simulator', 'Simulator']].forEach(([t, n]) => { const b = el('button', 'gq-tab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.t = t; b.innerHTML = svgI(TI[t]); b.append(el('span', '', n)); b.addEventListener('click', () => setTab(t)); tabsBar.append(b); panes[t] = el('div', 'gq-pane'); });
+
+    // Overview: the journey by chapter, where the total goes, and the places
+    let jp = chIdx.map((x) => ({i: x.i, a: x.c.name, b: LV[x.i].name}));
+    if (!jp.length) jp = [0, 0.25, 0.5, 0.75].map((f) => Math.floor(f * LV.length)).filter((i, k, a) => a.indexOf(i) === k).map((i) => ({i, a: LV[i].name, b: LV[i].kind === 'profit' ? money(LV[i].amount) + '/mo' : big(LV[i].amount)}));
+    jp = jp.slice(0, 4); if (!jp.some((x) => x.i === LV.length - 1)) jp.push({i: LV.length - 1, a: LV[LV.length - 1].name, b: big(number)});
+    const jNow = jp.filter((x) => x.i <= Math.min(stopN - 1, LV.length - 1)).pop() || jp[0];
+    const jx = (k) => 76 + k * (518 / Math.max(1, jp.length - 1)), jy = (k) => 118 - k * (63 / Math.max(1, jp.length - 1));
+    const jLine = 'M0 ' + (jy(0) + 9) + ' ' + jp.map((x, k) => 'L' + jx(k).toFixed(1) + ' ' + jy(k).toFixed(1)).join(' ') + ' L670 ' + (jy(jp.length - 1) - 5);
+    const jr = el('button', 'panel gq-jr'); jr.type = 'button'; jr.setAttribute('aria-label', 'The journey. Open the roadmap');
+    const jbg = pic2(PEAKS, null, ''); jbg.className = 'gq-jbg';
+    const jsv = el('div', 'gq-jsv');
+    jsv.innerHTML = '<svg viewBox="0 0 670 186" aria-hidden="true"><defs><linearGradient id="gqja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8AC68" stop-opacity=".18"/><stop offset="1" stop-color="#E8AC68" stop-opacity="0"/></linearGradient></defs><path d="' + jLine + ' V186 H0z" fill="url(#gqja)"/><path class="ln" d="' + jLine + '"/>'
+      + jp.map((x, k) =>  '<g class="' + (x === jNow ? 'gq-now' : '') + '"><circle class="o" cx="' + jx(k).toFixed(1) + '" cy="' + jy(k).toFixed(1) + '" r="6.5"/><circle class="i" cx="' + jx(k).toFixed(1) + '" cy="' + jy(k).toFixed(1) + '" r="3"/><text class="a" x="' + jx(k).toFixed(1) + '" y="' + (jy(k) + 30).toFixed(1) + '" text-anchor="middle">' + esc(x.a) + '</text><text class="b" x="' + jx(k).toFixed(1) + '" y="' + (jy(k) + 47).toFixed(1) + '" text-anchor="middle">' + esc(x.b) + '</text></g>').join('') + '</svg>';
+    const jgo = el('span', 'gq-go'); jgo.innerHTML = svgI('M5 12h14M13 6l6 6-6 6');
+    jr.append(jbg, el('h3', 'gq-h3', 'The journey'), jgo, jsv); jr.addEventListener('click', () => setTab('roadmap'));
+    // The steps on a phone, where the line would be too small to read
+    const jl = el('ol', 'gq-jl'); jp.forEach((x) => { const li = el('li', x === jNow ? 'gq-now' : ''); li.append(el('i', '', String(x.i + 1)), el('b', '', x.a), el('span', '', x.b)); jl.append(li); }); jr.append(jl);
+
+    const COL = ['#E8AC68', '#829DC8', '#A58BE0', '#69BE98', '#58B8C4', '#E88A5A', '#E58FA8', '#8A8F99', '#C9CCD3'];
+    const cats = [{n: 'Kept invested', v: yearly / net / rate}].concat(spots.map((s) => ({n: s.name, v: s.items.reduce((a, g) => a + g.cost, 0)}))).filter((c) => c.v > 0).sort((a, b) => b.v - a.v).slice(0, COL.length);
+    const al = el('div', 'panel gq-al'), dn = el('div', 'gq-dn'), DC = 2 * Math.PI * 62; let off = 0;
+    dn.innerHTML = '<svg viewBox="0 0 160 160" role="img" aria-label="Where the total target goes">' + cats.map((c, k) => { const len = c.v / number * DC, s = '<circle cx="80" cy="80" r="62" fill="none" stroke="' + COL[k] + '" stroke-width="19" stroke-dasharray="' + Math.max(0, len - 2).toFixed(2) + ' ' + (DC - len + 2).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>'; off += len; return s; }).join('') + '</svg>';
+    dn.append(el('b', '', big(number)));
+    const lgd = el('ul', 'gq-lg'); cats.forEach((c, k) => { const li = el('li'); const dot = el('i'); dot.style.background = COL[k]; li.append(dot, el('span', '', c.n), el('b', '', big(c.v)), el('em', '', Math.round(c.v / number * 100) + '%')); lgd.append(li); });
+    al.append(el('h3', 'gq-h3', 'Capital allocation'), dn, lgd);
+    const two = el('div', 'gq-two'); two.append(jr, al);
+    const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const dst = el('div', 'gq-dst'); dst.setAttribute('data-noswipe', '');
+    places.forEach((pl) => {
+      const b = el('button', 'gq-dc'); b.type = 'button'; if (pl.g.photo) b.append(pic(pl.g.photo, pl.g.name));
+      const t = el('span', 'gq-dc-t'), l = el('span'); l.append(el('b', '', pl.g.name), el('small', '', cleanNote(pl.g)));
+      const pr = el('span', 'gq-pr ' + pl.st.k), ico = el('i'); ico.innerHTML = pl.st.k === 'locked' ? LOCK : CHECK; pr.append(ico, pl.st.k === 'family' ? 'Owned' : big(pl.st.v));
+      t.append(l, pr); b.append(t); b.addEventListener('click', () => openVehicle(pl.g, pl.s)); dst.append(b);
+    });
+    const dh = el('div', 'gx-h'); const va = el('button', 'gq-more', 'View all'); va.type = 'button'; va.insertAdjacentHTML('beforeend', svgI('M5 12h14M13 6l6 6-6 6')); va.addEventListener('click', () => setTab('collection')); dh.append(el('h2', '', 'Key destinations'), va);
+    panes.overview.append(two, dh, dst);
+
+    // Collection opens on one residence with what lives there; the arrow moves to the next
+    const dream = places.filter((x) => x.st.k !== 'family');
+    const feat = el('section', 'panel gq-ft');
+    const drawFeat = () => {
+      if (!dream.length) return; featIdx = ((featIdx % dream.length) + dream.length) % dream.length; const pl = dream[featIdx];
+      const ph = el('button', 'gq-fp'); ph.type = 'button'; ph.setAttribute('aria-label', pl.g.name + ': photos and listings');
+      const im = pic2(pl.g.art, pl.g.photo, pl.g.name, true); ph.append(im);
+      const fo = el('span', 'gq-fo'); fo.append(el('i'), el('b', '', short(pl.g)), el('em', '', big(pl.st.v) + ' target')); ph.append(fo); ph.addEventListener('click', () => openVehicle(pl.g, pl.s));
+      const fb = el('div', 'gq-fb'), dl = el('dl', 'gq-fr');
+      const line = (k, v, cls) => { const d = el('div', cls || ''); d.append(el('dt', '', k), el('dd', '', money(v))); dl.append(d); };
+      let total = pl.st.v; line('Residence', pl.st.v);
+      [['cars', 'Garage', 'car'], ['boat', 'Dock', 'boat'], ['air', 'Hangar', 'plane']].forEach(([id, n, unit]) => { const rs = pl.rides.filter((r) => r.s.id === id); if (!rs.length) return; const v = rs.reduce((a, r) => a + r.st.v, 0); total += v; line(n + ' (' + (rs.length === 1 ? short(rs[0].g) : rs.length + ' ' + unit + 's') + ')', v); });
+      line('Total', total, 'gq-tot');
+      const hd = el('div', 'gq-fh'); hd.append(el('p', 'gq-eye', 'Residence ' + String(featIdx + 1).padStart(2, '0')), badge(pl.st, true));
+      if (dream.length > 1) { const nx = el('button', 'gq-nx'); nx.type = 'button'; nx.setAttribute('aria-label', 'Next residence'); nx.innerHTML = svgI('M5 12h14M13 6l6 6-6 6'); nx.addEventListener('click', () => { featIdx++; drawFeat(); }); hd.append(nx); }
+      fb.append(hd, el('h3', 'gq-fn', pl.g.name), el('p', 'gq-fd', cleanNote(pl.g)), dl);
+      feat.replaceChildren(ph, fb);
+    };
+    drawFeat();
+
+    // ── Simulator: one monthly amount and a growth rate, drawn over forty years. It only does arithmetic; nothing is saved to the plan or the accounts. ──
+    const sim = el('section', 'gq-sim'); const calc = window.HQ_CALC;
     const targets = LV.filter((x) => x.kind !== 'profit' && x.amount > have);
     if (calc && calc.monthsTo && targets.length) {
-      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-      const keep = () => { try { localStorage.setItem('hq_whatif', JSON.stringify(wiS)); } catch (e) { /* private mode: the what-if just isn't remembered */ } };
-      const wh = el('div', 'panel-h'); wh.append(el('h2', '', 'What if'), el('span', 'muted small', 'Arithmetic only. Nothing here changes your plan or your accounts.'));
-      const ctl = el('div', 'wi-ctl'), out = el('div', 'wi-out'), chart = el('figure', 'wi-chart'), say = el('p', 'wi-say');
-      const slider = (key, label, max, step) => { const w = el('label', 'wi-sl'); const top = el('span', 'wi-sl-t'); const v = el('b', '', money(wiS[key])); top.append(label, v); const r = el('input'); r.type = 'range'; r.min = 0; r.max = max; r.step = step; r.value = wiS[key]; r.addEventListener('input', () => { wiS[key] = +r.value; v.textContent = money(wiS[key]); keep(); draw(); }); w.append(top, r); return w; };
-      const gr = el('div', 'jr-zoom wi-g'); gr.setAttribute('role', 'group'); gr.setAttribute('aria-label', 'Growth a year');
-      [0.03, 0.05, 0.07].forEach((g) => { const b = el('button', '', Math.round(g * 100) + '%'); b.type = 'button'; b.addEventListener('click', () => { wiS.g = g; keep(); draw(); }); b.dataset.g = g; gr.append(b); });
-      const pickT = el('select', 'wi-pick'); pickT.setAttribute('aria-label', 'Stop to highlight'); targets.forEach((x) => { const o = el('option', '', x.name + ' · ' + big(x.amount)); o.value = x.name; pickT.append(o); });
-      if (!targets.some((x) => x.name === wiS.t)) wiS.t = targets[0].name; pickT.value = wiS.t; pickT.addEventListener('change', () => { wiS.t = pickT.value; keep(); draw(); });
-      const draw = () => {
-        const add = wiS.save + wiS.biz, T = targets.find((x) => x.name === wiS.t) || targets[0], yrs = 30, W = 720, H = 300, Lp = 6, R = 190, Tp = 12, B = 24;
-        const shown = targets.slice(0, 5).concat(targets.includes(T) && targets.indexOf(T) > 4 ? [T] : []);
-        const lo = Math.log10(Math.max(1000, have * 0.8)), hi = Math.log10(Math.max(...shown.map((x) => x.amount)) * 1.4);
-        const X = (y) => Lp + y / yrs * (W - Lp - R), Y = (v) => Tp + (1 - (Math.log10(Math.max(v, 1)) - lo) / (hi - lo)) * (H - Tp - B), now = new Date();
-        const yearAt = (m) => new Date(now.getFullYear(), now.getMonth() + m, 1).getFullYear();
-        let d = ''; for (let m = 0; m <= yrs * 12; m += 3) d += (m ? ' L' : 'M') + X(m / 12).toFixed(1) + ' ' + Math.max(Tp, Y(calc.grow(have, add, wiS.g, m))).toFixed(1);
-        const marks = shown.map((x) => { const mo = calc.monthsTo(have, add, wiS.g, x.amount), y = Y(x.amount).toFixed(1), sel = x === T ? ' sel' : ''; return '<line class="wi-t' + sel + '" x1="' + Lp + '" x2="' + (W - R + 6) + '" y1="' + y + '" y2="' + y + '"/><text class="wi-n' + sel + '" x="' + (W - R + 14) + '" y="' + (+y + 4) + '">' + esc(x.name) + '</text>' + (mo / 12 <= yrs ? '<circle class="wi-d' + sel + '" cx="' + X(mo / 12).toFixed(1) + '" cy="' + y + '" r="4"/><text class="wi-y' + sel + '" x="' + X(mo / 12).toFixed(1) + '" y="' + (+y - 9) + '" text-anchor="middle">' + yearAt(mo) + '</text>' : ''); }).join('');
-        chart.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Savings over thirty years against the next stops on the road">' + [0, 10, 20, 30].map((y) => '<text class="wi-x" x="' + X(y) + '" y="' + (H - 5) + '" text-anchor="' + (y ? 'middle' : 'start') + '">' + (now.getFullYear() + y) + '</text>').join('') + '<line class="wi-ax" x1="' + Lp + '" x2="' + (W - R + 6) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/>' + marks + '<path class="wi-c" d="' + d + '"/></svg>';
-        const mo = calc.monthsTo(have, add, wiS.g, T.amount);
-        say.replaceChildren('Putting away ', el('b', '', money(add) + ' a month'), ', ', el('b', '', T.name), ' (' + big(T.amount) + ') is reached ', el('b', '', mo === Infinity ? 'not within 100 years' : 'in ' + yearAt(mo)), mo === Infinity || !mo ? '.' : ', ' + Math.floor(mo / 12) + ' years and ' + (mo % 12) + ' months from now.');
-        [...gr.children].forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === wiS.g)));
+      const keep = () => { try { localStorage.setItem('hq_sim', JSON.stringify(simS)); } catch (e) { /* private mode: the simulator just isn't remembered */ } };
+      const HZ = 40, now = new Date(), Y0 = now.getFullYear();
+      const yearAt = (m) => new Date(Y0, now.getMonth() + m, 1).getFullYear();
+      const when = (m) => (m === Infinity ? 'Not within 100 years' : String(yearAt(m)));
+      const span = (m) => (m === Infinity ? 'More than 100 years' : !m ? 'Already there' : Math.floor(m / 12) + ' yr, ' + (m % 12) + ' mo');
+      const nice = (x) => { const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+      const ax = (v) => (v ? big(v) : '$0'), pc = (g) => (Math.round(g * 1000) / 10) + '%';
+      const series = (add, g, years) => Array.from({length: years + 1}, (_, k) => calc.grow(have, add, g, k * 12));
+      const chart = (vals, o) => {
+        const W = o.W, H = o.H, Lm = 54, R = 16, T = 30, B = 26, n = vals.length - 1, mx = Math.max(vals[n], 100), stp = nice(mx / 4), top = Math.ceil(mx / stp) * stp, X = (k) => Lm + k / n * (W - Lm - R), Y = (v) => T + (1 - v / top) * (H - T - B);
+        const tag = (x, y, t, end) => { const w = t.length * 7.4 + 18, x0 = end ? Math.min(x - w / 2, W - R - w + 8) : x; return '<g class="tg"><rect x="' + x0.toFixed(1) + '" y="' + (y - 12).toFixed(1) + '" width="' + w.toFixed(1) + '" height="24" rx="6"/><text x="' + (x0 + w / 2).toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" text-anchor="middle">' + esc(t) + '</text></g>'; };
+        let g = ''; for (let v = 0; v <= top * 1.001; v += stp) g += '<line class="gl" x1="' + Lm + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (Lm - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + ax(v) + '</text>';
+        for (let k = 0; k <= n; k += o.step) g += '<text x="' + X(k).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + (Y0 + k) + '</text>';
+        const d = vals.map((v, k) => (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+        const tgt = o.target && o.target.amount <= top ? '<line class="tgt" x1="' + Lm + '" x2="' + (W - R) + '" y1="' + Y(o.target.amount).toFixed(1) + '" y2="' + Y(o.target.amount).toFixed(1) + '"/><text class="tn" x="' + (Lm + 6) + '" y="' + (Y(o.target.amount) - 6).toFixed(1) + '">' + esc(o.target.name) + '</text>' : '';
+        return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '"><defs><linearGradient id="' + o.id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8AC68" stop-opacity=".3"/><stop offset="1" stop-color="#E8AC68" stop-opacity="0"/></linearGradient></defs>' + g + '<path d="' + d + ' L' + X(n).toFixed(1) + ' ' + Y(0) + ' L' + X(0) + ' ' + Y(0) + 'z" fill="url(#' + o.id + ')"/>' + tgt + '<path class="cv" d="' + d + '"/>'
+          + (o.dots ? vals.map((v, k) => '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3"/>').join('') + tag(X(1) - 26, Y(vals[1]) - 26, (Y0 + 1) + ', ' + ax(vals[1])) : '<circle cx="' + X(0) + '" cy="' + Y(vals[0]).toFixed(1) + '" r="5"/><circle cx="' + X(n).toFixed(1) + '" cy="' + Y(vals[n]).toFixed(1) + '" r="5"/>' + tag(X(0) + 2, Y(vals[0]) - 24, money(vals[0])) + tag(X(n), Y(vals[n]) - 22, ax(vals[n]), 1)) + '</svg>';
       };
-      ctl.append(slider('save', 'Saved from pay each month', 3000, 50), slider('biz', 'Added from the business each month', 40000, 500), el('p', 'wi-k', 'Growth a year'), gr, el('p', 'wi-k', 'Stop to highlight'), pickT);
-      out.append(chart, say);
-      const grid = el('div', 'wi-grid'); grid.append(ctl, out);
-      wi.append(wh, grid, el('p', 'wi-fine', 'How this is worked out: one steady monthly amount, growing at the rate chosen, starting from the ' + big(have) + ' saved today. Real returns go up and down from year to year. This is arithmetic, not advice.'));
+      const card = (title, cap) => { const c = el('div', 'panel gq-card'); c.append(el('h3', 'gq-h3', title)); if (cap) c.append(el('p', 'gq-cap', cap)); return c; };
+      if (!targets.some((x) => x.name === simS.t)) simS.t = (targets.find((x) => /never have to work/i.test(x.name)) || targets[0]).name;
+      const traj = card('Wealth trajectory', 'Projected total over ' + HZ + ' years.'), early = card('Early years', 'The next 5 years in detail.'), msC = card('Selected milestone'), scC = card('Scenario comparison', 'How different contributions and growth rates change the outcome.');
+      const fig1 = el('figure', 'gq-fig'), fig2 = el('figure', 'gq-fig'); traj.append(fig1); early.append(fig2);
+      const pickT = el('select', 'gq-pick'); pickT.setAttribute('aria-label', 'Milestone'); targets.forEach((x) => { const o = el('option', '', x.name + ' · ' + big(x.amount)); o.value = x.name; pickT.append(o); }); pickT.value = simS.t;
+      const est = el('div', 'gq-est'), kl = el('ul', 'gq-kl'); msC.append(pickT, est, el('p', 'gq-cap', 'Stops on this path'), kl);
+      const tblW = el('div', 'gq-scw'); tblW.setAttribute('data-noswipe', ''); scC.append(tblW);
+      const ctl = card('Scenario controls'), vAdd = el('b'), vG = el('b'), vRes = el('b');
+      const range = (min, max, step, val, label) => { const r = el('input'); r.type = 'range'; r.min = min; r.max = max; r.step = step; r.value = val; r.setAttribute('aria-label', label); return r; };
+      const rAdd = range(0, 100, 0.5, Math.sqrt(simS.add / 50000) * 100, 'Monthly contribution'), rG = range(1, 10, 0.5, simS.g * 100, 'Annual growth rate');
+      const box1 = el('div', 'gq-vb'); box1.append(vAdd, ' / mo'); const box2 = el('div', 'gq-vb'); box2.append(vG);
+      const r1 = el('div', 'gq-rw'); r1.append(el('span', '', 'Starting capital'), el('b', '', money(have)));
+      const r2 = el('div', 'gq-rw gq-res'); const rr = el('span'); rr.append(vRes, el('small', '', 'in ' + (Y0 + HZ))); r2.append(el('span', '', 'Projected result'), rr);
+      ctl.append(el('p', 'gq-fl', 'Monthly contribution'), box1, rAdd, el('p', 'gq-fl', 'Annual growth rate'), box2, rG, r1, r2);
+      const asm = card('Assumptions'), asl = el('ul', 'gq-asm'); asm.append(asl);
+      const note = el('div', 'panel gq-card gq-note'); note.append(el('b', '', 'Important: '), 'this is arithmetic, not financial advice. Real returns go up and down from year to year. Nothing here changes your plan or your accounts.');
+      const draw = () => {
+        const T = targets.find((x) => x.name === simS.t) || targets[0], vals = series(simS.add, simS.g, HZ), mo = calc.monthsTo(have, simS.add, simS.g, T.amount);
+        vAdd.textContent = money(simS.add); vG.textContent = pc(simS.g); vRes.textContent = ax(vals[HZ]);
+        fig1.innerHTML = chart(vals, {W: 800, H: 250, step: 5, id: 'gqg1', target: T, label: 'Projected total from ' + Y0 + ' to ' + (Y0 + HZ)});
+        fig2.innerHTML = chart(series(simS.add, simS.g, 5), {W: 420, H: 210, step: 1, id: 'gqg2', dots: 1, label: 'Projected total for the next five years'});
+        const e1 = el('div'), e2 = el('div'); e1.append(el('span', '', 'Estimated date'), el('b', '', when(mo))); e2.append(el('span', '', 'Time from now'), el('b', '', span(mo))); est.replaceChildren(e1, e2);
+        kl.replaceChildren(...targets.filter((x, k, a) => a.length <= 6 || k % Math.ceil(a.length / 6) === 0 || k === a.length - 1).slice(-7).map((x) => { const m = calc.monthsTo(have, simS.add, simS.g, x.amount), li = el('li', m <= HZ * 12 ? 'gq-hit' : ''); li.append(el('i'), x.name + ' · ' + big(x.amount), el('em', '', m === Infinity ? 'not at this pace' : String(yearAt(m)))); return li; }));
+        const tb = el('table', 'gq-sc'), th = el('tr'); ['Scenario', 'Monthly', 'Growth', 'In ' + (Y0 + HZ), 'Reaches milestone'].forEach((h) => th.append(el('th', '', h))); tb.append(th);
+        [['Your plan', simS.add, simS.g], ['Conservative', simS.add, Math.max(0.01, simS.g - 0.02)], ['Aggressive', simS.add, simS.g + 0.03], ['Half the contribution', simS.add / 2, simS.g], ['Double the contribution', simS.add * 2, simS.g]].forEach(([n, a, g], k) => { const tr = el('tr', k ? '' : 'gq-me'); [n, money(a), pc(g), ax(calc.grow(have, a, g, HZ * 12)), when(calc.monthsTo(have, a, g, T.amount))].forEach((v) => tr.append(el('td', '', v))); tb.append(tr); });
+        tblW.replaceChildren(tb);
+        asl.replaceChildren(...[['Growth', pc(simS.g) + ' a year. Use an after-inflation rate to read every figure in today’s dollars.'], ['Contribution', 'The same amount every month, for ' + HZ + ' years.'], ['Start', money(have) + ' saved today.'], ['Taxes', 'Not modelled.'], ['Income stops', 'The monthly-income stops on the road can’t be dated here.']].map(([k, v]) => { const li = el('li'); li.append(el('b', '', k), el('span', '', v)); return li; }));
+      };
+      rAdd.addEventListener('input', () => { simS.add = Math.round(Math.pow(+rAdd.value / 100, 2) * 50000 / 50) * 50; keep(); draw(); });
+      rG.addEventListener('input', () => { simS.g = +rG.value / 100; keep(); draw(); });
+      pickT.addEventListener('change', () => { simS.t = pickT.value; keep(); draw(); });
+      const two2 = el('div', 'gq-two2'); two2.append(early, msC);
+      const sl = el('div', 'gq-sim-l'), sr = el('div', 'gq-sim-r'); sl.append(traj, two2, scC); sr.append(ctl, asm, note); sim.append(sl, sr);
       draw();
     }
 
@@ -961,7 +1050,11 @@
       });
       hero.append(vb);
     }
-    box.replaceChildren(...[hero, mapSec.children.length ? mapSec : null, placeSec, p, road, wi.children.length ? wi : null].filter(Boolean));
+    panes.roadmap.append(road);
+    panes.collection.append(...[dream.length ? feat : null, placeSec, mapSec.children.length ? mapSec : null, p].filter(Boolean));
+    if (sim.children.length) panes.simulator.append(sim); else { tabsBar.lastChild.remove(); delete panes.simulator; }
+    setTab(lifeTab);
+    box.replaceChildren(hero, tabsBar, ...Object.values(panes));
 
     // Things fade up as you reach them; the big number counts up the first time you see it
     const rv = [...box.querySelectorAll('.gx-rv')];
@@ -972,10 +1065,10 @@
       if (window.HQ_DECK && window.HQ_DECK.countUp) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); window.HQ_DECK.countUp(bigN, number, big, 1600); } }); once.observe(hero); }
     }
   }
-  let lifeSig = '', heroIdx = 0, heroTimer = 0, peek = false, roadZoom = 'near';
-  // The what-if amounts are remembered on this device only; they are not part of the plan
-  let wiS = {save: 500, biz: 0, g: 0.05, t: ''};
-  try { const w = JSON.parse(localStorage.getItem('hq_whatif') || 'null'); if (w && typeof w.save === 'number' && typeof w.biz === 'number' && [0.03, 0.05, 0.07].includes(w.g)) wiS = {save: w.save, biz: w.biz, g: w.g, t: String(w.t || '')}; } catch (e) { /* keep the defaults */ }
+  let lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadZoom = 'near';
+  // The simulator's amounts are remembered on this device only; they are not part of the plan
+  let simS = {add: 500, g: 0.05, t: ''};
+  try { const w = JSON.parse(localStorage.getItem('hq_sim') || 'null'); if (w && typeof w.add === 'number' && w.add >= 0 && w.add <= 50000 && w.g >= 0.01 && w.g <= 0.1) simS = {add: w.add, g: w.g, t: String(w.t || '')}; } catch (e) { /* keep the defaults */ }
 
   window.HQ_TABS = {
     render(ctx) {

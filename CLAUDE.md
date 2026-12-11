@@ -72,8 +72,18 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 - **Chapters.** `life_goals.chapters` is a list of `{name, from}`, where `from` is the name of the stop a chapter starts at. A heading is drawn above that stop. No `chapters`, no headings.
 - **Road zoom.** "Next stops" shows the stop before the current one and the three after it; "Whole road" shows all. The choice lives in memory only.
-- **What if.** Two sliders and a growth rate draw the saved total over 30 years against the next stops. The sums are `grow()` and `monthsTo()` in `calc.js` (tested). It never writes to Supabase; the slider values are remembered on the device in `hq_whatif`.
+- **What if.** Replaced by the Simulator in v131 (below).
 - **Vision.** The button on the Goals hero opens the hero photos full screen. Arrow keys or a tap move on, Esc leaves. No auto-play, no captions beyond the name and its stop.
+
+## Goals (v131): the opening and four views
+
+- **Opening.** One photograph (`img/goals/dusk-zug.webp`, a generated image), a serif headline in the system serif (nothing is loaded), the stats row and a ring of stops reached. The slideshow is gone; the hero photos live in Vision.
+- **Views.** Overview, Roadmap, Collection and Simulator are four panes of the one page (`setTab()` in `renderLife`); the choice lives in memory only. The cards under Goals (`#goal-cards`, trips, Details) show on Overview only.
+- **Overview.** The journey by chapter, Capital allocation (yearly costs as "Kept invested", then each spot's one-time total) and Key destinations.
+- **Collection.** Opens on one residence with what lives there; the arrow moves to the next. A home can carry `art: {url}` beside `photo` in `life_goals`: `art` is used on that feature only, with `photo` as the fallback.
+- **Simulator.** Replaced What if. One monthly amount and a growth rate over 40 years, with `grow()` and `monthsTo()` from `calc.js`. It never writes to Supabase; the values are remembered on the device in `hq_sim`.
+- **Today.** A photo behind the greeting (`dusk-peaks.webp`, not in Obsidian) and one card, `#today-goals`, that opens Goals. Goals and Today use a 1240px column.
+- New class names start with `gq-`. Don't reuse short global names such as `.now` inside them: `styles.css` has global rules for some.
 
 ## Decided against (don't re-propose without a new reason)
 
