@@ -83,6 +83,7 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Collection.** Opens on one residence with what lives there; the arrow moves to the next. A home can carry `art: {url}` beside `photo` in `life_goals`: `art` is used on that feature only, with `photo` as the fallback.
 - **Simulator.** Replaced What if. One monthly amount and a growth rate over 40 years, with `grow()` and `monthsTo()` from `calc.js`. It never writes to Supabase; the values are remembered on the device in `hq_sim`.
 - **Today.** A photo behind the greeting (`dusk-peaks.webp`, not in Obsidian) and one card, `#today-goals`, that opens Goals. Goals and Today use a 1240px column.
+- **Today cards (v133).** `renderTodayCards()` in `tabs.js` fills `#today-cards` (Financial position from the accounts, the TFSA and `worth_log`; Active projects from open `biz_todos` per business plus school; the next trip from `TRIPS`) and `#today-foot` (the four docs touched last; the last four `activity_log` rows). Read-only: it writes nothing.
 - New class names start with `gq-`. Don't reuse short global names such as `.now` inside them: `styles.css` has global rules for some.
 
 ## Decided against (don't re-propose without a new reason)

@@ -438,11 +438,7 @@
       card('Profit this month', money(C.businessNet, 2)),
       card('There', pct(Math.max(0, C.swissPct)), null, {bar: C.swissPct}),
       card('Living costs there', money(C.G.SWISS_MONTHLY_CHF * C.G.CHF_CAD) + '/mo', '1,400 CHF a month'));
-    const trips = [
-      {k: 'Switzerland · Lea + ski', date: '2027-02-04', n: 'Leaves YVR Thu Feb 4, 12:45 pm · back Sun Feb 21', exp: 'e1'},
-      {k: 'Puerto Vallarta', date: '2027-03-22', n: 'From YVR, Mar 22, 2027', exp: 'e2'}
-    ];
-    fill('trip-cards', ...trips.map((tr) => {
+    fill('trip-cards', ...TRIPS.map((tr) => {
       const days = Math.ceil((window.HQ_CALC.parse(tr.date) - window.HQ_CALC.parse(C.t)) / 864e5);
       const e = ctx.D.expenses.find((x) => x.id === tr.exp); const have = C.funded[tr.exp] || 0;
       const paid = e && e.type === 'paid';
@@ -467,6 +463,72 @@
   // Bought: one-time spending (things bought, paid trips, one-time business costs). Subscriptions stay on their own page.
   const ymdLocal = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const BIZN = {studio: 'Clearform Studio', sheets: 'ClearformSheets', rebateguard: 'RebateGuard', shared: 'Business'};
+  const TRIPS = [
+    {k: 'Switzerland · Lea + ski', date: '2027-02-04', n: 'Leaves YVR Thu Feb 4, 12:45 pm · back Sun Feb 21', exp: 'e1'},
+    {k: 'Puerto Vallarta', date: '2027-03-22', n: 'From YVR, Mar 22, 2027', exp: 'e2'}
+  ];
+
+  // Today, under the next move: money, what's open, the next trip; and at the foot, recent docs and what Claude last did
+  function renderTodayCards(ctx) {
+    const C = ctx.C, D = ctx.D, top = $('today-cards'), foot = $('today-foot'); if (!top || !foot) return;
+    const go = (t) => { const b = document.querySelector('.tab[data-tab="' + t + '"]'); if (b) b.click(); };
+    const svgI = (d) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', ARROW = 'M5 12h14M13 6l6 6-6 6';
+    const head = (t, r) => { const h = el('p', 'gq-eye2'); h.append(t); if (r != null) h.append(el('em', '', String(r))); return h; };
+    const cardB = (cls, to, label) => { const c = el('div', 'panel gq-card ' + cls); if (to) { c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', label); c.classList.add('gq-tap'); c.addEventListener('click', (e) => { if (!e.target.closest('button, a')) to(); }); c.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === c) to(); }); } return c; };
+    const row = (k, v) => { const r = el('div', 'gq-rw'); r.append(el('span', '', k), el('b', '', v)); return r; };
+
+    // Money: everything you have, the line since the log began, each account, and the next cheque (an estimate is always labelled)
+    const acc = D.accounts || [], inv = C.inv, cash = acc.reduce((a, x) => a + (+x.balance_cad || 0), 0), tfsa = inv ? +inv.total_equity_cad || 0 : 0, worth = cash + tfsa;
+    const fin = cardB('gq-fin', () => go('money'), 'Open Money');
+    fin.append(head('Financial position', C.balancesAsOf ? 'Balances ' + day(C.balancesAsOf) : ''), el('b', 'gq-bn', money(worth)));
+    const wl = (D.settings || []).find((x) => x.key === 'worth_log'), pts = Object.entries((wl && wl.value) || {}).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-90);
+    if (pts.length > 1) {
+      const from = ymdLocal(new Date(Date.now() - 30 * 864e5)), base = (pts.find((x) => x[0] >= from) || pts[0])[1], last = pts[pts.length - 1][1], ch = base ? (last - base) / base * 100 : 0;
+      fin.append(el('span', 'gq-up', (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(1) + '% in the last 30 days'));
+      const lo = Math.min(...pts.map((x) => x[1])), hi = Math.max(...pts.map((x) => x[1])), X = (k) => (k / (pts.length - 1) * 200).toFixed(1), Y = (v) => (74 - (hi > lo ? (v - lo) / (hi - lo) : 0.5) * 66).toFixed(1);
+      const d = pts.map((x, k) => (k ? 'L' : 'M') + X(k) + ' ' + Y(x[1])).join(' '), sp = el('div', 'gq-spk');
+      sp.innerHTML = '<svg viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="gqsp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8AC68" stop-opacity=".35"/><stop offset="1" stop-color="#E8AC68" stop-opacity="0"/></linearGradient></defs><path d="' + d + ' V80 H0z" fill="url(#gqsp)"/><path d="' + d + '" fill="none" stroke="#E8AC68" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>';
+      fin.append(sp);
+    } else fin.append(el('span', 'gq-up', money(cash) + ' in the bank' + (tfsa ? ' · ' + money(tfsa) + ' in your TFSA' : '')));
+    acc.slice().sort((a, b) => (+b.balance_cad || 0) - (+a.balance_cad || 0)).slice(0, 3).forEach((a) => fin.append(row(a.name || a.type || 'Account', money(+a.balance_cad || 0))));
+    if (tfsa && acc.length < 3) fin.append(row('TFSA', money(tfsa)));
+    const np = C.job && C.job.nextPay;
+    if (np && np.date) fin.append(row('Next paycheque', day(np.date) + (np.est ? ' · about ' + money(np.est) + ' (estimate)' : '')));
+
+    // What's open: each business's open to-dos, and school
+    const open = (D.todos || []).filter((t) => t.status === 'open'), by = {};
+    open.forEach((t) => { const k = t.biz || 'me'; (by[k] = by[k] || []).push(t); });
+    const pj = el('ul', 'gq-pj');
+    const pRow = (n, sub, to, warn) => { const li = el('li'); const b = el('button'); b.type = 'button'; b.append(el('i', warn ? 'warn' : ''), el('span', '', n), el('em', '', sub)); b.insertAdjacentHTML('beforeend', svgI(ARROW)); b.addEventListener('click', to); li.append(b); pj.append(li); };
+    Object.keys(by).sort((a, b) => by[b].length - by[a].length).slice(0, 4).forEach((k) => pRow(BIZN[k] || (k === 'me' ? 'Personal' : k), by[k].length + (by[k].length === 1 ? ' task' : ' tasks'), () => { if (window.HQ_BIZ && window.HQ_BIZ.open && BIZN[k] && k !== 'shared') window.HQ_BIZ.open(k); else go('today'); }));
+    const sc = C.school || {};
+    if (sc.total) pRow('School', sc.behind ? sc.behind + ' late' : sc.done + ' of ' + sc.total + ' done', () => go('school'), !!sc.behind);
+    const proj = cardB('gq-proj'); proj.append(head('Active projects', pj.children.length || ''), pj.children.length ? pj : el('p', 'gq-cap', 'Nothing open.'));
+
+    // The next trip
+    const t0 = window.HQ_CALC.parse(C.t), nextTrip = TRIPS.find((x) => window.HQ_CALC.parse(x.date) >= t0);
+    const trip = el('div', 'panel gq-trip');
+    if (nextTrip) {
+      const days = Math.ceil((window.HQ_CALC.parse(nextTrip.date) - t0) / 864e5), e = (D.expenses || []).find((x) => x.id === nextTrip.exp), paid = e && e.type === 'paid';
+      const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = 'img/goals/dusk-peaks.webp'; im.addEventListener('error', () => im.remove());
+      const tx = el('div'), btn = el('button', 'gq-ghost', 'View trip'); btn.type = 'button'; btn.insertAdjacentHTML('beforeend', svgI(ARROW)); btn.addEventListener('click', () => go('goals'));
+      tx.append(el('b', '', nextTrip.k), el('span', '', nextTrip.n), el('span', 'gq-days', days + (days === 1 ? ' day' : ' days')), el('span', '', paid ? 'Flights booked and paid' : e ? 'Not booked yet' : ''), btn);
+      trip.append(im, tx);
+    }
+    top.replaceChildren(...[fin, proj, nextTrip ? trip : null].filter(Boolean));
+
+    // Foot: the docs you touched last, and the last things Claude did
+    const docs = (D.docs || []).slice().sort((a, b) => (String(a.updated_at) < String(b.updated_at) ? 1 : -1)).slice(0, 4);
+    const DOC = 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6';
+    const dl = el('ul', 'gq-nl');
+    docs.forEach((d) => { const li = el('li'), b = el('button'); b.type = 'button'; b.innerHTML = svgI(DOC); b.append(el('span', '', d.title || 'Untitled'), el('em', '', d.updated_at ? new Date(d.updated_at).toLocaleDateString('en-CA', {month: 'short', day: 'numeric'}) : '')); b.addEventListener('click', () => { if (window.HQ_DOCS && window.HQ_DOCS.open) window.HQ_DOCS.open(d); else go('docs'); }); li.append(b); dl.append(li); });
+    { const li = el('li'), b = el('button', 'gq-new'); b.type = 'button'; b.innerHTML = svgI('M12 5v14M5 12h14'); b.append(el('span', '', docs.length ? 'All docs' : 'No docs yet. Open Docs')); b.addEventListener('click', () => go('docs')); li.append(b); dl.append(li); }
+    const notes = cardB('gq-notes'); notes.append(head('Docs', 'Recent'), dl);
+    const al = el('ul', 'gq-nl');
+    (D.log || []).slice(0, 4).forEach((r) => { const li = el('li'), b = el('button'); b.type = 'button'; b.innerHTML = svgI('M5 12.5l4.5 4.5L19 7.5'); const first = String(r.did || '').split(/(?<=[.!?])\s/)[0]; b.append(el('span', '', (r.area ? r.area + ': ' : '') + first), el('em', '', day(r.date))); b.addEventListener('click', () => go('automations')); li.append(b); al.append(li); });
+    const act = cardB('gq-act'); act.append(head('Recent activity'), al.children.length ? al : el('p', 'gq-cap', 'Nothing logged yet.'));
+    foot.replaceChildren(notes, act);
+  }
   // Life goals: the things William wants, what they cost, and the levels to get there (settings key 'life_goals', priced by Claude)
   const big = (v) => (v >= 1e6 ? '$' + (Math.round(v / 1e5) / 10).toLocaleString('en-CA') + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'k' : money(v));
   function renderLife(ctx) {
@@ -1073,6 +1135,7 @@
   window.HQ_TABS = {
     render(ctx) {
       try { renderToday(ctx); } catch (e) { console.error(e); }
+      try { renderTodayCards(ctx); } catch (e) { console.error(e); }
       try { renderSchoolCards(ctx); } catch (e) { console.error(e); }
       try { renderMoney(ctx); } catch (e) { console.error(e); }
       try { renderSales(ctx); } catch (e) { console.error(e); }
