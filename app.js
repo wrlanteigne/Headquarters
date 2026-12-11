@@ -322,7 +322,8 @@
   }));
   // A tapped reminder opens HQ at ?tab=… (or sends the open app a message): go to that tab
   const goTab = (name) => { const b = name && document.querySelector('.tab[data-tab="' + name + '"]'); if (b) { b.click(); return true; } return false; };
-  { const q = new URLSearchParams(location.search).get('tab'); if (!(q && goTab(q))) { const last = store.get('hq_tab'); goTab(last); } if (q) history.replaceState(null, '', location.pathname); }
+  // A tab named in the address (a tapped reminder) wins over "Open HQ on" in Settings: window.HQ_OPEN_TAB tells prefs.js
+  { const q = new URLSearchParams(location.search).get('tab'); if (q && goTab(q)) window.HQ_OPEN_TAB = q; else goTab(store.get('hq_tab')); if (q) history.replaceState(null, '', location.pathname); }
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.nav) { const m = String(e.data.nav).match(/tab=([a-z]+)/); if (m) goTab(m[1]); } });
 
   function render() {

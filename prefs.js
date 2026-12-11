@@ -292,7 +292,7 @@
       const r = (c.D.settings || []).find((x) => x.key === 'prefs');
       if (r && r.value && first) { P = Object.assign({}, DEFAULTS, r.value); try { localStorage.setItem('hq_prefs', JSON.stringify(P)); } catch (e) { /* ignore */ } }
       apply();
-      if (first) { const st = get('startTab'); if (st && st !== 'last') { const t = document.querySelector('.tab[data-tab="' + st + '"]'); if (t && !t.hidden && !t.classList.contains('on')) setTimeout(() => t.click(), 0); } }
+      if (first && !window.HQ_OPEN_TAB) { const st = get('startTab'); if (st && st !== 'last') { const t = document.querySelector('.tab[data-tab="' + st + '"]'); if (t && !t.hidden && !t.classList.contains('on')) setTimeout(() => t.click(), 0); } }
       render();
     }
   };
