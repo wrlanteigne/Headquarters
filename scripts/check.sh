@@ -23,5 +23,6 @@ if grep -n '<script[^>]*src="https\?://' index.html | grep -v 'integrity='; then
 
 # 5. Money maths
 node tests/calc.test.js
+node tests/vault.check.mjs
 
 echo "All checks passed (hq-v$V)"

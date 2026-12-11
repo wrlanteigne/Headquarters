@@ -691,3 +691,9 @@ body.theme-dusk #goals .gq-sm .panel { margin: 0; background: var(--panel) !impo
 .fo-st .pw-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line2); display: block; padding: 0; }
 .fo-st li.is-done .pw-dot { background: var(--amber); border-color: var(--amber); }
 .fo-st li.is-now { color: var(--fg); } .fo-st li.is-now .pw-dot { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224, 182, 127, .2); }
+
+/* ---------- Private (v148) ---------- */
+.vt-box { display: flex; flex-direction: column; gap: 10px; }
+.vt-f { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+.vt-in { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg); color: var(--fg); font-size: 16px; }
+.vt .nt-list .link { margin-left: auto; }

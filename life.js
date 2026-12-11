@@ -288,6 +288,7 @@
     if (window.HQ_NOTIFY) parts.push(window.HQ_NOTIFY.panel());
     if (window.HQ_BODY) parts.push(window.HQ_BODY.panel());
     if (window.HQ_EXPLORE) parts.push(...window.HQ_EXPLORE.panels());
+    if (window.HQ_VAULT) parts.push(window.HQ_VAULT.panel());
 
     // Check-ins, last 14 days
     const s14 = el('section', 'pw-sec'); s14.append(el('h3', 'pw-h3', 'Last 14 days'));

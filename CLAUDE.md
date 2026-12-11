@@ -146,6 +146,14 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 - **Keep current.** The places list goes stale: re-check each source each season and update the date line.
 - **Public repo.** No names of people in his life in code or copy: anything personal comes from Supabase at run time.
 
+## Private (v148)
+
+- **What.** `vault.js` (HQ_VAULT), the last section of Life, labelled only "Private". Entries (date, urge 0–5, acted or not, trigger, note) are encrypted on the device by `vaultcrypto.js` before saving: PBKDF2-SHA-256, 600,000 rounds, random 16-byte salt → AES-GCM 256, a fresh 12-byte IV per entry. The date is inside the encrypted part.
+- **Stored.** `settings.vault` = `{meta: {v, salt, rounds, check}, entries: [{id, iv, ct}]}` only. The passphrase is never stored; a forgotten passphrase means delete and start again.
+- **Key.** Not extractable, held in a closure, dropped on Lock, after 5 minutes without a tap, after 5 minutes hidden, and on reload/sign-out.
+- **Never.** Nothing from it goes to reminders, `notify_queue`, logs, the profile, Today, tests with real data, or any scheduled job.
+- **Delete everything** removes the `vault` row (type "delete" to confirm). Tested in `tests/vault.check.mjs` (run by `check.sh`).
+
 ## Today (v134)
 
 - **Order.** A compact greeting (no photo behind it), then `.td-grid`: two columns that each take the height of their own content. Left: the next move (`#hero`, text on the left, its buttons in one row on the right), the plan as a timeline (`#plan-panel`), then Coming up as plain rows. Right: Needs you (`#needs`, with school as one line, `#today-open`), then Money (`#today-money`). Under the grid, two photographs of the same size (`#today-feat`: Goals and the next trip). At the foot, Docs (only when there are some) and Recent activity as plain lists.
