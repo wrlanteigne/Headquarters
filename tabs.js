@@ -1220,20 +1220,11 @@
       if (window.matchMedia) { const mq = window.matchMedia('(max-width: 899px)'); if (simMq && simMqFn) simMq.removeEventListener('change', simMqFn); simMq = mq; simMqFn = () => { if (document.body.contains(sim)) draw(); }; mq.addEventListener('change', simMqFn); }
     }
 
-    // ── Vision: the photographs alone, full screen. Arrow keys or a tap move on; Esc leaves. ──
-    if (slides.length) {
+    // ── Vision: the manifesto first (v163), then the photographs, full screen. Arrow keys or a tap move on; Esc leaves. ──
+    visionFn = (startAt) => openVision(slides, {pic, stopFor, short}, startAt);
+    {
       const vb = el('button', 'gx-vision', 'Vision'); vb.type = 'button';
-      vb.addEventListener('click', (ev) => {
-        ev.stopPropagation(); let k = 0; const ov = el('div', 'gx-vz'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Vision'); ov.tabIndex = -1;
-        const ims = slides.map((x) => { const im = pic(x.g.photo, x.g.name, true); im.className = 'gx-vz-im'; ov.append(im); return im; });
-        const prog = el('div', 'gx-vz-p'); slides.forEach(() => prog.append(el('i'))); const cap = el('div', 'gx-vz-t'); const x = el('button', 'gx-vz-x', 'Leave'); x.type = 'button';
-        const show = (n) => { k = (n + slides.length) % slides.length; ims.forEach((im, i) => im.classList.toggle('on', i === k)); [...prog.children].forEach((d, i) => d.classList.toggle('on', i <= k)); const s = slides[k], st = stopFor(s); cap.replaceChildren(el('h2', '', short(s.g)), el('p', '', st ? st.name : '')); };
-        const prevOv = document.body.style.overflow;
-        const close = () => { ov.remove(); document.removeEventListener('keydown', key, true); document.body.style.overflow = prevOv; vb.focus(); };
-        const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); show(k + 1); } else if (e.key === 'ArrowLeft') { e.stopPropagation(); show(k - 1); } };
-        ov.addEventListener('click', (e) => { if (e.target.closest('.gx-vz-x')) close(); else show(k + 1); });
-        ov.append(prog, cap, x); document.body.append(ov); document.body.style.overflow = 'hidden'; document.addEventListener('keydown', key, true); show(0); ov.focus();
-      });
+      vb.addEventListener('click', (ev) => { ev.stopPropagation(); visionFn(0); });
       hero.append(vb);
     }
     panes.roadmap.append(road);
@@ -1251,7 +1242,25 @@
       if (window.HQ_DECK && window.HQ_DECK.countUp) { const once = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { once.disconnect(); window.HQ_DECK.countUp(bigN, number, big, 1600); } }); once.observe(hero); }
     }
   }
-  let lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null, simMq = null, simMqFn = null;
+  const MF0 = () => window.HQ_MANIFESTO;
+  function openVision(slides, h, startAt) {
+    let k = 0; const ov = el('div', 'gx-vz'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Vision'); ov.tabIndex = -1;
+    const reopen = () => (visionFn || ((n) => openVision([], {}, n)))(0);
+    const MF = MF0(), mf = MF ? MF.page(() => { close(); MF.edit(reopen); }) : null;
+    if (mf) { mf.classList.add('gx-vz-im'); ov.append(mf); }
+    const ims = (mf ? [mf] : []).concat(slides.map((x) => { const im = h.pic(x.g.photo, x.g.name, true); im.className = 'gx-vz-im'; ov.append(im); return im; }));
+    const n = ims.length; if (!n) return;
+    const prog = el('div', 'gx-vz-p'); ims.forEach(() => prog.append(el('i'))); const cap = el('div', 'gx-vz-t'); const x = el('button', 'gx-vz-x', 'Leave'); x.type = 'button';
+    const show = (j) => { k = (j + n) % n; ims.forEach((im, i) => im.classList.toggle('on', i === k)); [...prog.children].forEach((d, i) => d.classList.toggle('on', i <= k)); ov.classList.toggle('is-mf', !!mf && k === 0);
+      const si = mf ? k - 1 : k; if (si < 0) { cap.replaceChildren(); return; } const s2 = slides[si], st = h.stopFor(s2); cap.replaceChildren(el('h2', '', h.short(s2.g)), el('p', '', st ? st.name : '')); };
+    const prevOv = document.body.style.overflow;
+    const close = () => { ov.remove(); document.removeEventListener('keydown', key, true); document.body.style.overflow = prevOv; const vb2 = document.querySelector('.gq-hero .gx-vision'); if (vb2) vb2.focus(); };
+    const key = (e) => { if (document.querySelector('.sheet-back')) return; if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); show(k + 1); } else if (e.key === 'ArrowLeft') { e.stopPropagation(); show(k - 1); } };
+    // On the manifesto page a tap on the words doesn't move on (people read and select here); the arrows and the edges still do
+    ov.addEventListener('click', (e) => { if (e.target.closest('.gx-vz-x')) close(); else if (e.target.closest('.mf-edit')) return; else if (mf && k === 0 && e.target.closest('.mf-in')) return; else show(k + 1); });
+    ov.append(prog, cap, x); document.body.append(ov); document.body.style.overflow = 'hidden'; document.addEventListener('keydown', key, true); show(startAt || 0); ov.focus();
+  }
+  let visionFn = null, lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null, simMq = null, simMqFn = null;
   // The simulator's amounts are remembered on this device only; they are not part of the plan
   // (hq_sim3 since v139: the monthly amount starts at the TFSA share of your real pace; savings for the move are left out)
   let simS = {add: null, g: 0.05, r: 0, t: ''};
@@ -1259,6 +1268,8 @@
   try { localStorage.removeItem('hq_sim'); localStorage.removeItem('hq_sim2'); } catch (e) { /* nothing to tidy */ }
 
   window.HQ_TABS = {
+    // Opens Vision on the manifesto from anywhere (Today's principle line); goes to Goals first if Vision hasn't been built yet
+    vision() { if (visionFn) visionFn(0); else openVision([], {}, 0); },
     render(ctx) {
       try { renderToday(ctx); } catch (e) { console.error(e); }
       try { renderTodayCards(ctx); } catch (e) { console.error(e); }

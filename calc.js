@@ -847,5 +847,15 @@
     if (enough) change = during.rate < before.rate - 0.15 ? 'better' : during.rate > before.rate + 0.15 ? 'worse' : 'same';
     return {before, during, over, enough, change, daysLeft: Math.max(0, Math.round((parse(end) - parse(today)) / 864e5)), day: Math.min(x.days || 14, Math.round((parse(today) - parse(x.start)) / 864e5) + 1)};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, G};
+
+  // v163: one principle a day, the same all day (counted from the date itself, so every device agrees)
+  function principleOfDay(list, date) {
+    const L = (list || []).filter(Boolean); if (!L.length) return null;
+    const n = Math.round(parse(date).getTime() / 864e5); return L[((n % L.length) + L.length) % L.length];
+  }
+  // v163: the owner path. Founder stages 0–4 build the first company, 5–6 grow it to replace the job;
+  // Systemize, Acquire and Compound come after and aren't measured yet.
+  const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
+  function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, G};
 })();

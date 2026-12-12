@@ -197,6 +197,13 @@
   function panel() {
     const w = el('section', 'pw-sec fo'), f = F(), s = Math.min(f.stage || 0, STAGES.length - 1), ev = (f.evidence || []).filter((e) => e.stage === s);
     const h = el('div', 'pw-h'); h.append(el('h3', 'pw-h3', 'Founder journey'), btn('Compare business models', 'link pw-hl', modelsSheet)); w.append(h);
+    // v163: the owner path. The seven stages below are how the first company gets built; the later phases come after.
+    const K2 = K(), ph = K2.ownerPhase(s, (f.stage || 0) >= STAGES.length), MF = window.HQ_MANIFESTO && window.HQ_MANIFESTO.get();
+    const path = el('div', 'fo-path');
+    if (MF && MF.objective) path.append(el('p', 'fo-aim', MF.objective));
+    const po = el('ol', 'fo-ph'); K2.OWNER.forEach((n, i) => { const li = el('li', i < ph ? 'is-done' : i === ph ? 'is-now' : ''); li.append(el('span', '', n)); po.append(li); }); path.append(po);
+    path.append(el('p', 'pw-sub', ['Build: one company to real, repeating revenue. Selling beats planning: every stage below is proven by money or by people, not by research.', 'Grow: profit that holds month after month, until it replaces the job.', 'Systemize: it runs without you day to day.'][ph]));
+    w.append(path);
     const ol = el('ol', 'fo-st');
     STAGES.forEach(([name], i) => { const li = el('li', i < s ? 'is-done' : i === s ? 'is-now' : ''); li.append(el('i', 'pw-dot'), el('span', '', (i + 1) + '. ' + name)); ol.append(li); });
     w.append(ol);

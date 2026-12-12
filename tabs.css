@@ -964,3 +964,43 @@ body.wk-on { overflow: hidden; }
 /* v162: substitution offer, experiments */
 .pw-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 2px 34px; }
 .rv-exp .rv-x { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+
+/* ── Manifesto (v163): the first page of Vision. One photograph, serif words, gold only for the numbers and labels. ── */
+.gx-vz .mf { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; cursor: default; background: #0B0B0C; }
+.mf-bg { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; }
+.mf-shade { position: fixed; inset: 0; background: linear-gradient(90deg, rgba(8, 8, 9, .94) 0%, rgba(8, 8, 9, .82) 48%, rgba(8, 8, 9, .45) 100%), linear-gradient(0deg, rgba(8, 8, 9, .7), rgba(8, 8, 9, 0) 45%); }
+.mf-in { position: relative; z-index: 1; max-width: 720px; padding: calc(84px + env(safe-area-inset-top)) clamp(24px, 6vw, 88px) calc(72px + env(safe-area-inset-bottom)); color: #F2EEE6; }
+.mf-eye { margin: 0 0 28px; font-size: 11.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--amber, #E0B67F); }
+.mf-lead { margin: 0 !important; font-family: var(--gq-serif) !important; font-weight: 400 !important; font-size: clamp(34px, 4.6vw, 58px) !important; line-height: 1.08 !important; letter-spacing: -.012em !important; text-transform: none !important; color: #F5F2EC !important; text-wrap: balance; }
+.mf-bel { margin-top: 30px; display: grid; gap: 14px; }
+.mf-bel p { margin: 0; font-family: var(--gq-serif); font-size: clamp(19px, 2vw, 23px); line-height: 1.4; color: rgba(242, 238, 230, .86); text-wrap: pretty; }
+.mf-pr { list-style: none; margin: 48px 0 0; padding: 30px 0 0; border-top: 1px solid rgba(224, 182, 127, .28); display: grid; grid-template-columns: 1fr 1fr; gap: 16px 36px; }
+.mf-pr li { display: flex; gap: 14px; align-items: baseline; font-size: 15.5px; line-height: 1.45; color: rgba(242, 238, 230, .9); }
+.mf-n { flex: none; font-variant-numeric: tabular-nums; font-size: 12px; letter-spacing: .08em; color: var(--amber, #E0B67F); }
+.mf-obj, .mf-why { margin: 40px 0 0; display: grid; gap: 8px; font-family: var(--gq-serif); font-size: 18px; line-height: 1.5; color: rgba(242, 238, 230, .86); max-width: 56ch; }
+.mf-k { font-family: inherit; font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--amber, #E0B67F); }
+.mf-note { margin: 44px 0 0; font-size: 13px; color: rgba(242, 238, 230, .55); }
+.mf-edit { margin-top: 22px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(242, 238, 230, .3); background: transparent; color: #F2EEE6; font: inherit; font-size: 14px; cursor: pointer; }
+.mf-edit:hover { border-color: var(--amber, #E0B67F); color: var(--amber, #E0B67F); }
+.gx-vz.is-mf::after { display: none; }
+.gx-vz.is-mf { cursor: default; }
+@media (max-width: 640px) { .mf-pr { grid-template-columns: 1fr; gap: 14px; } .mf-shade { background: linear-gradient(0deg, rgba(8, 8, 9, .93) 30%, rgba(8, 8, 9, .72) 100%); } .mf-in { padding-top: calc(76px + env(safe-area-inset-top)); } }
+
+/* Today: the principle for the day, one quiet line at the foot of the briefing */
+.pw-why { display: flex; gap: 12px; align-items: baseline; width: 100%; margin: 14px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line, rgba(255,255,255,.08)); background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.pw-why-k { flex: none; font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--amber); }
+.pw-why-t { font-family: var(--gq-serif); font-size: 15.5px; color: var(--muted); }
+.pw-why:hover .pw-why-t { color: var(--fg); }
+
+/* Check-in reflection and the review's own lines */
+.pw-closer { display: grid; gap: 6px; } .pw-closer textarea { width: 100%; box-sizing: border-box; resize: vertical; border-radius: 10px; border: 1px solid var(--line2); background: var(--input); color: var(--fg); padding: 10px 12px; font: inherit; font-size: 14.5px; }
+.rv-closer li b { color: var(--amber); font-weight: 500; }
+
+/* Founder: the owner path */
+.fo-path { margin: 4px 0 14px; }
+.fo-aim { margin: 0 0 10px; font-family: var(--gq-serif); font-size: 19px; line-height: 1.35; color: var(--fg); }
+.fo-ph { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.fo-ph li { font-size: 13px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line2, rgba(255,255,255,.14)); color: var(--muted); }
+.fo-ph li:not(:last-child)::after { content: none; }
+.fo-ph li.is-done { color: var(--fg); }
+.fo-ph li.is-now { border-color: var(--amber); color: var(--amber); }

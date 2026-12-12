@@ -272,3 +272,14 @@ None of these needs a paid service to understand; fixing some of them would, and
 4. **Email.** Frames are sandboxed, can't run scripts beyond the hashed height script, can't fetch or post, and load no remote content until allowed. Left: a link in an email still opens if clicked; CSS-only tricks in the email's own frame can mislead visually.
 5. **Private area.** AES-GCM with a passphrase key that never leaves memory. Left: anything running in HQ's page while it is unlocked can read it (Private mode blocks Google's script, but item 1 still applies to other same-origin pages); decrypted text lives in memory until garbage collection; a weak passphrase can be guessed offline by whoever holds the database; Supabase daily backups can keep encrypted copies for about 7 days after deletion.
 6. **Supabase.** RLS on every table, owner-only. Leaked-password protection is off (a dashboard setting; may need a paid plan). `pg_net` sits in `public` by choice.
+
+## Manifesto and reflection (v163)
+
+Part of HQ's identity, not a feature: who he wants to become and why. No quotes or copy of his in the repo: the words live in `settings.manifesto` = `{beliefs: [lines], principles: [lines], objective, why, at}` and are edited in HQ.
+
+- **Vision.** `manifesto.js` (HQ_MANIFESTO) draws the manifesto as the first page of Goals › Vision (`openVision()` in `tabs.js`, now module-level; it falls back to the manifesto alone if Goals hasn't been built). Photograph `img/goals/dusk-peaks.webp` under a dark shade, the first belief large in the system serif, the rest smaller, principles numbered in amber, then the aspiration and the why. "Direction, not a scorecard" line: long-term aspiration stays apart from Today's realistic three. A tap on the words doesn't move to the next photo; Edit opens a sheet (one per line) and reopens Vision after saving. Classes `mf-`.
+- **Today.** One principle a day at the foot of the briefing (`.pw-why`), from `calc.principleOfDay()` (tested: same all day on every device). A tap opens the manifesto. Nothing else on Today changed.
+- **Check-in.** One optional question, saved in `day_log.closer` (migration `20261211_day_log_closer.sql`): "What did I do today that brought me closer to the life I want?" ("yesterday" in the morning version).
+- **Weekly review.** That week's `closer` lines are shown first, then his three questions: progress (`good`), enjoyment (`enjoy`, new), what to improve (`change`), and "What got in the way?" kept as optional.
+- **Founder.** The owner path above the seven stages: Build → Grow → Systemize → Acquire → Compound (`calc.OWNER`, `calc.ownerPhase()`, tested). The seven stages are the Build and Grow phases; the later ones aren't measured yet. His long-term aspiration (`manifesto.objective`) heads it. Classes `fo-path`, `fo-ph`, `fo-aim`.
+- **Tone.** No streaks, scores or shaming. Missing a day changes nothing here.

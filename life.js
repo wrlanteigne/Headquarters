@@ -117,6 +117,9 @@
       dl.append(dt, dd);
     });
     c.append(dl);
+    // v163: one guiding principle a day, quiet, under the briefing. A tap opens the manifesto.
+    const pr = window.HQ_MANIFESTO && window.HQ_MANIFESTO.today(t);
+    if (pr) { const p = btn('', 'pw-why', () => { if (window.HQ_TABS && window.HQ_TABS.vision) window.HQ_TABS.vision(); }); p.append(el('span', 'pw-why-k', 'Principle'), el('span', 'pw-why-t', pr)); p.setAttribute('aria-label', 'Principle for today: ' + pr + '. Open the manifesto'); c.append(p); }
     return c;
   }
   // Recovery in context (v162): sleep first, then energy, recent lifting, short nights and a long shift (calc.recoveryAdjust)
@@ -251,7 +254,7 @@
 
   function checkinCard(date, when, r) {
     // st holds only what was tapped here; anything not tapped shows (and saves) the status already on the commitment
-    const d = draft['ci' + date] || (draft['ci' + date] = {st: {}, bl: new Set((r && r.blockers) || []), en: (r && r.energy) || null, ph: r ? r.phone_out : null, note: (r && r.note) || ''});
+    const d = draft['ci' + date] || (draft['ci' + date] = {st: {}, bl: new Set((r && r.blockers) || []), en: (r && r.energy) || null, ph: r ? r.phone_out : null, note: (r && r.note) || '', closer: (r && r.closer) || ''});
     const morning = when === 'morning';
     const {c, h} = card(morning ? 'Yesterday isn’t checked in' : 'How did today go?', 'About two minutes. Anything left blank stays “not reported”, never “done”.', 'pw-ci');
     if (morning) h.append(btn('Not now', 'link pw-hl', () => { store.set('hq_pw_skip_ci_' + date, '1'); draw(); }));
@@ -270,6 +273,10 @@
     en.append(eg); c.append(en);
     const nl = el('label', 'pw-line'); const ni = el('input'); ni.type = 'text'; ni.maxLength = 200; ni.placeholder = 'One honest line (optional)'; ni.value = d.note; ni.addEventListener('input', () => { d.note = ni.value; });
     nl.append(ni); c.append(nl);
+    // v163: one optional reflection, in his own words
+    const cl = el('label', 'pw-line pw-closer'); cl.append(el('span', 'pw-q', morning ? 'What did I do yesterday that brought me closer to the life I want? (optional)' : 'What did I do today that brought me closer to the life I want? (optional)'));
+    const ci = el('textarea'); ci.rows = 2; ci.maxLength = 500; ci.placeholder = 'Small counts.'; ci.value = d.closer; ci.addEventListener('input', () => { d.closer = ci.value; });
+    cl.append(ci); c.append(cl);
     if (!morning) {
       const pl = el('label', 'pw-chk'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!d.ph; cb.addEventListener('change', () => { d.ph = cb.checked; });
       pl.append(cb, el('span', '', 'Phone charging outside the bedroom tonight')); c.append(pl);
@@ -277,7 +284,7 @@
     const f = el('div', 'pw-f');
     f.append(btn('Save check-in', 'btn primary', async () => {
       const cs = (r && r.commitments || []).map((x) => Object.assign({}, x, {status: x.id in d.st ? d.st[x.id] : x.status || null}));
-      const ok = await save(date, {commitments: cs, blockers: [...d.bl], energy: d.en, note: d.note.trim() || null, phone_out: morning ? (r ? r.phone_out : null) : !!d.ph, debrief_at: nowIso()}, 'Checked in.');
+      const ok = await save(date, {commitments: cs, blockers: [...d.bl], energy: d.en, note: d.note.trim() || null, closer: (d.closer || '').trim() || null, phone_out: morning ? (r ? r.phone_out : null) : !!d.ph, debrief_at: nowIso()}, 'Checked in.');
       if (ok) delete draft['ci' + date];
     }));
     c.append(f);

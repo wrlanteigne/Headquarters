@@ -510,5 +510,16 @@ test('experimentResult: compares before and during; small samples stay unclear',
   assert.equal(early.over, false); assert.equal(early.enough, false); assert.equal(early.change, 'unclear'); assert.equal(early.day, 3);
 });
 
+test('principle of the day: same all day, next one tomorrow, wraps, empty is null', () => {
+  const L = ['a', 'b', 'c'];
+  const d1 = C.principleOfDay(L, '2026-12-11'), d2 = C.principleOfDay(L, '2026-12-12'), d4 = C.principleOfDay(L, '2026-12-14');
+  assert.equal(C.principleOfDay(L, '2026-12-11'), d1); assert.notEqual(d1, d2); assert.equal(d1, d4);
+  assert.equal(C.principleOfDay([], '2026-12-11'), null); assert.equal(C.principleOfDay(null, '2026-12-11'), null);
+});
+test('owner phase: build until consistent revenue, grow after, systemize once the job is replaced', () => {
+  assert.equal(C.ownerPhase(0), 0); assert.equal(C.ownerPhase(4), 0); assert.equal(C.ownerPhase(5), 1); assert.equal(C.ownerPhase(6), 1); assert.equal(C.ownerPhase(6, true), 2);
+  assert.deepEqual(C.OWNER, ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound']);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

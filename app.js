@@ -338,7 +338,7 @@
       try { C = window.HQ_CALC.compute(data); } catch (e) { console.error(e); }
       const ctx = {D: data, C, sb, user, toast, rerender: render};
       if (C) window.HQ_TABS.render(ctx);
-      [window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_BODY, window.HQ_WORKOUT, window.HQ_FOOD, window.HQ_EXPLORE, window.HQ_FOUNDER, window.HQ_VAULT, window.HQ_REVIEW, window.HQ_LIFEOS, window.HQ_LIFE, window.HQ_NOTIFY].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
+      [window.HQ_MANIFESTO, window.HQ_PREFS, window.HQ_LEARN, window.HQ_SCHOOL, window.HQ_DOCS, window.HQ_EXTRAS, window.HQ_MAIL, window.HQ_CAL, window.HQ_MORE, window.HQ_WEBSITE, window.HQ_DECK, window.HQ_BIZ, window.HQ_BODY, window.HQ_WORKOUT, window.HQ_FOOD, window.HQ_EXPLORE, window.HQ_FOUNDER, window.HQ_VAULT, window.HQ_REVIEW, window.HQ_LIFEOS, window.HQ_LIFE, window.HQ_NOTIFY].forEach((m) => { try { if (m) m.render(ctx); } catch (e) { console.error(e); } });
     }
   }
 

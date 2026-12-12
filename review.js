@@ -64,15 +64,20 @@
     const paint = () => { pl.replaceChildren(); R.priorities.concat((saved.priorities || []).filter((t) => !R.priorities.some((p) => p.text === t)).map((text) => ({text}))).forEach((p, i) => { const b = btn((i + 1) + '. ' + p.text, 'rv-p', () => { if (pick.has(p.text)) pick.delete(p.text); else if (pick.size < 3) pick.add(p.text); paint(); }); b.setAttribute('aria-pressed', String(pick.has(p.text))); pl.append(b); }); };
     paint(); ps.append(pl); w.append(ps);
     // Reflection: three short prompts, all optional
+    // v163: his own daily lines from the check-in come first, then his three questions (plus what got in the way, as before)
+    const closer = (ctx.D.days || []).filter((d) => d.date >= wk.from && d.date <= wk.to && d.closer).sort((a, b) => a.date.localeCompare(b.date));
+    if (closer.length) { const s2 = el('section', 'rv-sec rv-closer'); s2.append(el('h3', 'rv-h', 'Closer to the life you want')); const ul = el('ul', 'rv-ul'); closer.forEach((d) => { const li = el('li'); li.append(el('b', '', fmt(d.date, {weekday: 'short'}) + ' '), document.createTextNode(d.closer)); ul.append(li); }); s2.append(ul); w.append(s2); }
     const rf = el('section', 'rv-sec'); rf.append(el('h3', 'rv-h', 'In your words'));
-    rf.append(U.field('What went well, and why?', 'good', 'textarea', saved.good || '', {rows: 2}), U.field('What got in the way?', 'hard', 'textarea', saved.hard || '', {rows: 2}), U.field('One thing to do differently', 'change', 'text', saved.change || ''));
+    rf.append(U.field('What meaningful progress did I make?', 'good', 'textarea', saved.good || '', {rows: 2}), U.field('What did I enjoy about my life this week?', 'enjoy', 'textarea', saved.enjoy || '', {rows: 2}),
+      U.field('What should I improve next week?', 'change', 'textarea', saved.change || '', {rows: 2}), U.field('What got in the way? (optional)', 'hard', 'textarea', saved.hard || '', {rows: 2}));
+    rf.append(el('p', 'rv-fine', 'All optional. Progress counts even when the week didn’t go to plan.'));
     w.append(rf);
     const past = Object.entries(set('reviews') || {}).filter(([k]) => k !== wk.from).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 4);
     if (past.length) { const s = el('section', 'rv-sec'); s.append(el('h3', 'rv-h', 'Earlier weeks')); const ul = el('ul', 'rv-ul'); past.forEach(([k, v]) => ul.append(el('li', '', fmt(k) + ': ' + (v.change || (v.priorities || [])[0] || 'reviewed')))); s.append(ul); w.append(s); }
 
     const saveBtn = btn(saved.at ? 'Save changes' : 'Save the review', 'btn primary', async () => {
       const v = U.values(rf), all = Object.assign({}, set('reviews') || {});
-      all[wk.from] = {good: v.good || null, hard: v.hard || null, change: v.change || null, priorities: [...pick].slice(0, 3), at: new Date().toISOString()};
+      all[wk.from] = {good: v.good || null, enjoy: v.enjoy || null, hard: v.hard || null, change: v.change || null, priorities: [...pick].slice(0, 3), at: new Date().toISOString()};
       Object.keys(all).sort().slice(0, -26).forEach((k) => delete all[k]);
       const s = ctx.D.settings.find((x) => x.key === 'reviews'), before = s ? s.value : null;
       if (s) s.value = all; else ctx.D.settings.push({key: 'reviews', value: all});
