@@ -134,7 +134,7 @@
       const nx = btn(st.i < 0 ? 'Start cooking' : last ? 'I cooked it' : 'Next step', 'wk-nb wk-nb-next is-ready', () => {
         if (!last) { st.i++; st.end = null; paint(); return; }
         close(); const n = cookedN(r.id) + 1; save({cooked: state().cooked.concat([{id: r.id, date: today()}])}, n === 1 ? 'First time cooking it. Nice.' : 'Cooked ' + n + ' times.');
-        if (window.HQ_LIFE && window.HQ_LIFE.markArea) window.HQ_LIFE.markArea(today(), 'food', 'done');
+        if (window.HQ_LIFE && window.HQ_LIFE.markArea) window.HQ_LIFE.markArea(today(), 'food', {kind: 'meal'});
       });
       nav.append(prev, nx); foot.append(nav);
       cookUI.replaceChildren(top, main, foot); tick();
@@ -172,7 +172,7 @@
     sh = U.sheet(r.name, w, {noFocus: true, actions: [
       btn(saved ? 'Unsave' : 'Save to my recipes', 'btn', () => { sh.close(); save({saved: saved ? state().saved.filter((x) => x !== id) : state().saved.concat([id])}, saved ? 'Removed from your recipes.' : 'Saved to your recipes.'); }),
       btn('Cook along', 'btn', () => { sh.close(); cookMode(r, mult); }),
-      btn('I cooked it', 'btn primary', () => { sh.close(); const n = cookedN(id) + 1; save({cooked: state().cooked.concat([{id, date: today()}])}, n === 1 ? 'First time cooking it. Nice.' : 'Cooked ' + n + ' times.'); if (window.HQ_LIFE && window.HQ_LIFE.markArea) window.HQ_LIFE.markArea(today(), 'food', 'done'); })
+      btn('I cooked it', 'btn primary', () => { sh.close(); const n = cookedN(id) + 1; save({cooked: state().cooked.concat([{id, date: today()}])}, n === 1 ? 'First time cooking it. Nice.' : 'Cooked ' + n + ' times.'); if (window.HQ_LIFE && window.HQ_LIFE.markArea) window.HQ_LIFE.markArea(today(), 'food', {kind: 'meal'}); })
     ]});
   }
   function customSheet() {

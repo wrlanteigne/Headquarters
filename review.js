@@ -86,6 +86,45 @@
   }
   function open(offset) { if (!ctx) return; if (window.HQ_LIFEOS) window.HQ_LIFEOS.go('review', offset || 0); else view(offset || 0); }
 
+
+  // ---------- Coaching experiments (v162) ----------
+  // One change tried for 14 days, started only from his tap. Shows the observation, the evidence, the change, the
+  // trial period, then the result (calc.experimentResult) and asks him: keep, change or stop. Small samples say so.
+  const EXP = () => (set('experiments') || []);
+  async function saveExp(list) {
+    const s = ctx.D.settings.find((x) => x.key === 'experiments'), before = s ? s.value : null;
+    if (s) s.value = list; else ctx.D.settings.push({key: 'experiments', value: list});
+    const {error} = await ctx.sb.from('settings').upsert({user_id: ctx.user.id, key: 'experiments', value: list}, {onConflict: 'user_id,key'});
+    if (error) { if (s) s.value = before; ctx.toast('Not saved: ' + error.message); return false; }
+    if (window.HQ_LIFE) window.HQ_LIFE.redraw(); return true;
+  }
+  function startExperiment(c) {
+    if (EXP().some((x) => x.status === 'running' && x.area === c.area)) { ctx.toast('A trial for this is already running.'); return; }
+    saveExp(EXP().concat([{id: Date.now().toString(36), area: c.area, observation: c.observation, evidence: c.evidence, change: c.change || c.text, start: K().ymd(new Date()), days: 14, status: 'running'}]))
+      .then((ok) => ok && ctx.toast('Two-week trial started. HQ will show how it went.'));
+  }
+  function experimentsBlock() {
+    const list = EXP().filter((x) => x.status === 'running' || (x.status !== 'running' && x.decided && K().ymd(new Date()) <= K().ymd(new Date(Date.parse(x.decided) + 14 * 864e5))));
+    if (!list.length) return null;
+    const w = el('section', 'rv-sec rv-exp'); w.append(el('h3', 'rv-h', 'Trying something different'));
+    list.forEach((x) => {
+      const R = K().experimentResult(x, ctx.D.days || [], K().ymd(new Date())), c = el('div', 'rv-x');
+      c.append(el('p', 'rv-s', 'Noticed: ' + x.observation + '.'), el('p', 'rv-s', 'Based on: ' + x.evidence), el('p', 'rv-l', 'The change: ' + x.change));
+      if (x.status === 'running') {
+        c.append(el('p', 'rv-s', R.over ? 'The two weeks are up.' : 'Day ' + R.day + ' of ' + (x.days || 14) + '.'));
+        if (R.over) {
+          c.append(el('p', 'rv-l', !R.enough ? 'Not enough check-ins to tell (' + R.during.n + ' during, ' + R.before.n + ' before). That’s missing data, not a result.'
+            : 'Missed ' + R.during.missed + ' of ' + R.during.n + ' during, against ' + R.before.missed + ' of ' + R.before.n + ' in the two weeks before: ' + ({better: 'better', worse: 'worse', same: 'about the same'})[R.change] + '. A small sample: treat it as a hint.'));
+          const f = el('div', 'pw-f');
+          const decide = (st) => () => saveExp(EXP().map((y) => (y.id === x.id ? Object.assign({}, y, {status: st, decided: new Date().toISOString(), result: R.change, before: R.before, during: R.during}) : y)));
+          f.append(btn('Keep it', 'btn primary', decide('kept')), btn('Change it', 'btn', decide('modified')), btn('Stop it', 'btn', decide('dropped')));
+          c.append(f);
+        } else c.append(btn('Stop early', 'link', () => saveExp(EXP().map((y) => (y.id === x.id ? Object.assign({}, y, {status: 'dropped', decided: new Date().toISOString(), result: 'stopped early'}) : y)))));
+      } else c.append(el('p', 'rv-s', ({kept: 'You kept it.', modified: 'You’re changing it.', dropped: 'You stopped it.'})[x.status] + (x.result && x.result !== 'stopped early' ? ' Result: ' + x.result + '.' : '')));
+      w.append(c);
+    });
+    return w;
+  }
   // The small card in Life that leads to it
   function card() {
     const wk = weekFor(0), done = (set('reviews') || {})[wk.from], sun = new Date().getDay() === 0;
@@ -108,6 +147,6 @@
       ctx = c;
       if (!autoOpened && window.HQ_OPEN_REVIEW && c.D && c.D.days) { autoOpened = true; window.HQ_OPEN_REVIEW = false; setTimeout(() => open(0), 300); }
     },
-    card: () => (ctx ? card() : el('div')), open, current, inline: (offset, host) => view(offset || 0, host), status() { const wk = weekFor(0); return {done: !!((set('reviews') || {})[wk.from]), from: wk.from, to: wk.to, sunday: new Date().getDay() === 0}; }
+    card: () => (ctx ? card() : el('div')), open, current, startExperiment, experimentsBlock: () => (ctx ? experimentsBlock() : null), running: () => (ctx ? EXP().filter((x) => x.status === 'running') : []), inline: (offset, host) => view(offset || 0, host), status() { const wk = weekFor(0); return {done: !!((set('reviews') || {})[wk.from]), from: wk.from, to: wk.to, sunday: new Date().getDay() === 0}; }
   };
 })();

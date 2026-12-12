@@ -250,3 +250,25 @@ Goals photos: add an entry to `img/goals/sources.json`, push, and the `photos.ym
 
 - Timed tasks from earlier days can linger.
 - The CSP is a meta tag (GitHub Pages has no headers): no `frame-ancestors`, no violation reports. See "Content-Security-Policy (v153)".
+
+## Project William 1.0: stable release (v162)
+
+From v162 the work is validation and refinement, not new modules. Next priorities come from the testing checklist (`settings.pwtest`) and real use.
+
+- **Completion is earned.** `calc.applyEvidence(c, ev)` (tested) decides what an activity does to a commitment. A string is an explicit status from him. An evidence object (`{kind, text}`) only closes a commitment when it meets it: one meal doesn't close "three meals", one task doesn't close a multi-task Economics commitment (`econNeed`), mobility or a run doesn't close a strength session. Anything short becomes an offer on Today (`.pw-offer`: Done / Partly / No); nothing is marked done without his tap. `HQ_LIFE.markArea(date, area, ev)`; callers pass evidence (`body.js` `{kind}`, `food.js` `{kind:'meal'}`, `school.js` `{kind:'task', text}`).
+- **Recovery in context.** `calc.recoveryAdjust()` (tested) weighs last night's sleep, check-in energy, training load over the last days and the length and physical demand of shifts; `HQ_LIFE.recovery()` feeds Today's body line, Training's advice and gym mode (lighter / mobility / rest). The sleep rules from v145 are unchanged.
+- **Coaching experiments.** `calc.coach()` returns `observation`, `evidence`, `change` (still off until 7 check-ins in 14 days; it never calls anything a pattern). "Try it for 2 weeks" (briefing action `trial`) starts an experiment in `settings.experiments` (`HQ_REVIEW.startExperiment`). Review shows each one: what was noticed, on what evidence, the change, the day of 14, then the result from his own days (`calc.experimentResult`, tested; too few reported days says so) and Keep / Change / Stop. One running at a time.
+- **Notifications.** Turn on can't be double-tapped; when more than one device is subscribed, Settings › Notifications lists them with Remove.
+- **Economics workload planner:** waits for the full EBUS course outline. The completion date stays provisional.
+- **Rollback.** `git revert <commit>` then the normal release steps; v161 is commit `9d5176c`. Data written by v162 (`experiments`, offers on `day_log` commitments) is ignored by older versions.
+
+## Security: what is still exposed (reviewed v162, honest version)
+
+None of these needs a paid service to understand; fixing some of them would, and nothing here is to be changed without William's approval (no hosting move, no domain purchase, no Supabase upgrade).
+
+1. **Shared origin.** Every GitHub Pages repo on this account is served from the same origin (`https://wrlanteigne.github.io`). At least two other apps are live there. Any script on any of those pages can read HQ's localStorage: the Supabase session (access and refresh token, so it could read and change all HQ data until sign-out) and `hq_snap` (a plain copy of the data). Today those apps are his own static code, so the risk is a mistake or a compromised dependency in one of them, not a stranger. Mitigations, for approval only: a custom subdomain for HQ (its own origin; needs a domain he owns, roughly $15–25 a year) or unpublishing Pages for repos that don't need it (free; breaks their links).
+2. **localStorage.** Not encrypted on the device. Anyone with the unlocked laptop or phone, or any script running on the origin, can read the session and `hq_snap`. Lock and sign-out clear both. The private area is only ever there encrypted.
+3. **Scripts inside HQ.** The CSP allows `'self'` and Google's sign-in script. Google's script isn't version-pinned. A meta CSP can't set `frame-ancestors` (clickjacking) or report violations, and it doesn't cover `sw.js`. `style-src 'unsafe-inline'` stays for email.
+4. **Email.** Frames are sandboxed, can't run scripts beyond the hashed height script, can't fetch or post, and load no remote content until allowed. Left: a link in an email still opens if clicked; CSS-only tricks in the email's own frame can mislead visually.
+5. **Private area.** AES-GCM with a passphrase key that never leaves memory. Left: anything running in HQ's page while it is unlocked can read it (Private mode blocks Google's script, but item 1 still applies to other same-origin pages); decrypted text lives in memory until garbage collection; a weak passphrase can be guessed offline by whoever holds the database; Supabase daily backups can keep encrypted copies for about 7 days after deletion.
+6. **Supabase.** RLS on every table, owner-only. Leaked-password protection is off (a dashboard setting; may need a paid plan). `pg_net` sits in `public` by choice.

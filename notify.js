@@ -140,11 +140,23 @@
     const st = el('p', 'nt-st nt-' + k); st.append(el('i', 'nt-dot'), el('span', '', txt)); w.append(st);
     const f = el('div', 'pw-f');
     const mine = state.sub && state.subs.find((s) => s.endpoint === state.sub.endpoint);
-    if (!mine) f.append(btn('Turn on', 'btn primary', () => turnOn().catch((e) => ctx.toast('Couldn’t turn on: ' + e.message))));
+    // One tap at a time: a double tap could register this device twice and send every reminder twice (v162)
+    if (!mine) { const on = btn('Turn on', 'btn primary', () => { if (on.disabled) return; on.disabled = true; turnOn().catch((e) => ctx.toast('Couldn’t turn on: ' + e.message)).finally(() => { on.disabled = false; }); }); f.append(on); }
     if (state.subs.length) { const tb = btn('Send a test', 'btn', () => test(tb)); f.append(tb); }
     if (mine) f.append(btn('Turn off here', 'btn', () => turnOff()));
     w.append(f);
     if (!state.subs.length) return w;
+    // Every device that gets reminders, with a way to remove one (each gets its own copy of every reminder)
+    if (state.subs.length > 1) {
+      const dl = el('ul', 'nt-list');
+      state.subs.forEach((s0) => {
+        const li = el('li'), here = state.sub && state.sub.endpoint === s0.endpoint;
+        li.append(el('span', 'nt-t', new Date(s0.created_at).toLocaleDateString('en-CA', {month: 'short', day: 'numeric'})), el('span', 'nt-n', (s0.device || 'A device') + (here ? ' · this device' : '') + (s0.last_ok_at ? ' · last delivered ' + new Date(s0.last_ok_at).toLocaleDateString('en-CA', {month: 'short', day: 'numeric'}) : ' · nothing delivered yet')));
+        li.append(btn('Remove', 'link', async () => { const {error} = await ctx.sb.from('push_subs').delete().eq('endpoint', s0.endpoint); if (error) { ctx.toast('Not removed: ' + error.message); return; } ctx.toast('Removed. That device gets no more reminders.'); refresh(); }));
+        dl.append(li);
+      });
+      w.append(el('span', 'pw-q', 'Devices getting reminders (each gets every one)'), dl);
+    }
 
     // Snooze
     const sn = el('div', 'nt-row'); sn.append(el('span', 'pw-q', 'Snooze'));

@@ -30,7 +30,7 @@
     if (error) { ctx.toast('Not saved: ' + error.message); return false; }
     ctx.D.workouts = logs().concat([data]);
     // A logged session closes today's body commitment, if there is one
-    if (window.HQ_LIFE && window.HQ_LIFE.markArea) await window.HQ_LIFE.markArea(today(), 'body', 'done');
+    if (window.HQ_LIFE && window.HQ_LIFE.markArea) await window.HQ_LIFE.markArea(today(), 'body', {kind: row.kind});
     ctx.toast(msg); draw(); return true;
   }
 

@@ -325,7 +325,7 @@
     if (cur === 'recovery') return recovery();
     if (cur === 'discipline') return discipline();
     if (cur === 'experiences') { const w = el('div', 'lo-sec'); if (window.HQ_EXPLORE) w.append(...window.HQ_EXPLORE.panels()); return w; }
-    if (cur === 'review') { const w = el('div', 'lo-sec lo-rv'); setTimeout(() => window.HQ_REVIEW && window.HQ_REVIEW.inline(reviewOffset, w), 0); return w; }
+    if (cur === 'review') { const w = el('div', 'lo-sec lo-rv'), inner = el('div'); const xb = window.HQ_REVIEW && window.HQ_REVIEW.experimentsBlock(); if (xb) w.append(xb); w.append(inner); setTimeout(() => window.HQ_REVIEW && window.HQ_REVIEW.inline(reviewOffset, inner), 0); return w; }
     if (cur === 'private') { const w = el('div', 'lo-sec'); if (window.HQ_VAULT) w.append(window.HQ_VAULT.panel()); return w; }
     return overview();
   }

@@ -69,6 +69,8 @@
     top.append(pr, btn('Finish', 'wk-fin', () => summary(d)));
     const main = el('main', 'wk-main');
     main.append(el('div', 'wk-name', ex.name), el('p', 'wk-target', ex.sets.length + ' sets × ' + ex.lo + '–' + ex.hi + ' reps · rest ' + ex.rest));
+    const adj = window.HQ_LIFE && window.HQ_LIFE.recovery ? window.HQ_LIFE.recovery() : {level: 'normal'};
+    if (adj.level !== 'normal') main.append(el('p', 'wk-sug', adj.level === 'lighter' ? 'Lighter today (' + adj.why + '): drop the last set and stop 2 reps short.' : 'Today was meant for ' + (adj.level === 'rest' ? 'rest' : 'mobility') + ' (' + adj.why + '). Keep it easy if you train.'));
     if (ex.sg) main.append(el('p', 'wk-sug', 'Suggested ' + ex.sg + ' lb. ' + ex.why));
     const lt = lastOf(ex.name);
     main.append(el('p', 'wk-last', lt ? 'Last time (' + dayName(lt.date) + '): ' + lt.ex.sets.map((s) => (s.lb ? s.lb + '×' : '') + s.reps).join(', ') : 'First time logging this one: pick a weight you could do ' + (ex.hi + 2) + ' times.'));
@@ -190,7 +192,10 @@
     a.append(row('Strength', wk.strength, 4), row('Runs', wk.cardio, 2), row('Mobility', wk.mobility, 3));
     const b = el('div'); b.append(el('h3', 'lo-h', 'Recovery'));
     const nb = window.HQ_LIFE && window.HQ_LIFE.night(t), lastS = L.filter((x) => x.kind === 'strength').map((x) => x.date).sort().pop();
-    const rec = [];
+    const rec = [], adj = window.HQ_LIFE && window.HQ_LIFE.recovery ? window.HQ_LIFE.recovery() : {level: 'normal'};
+    if (adj.level === 'lighter') rec.push('Go lighter today (' + adj.why + '): same exercises, one set fewer each, and stop 2 reps short of failure.');
+    if (adj.level === 'rest') rec.push('Rest today (' + adj.why + '): a 20-minute walk instead.');
+    if (adj.level === 'mobility' && !(nb && nb.short)) rec.push('Mobility today (' + adj.why + '). Lift tomorrow.');
     if (nb && nb.short) rec.push('Short night ahead: mobility today, strength tomorrow.');
     if (wk.strength >= 4) rec.push('Four strength sessions this week: a run or rest is the better choice now.');
     if (lastS === t) rec.push('Already trained today. Eat well and sleep: that’s when the progress happens.');

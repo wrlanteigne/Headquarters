@@ -69,6 +69,7 @@
   // What a briefing row's button does: straight to the thing, never creating anything on its own
   const clockTxt = (hm) => { const m = /^(\d{1,2}):(\d{2})/.exec(hm || ''); if (!m) return ''; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' am' : ' pm'); };
   const actBtn = (label, fn) => btn(label + ' →', 'pw-act', fn);
+  let lastCoach = null;
   const ACTS = {
     study: () => { const task = firstTask(); const L = window.HQ_SCHOOL && window.HQ_SCHOOL.links().find((l) => l.course === 'econ');
       return actBtn('Start studying', () => { if (window.HQ_FOCUS) window.HQ_FOCUS.open({key: 'econ:' + (task || 'next'), what: 'Economics' + (task ? ' · ' + String(task).replace(/^Late: /, '') : ''), mins: 25}, today()); if (L) window.open(L.url, '_blank', 'noopener'); }); },
@@ -80,6 +81,7 @@
     instead: () => actBtn('Instead of scrolling', () => window.HQ_EXPLORE && window.HQ_EXPLORE.instead()),
     winddown: () => actBtn('Wind-down plan', () => window.HQ_LIFEOS && window.HQ_LIFEOS.go('recovery')),
     review: () => actBtn('This week', () => window.HQ_LIFEOS && window.HQ_LIFEOS.go('review')),
+    trial: () => (lastCoach ? actBtn('Try it for 2 weeks', () => window.HQ_REVIEW && window.HQ_REVIEW.startExperiment(lastCoach)) : null),
     approve: () => null
   };
   function briefCard(t, r, P) {
@@ -103,7 +105,8 @@
         return {n: ws.length, gross: ws.reduce((x, s) => x + (+s.gross_cad || 0), 0), next: nx2 ? K().parse(nx2.date).toLocaleDateString('en-CA', {weekday: 'short'}) + (nx2.start_time ? ' ' + clockTxt(nx2.start_time) : '') : null}; })(),
       screenTarget: (S('discipline') || {}).target || null,
       screenYesterday: (() => { const y = days().find((d) => d.date === addDays(t, -1)); return y ? (y.screen_social_min != null ? +y.screen_social_min : y.screen_total_min != null ? +y.screen_total_min : null) : null; })(),
-      coach: (() => { const c = K().coach({today: t, days: days(), shifts: D.shifts || [], screenTarget: (S('discipline') || {}).target || null}); return c.ready && c.text ? c : null; })()
+      coach: (() => { const run = window.HQ_REVIEW ? window.HQ_REVIEW.running() : []; if (run.length) { const x = run[0], R = K().experimentResult(x, days(), t); return {text: (R.over ? 'Your two-week trial is up: see how it went. ' : 'Trying, day ' + R.day + ' of ' + (x.days || 14) + ': ') + x.change, act: 'review'}; }
+        const c = K().coach({today: t, days: days(), shifts: D.shifts || [], screenTarget: (S('discipline') || {}).target || null}); if (c.ready && c.text) { lastCoach = c; return Object.assign({}, c, {act: c.area && c.area !== 'screen' ? 'trial' : c.act}); } return null; })()
     });
     const c = el('div', 'panel pw-card pw-brief'), h = el('div', 'td-h pw-h'); h.append(el('h2', '', 'Briefing')); c.append(h);
     const dl = el('dl', 'pw-bl'), usedActs = new Set();
@@ -116,9 +119,22 @@
     c.append(dl);
     return c;
   }
+  // Recovery in context (v162): sleep first, then energy, recent lifting, short nights and a long shift (calc.recoveryAdjust)
+  function recovery() {
+    const t = today(), tr = row(t), y = row(addDays(t, -1)), D = ctx.D;
+    const ys = ((D.shifts) || []).find((s) => s.date === addDays(t, -1) && !s.extra);
+    const nights = [0, 1, 2, 3].map((i) => row(addDays(t, -i))).map((r) => (r ? K().sleepHours(r.bed, r.wake) : null)).filter((h) => h != null);
+    const nb = night(t);
+    return K().recoveryAdjust({today: t, shortAhead: !!(nb && nb.short), sleepLast: tr ? K().sleepHours(tr.bed, tr.wake) : null, energy: y && y.energy != null ? +y.energy : null,
+      strengthDates: ((D.workouts) || []).filter((w) => w.kind === 'strength').map((w) => w.date), shortNights: nights.filter((h) => h < 7).length,
+      shiftYesterday: ys ? (+ys.hours || +ys.pay_hours || null) : null});
+  }
   function foodText(kind) { try { if (!window.HQ_FOOD) return null; const f = window.HQ_FOOD.today(kind), b = bodyText(kind); return /^(Upper|Lower) [AB]/.test(b || '') && f.length < 70 ? f + ' · protein after training' : f; } catch (e) { return null; } }
   function bodyText(kind) { try { const nb = night(today()); if (nb && nb.short) return 'Mobility · 10 min (short night ahead: save the energy)';
-      const tr = row(today()), sl = tr ? K().sleepHours(tr.bed, tr.wake) : null; if (sl != null && sl < 6) return 'Mobility or an easy 20-min run (slept ' + sl + ' h: lift tomorrow)'; const b = window.HQ_BODY && window.HQ_BODY.today(kind); return b ? b.text : null; } catch (e) { return null; } }
+      const adj = recovery(); if (adj.level === 'mobility') return 'Mobility or an easy 20-min run (' + adj.why + ': lift tomorrow)';
+      if (adj.level === 'rest') return 'Rest: a 20-minute walk (' + adj.why + ')';
+      const b = window.HQ_BODY && window.HQ_BODY.today(kind); if (!b) return null;
+      return adj.level === 'lighter' && /^(Upper|Lower) [AB]/.test(b.text) ? b.text + ' · go lighter (' + adj.why + ')' : b.text; } catch (e) { return null; } }
   function lateTasks() { return ((ctx && ctx.D.tasks) || []).filter((r) => !r.done && r.date < today()).length; }
 
   function card(title, sub, cls) {
@@ -157,7 +173,15 @@
       });
       const tx = btn('', 'pw-ct'); tx.append(el('span', 'pw-cn', it.text)); if (it.at) tx.append(el('span', 'pw-ca', it.at));
       tx.addEventListener('click', () => editSheet(t, list, i, approved, kept));
-      li.append(dot, tx); ul.append(li);
+      li.append(dot, tx);
+      if (it.offer && it.status !== 'done') {
+        const KIND = {mobility: 'Mobility', cardio: 'A run', strength: 'A strength session'};
+        const of = el('div', 'pw-offer'); of.append(el('span', 'pw-sub', (KIND[it.offer.kind] || 'Something else') + ' logged instead. Count it for this?'));
+        const pick = (st) => () => save(t, {commitments: list.map((x, j) => (j === i ? Object.assign({}, x, {status: st, offer: null}) : x)).concat(kept)});
+        of.append(btn('Done', 'pw-chip', pick('done')), btn('Partly', 'pw-chip', pick('partly')), btn('No', 'pw-chip', () => save(t, {commitments: list.map((x, j) => (j === i ? Object.assign({}, x, {offer: null}) : x)).concat(kept)})));
+        li.append(of);
+      }
+      ul.append(li);
     });
     c.append(ul);
     // This week's priorities (from the weekly review) can take the third slot before approving: one tap, nothing automatic
@@ -427,11 +451,17 @@
     try { const st = document.getElementById('settings'); if (st && !st.hidden && window.HQ_PREFS) window.HQ_PREFS.render(ctx); } catch (e) { console.error(e); }
   }
   // Close one area's commitment on a day (a logged workout closes 'body'). Only touches an approved, open commitment.
-  async function markArea(date, area, status) {
-    const r = row(date); if (!r || !r.approved_at) return;
-    const cs = r.commitments || [], i = cs.findIndex((c) => c.area === area && !c.displaced && c.status !== status);
-    if (i < 0) return;
-    await save(date, {commitments: cs.map((c, j) => (j === i ? Object.assign({}, c, {status}) : c))});
+  // v162: an activity is evidence, not a tick. calc.applyEvidence decides what it satisfies: done, partly, or an offer
+  // to count a substitute (mobility for a strength session) that he approves on Today. A string is an explicit status.
+  async function markArea(date, area, ev) {
+    const r = row(date); if (!r || !r.approved_at) return null;
+    const cs = r.commitments || [], i = cs.findIndex((c) => c.area === area && !c.displaced && c.status !== 'done');
+    if (i < 0) return null;
+    const patch = typeof ev === 'string' ? {status: ev} : K().applyEvidence(cs[i], Object.assign({area}, ev || {}));
+    if (!patch) return null;
+    if (patch.offer) patch.offer = Object.assign({at: nowIso()}, patch.offer);
+    await save(date, {commitments: cs.map((c, j) => (j === i ? Object.assign({}, c, patch, patch.status ? {offer: null} : {}) : c))});
+    return patch;
   }
   // Add something to today from elsewhere (a founder action, a priority). Only ever from a tap: before the three are
   // approved it takes the third slot in the suggestion; after, it's added as one more commitment for today.
@@ -441,5 +471,5 @@
     const P = plan(), list = threeList(t, r, P).slice(); list[Math.min(2, Math.max(0, list.length - 1))] = Object.assign(item, {id: 'c3'}); draft['three' + t] = list; draw();
     ctx.toast('In today’s three. Approve it on Today.');
   }
-  window.HQ_LIFE = {redraw: draw, markArea, night, addToToday, stripSection, numsSection, profileSection, commute: () => commuteMin(), render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
+  window.HQ_LIFE = {redraw: draw, markArea, night, recovery: () => recovery(), addToToday, stripSection, numsSection, profileSection, commute: () => commuteMin(), render(c) { ctx = c; if (!ctx.D.days) ctx.D.days = []; draw(); }};
 })();

@@ -961,3 +961,6 @@ body.wk-on { overflow: hidden; }
 .ck-ing { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .ck-i { width: 100%; display: flex; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 12px; background: transparent; color: var(--fg); font: inherit; font-size: 16px; cursor: pointer; text-align: left; }
 .ck-i.is-on { border-color: rgba(125, 184, 154, .55); background: rgba(125, 184, 154, .08); color: var(--muted); text-decoration: line-through; }
+/* v162: substitution offer, experiments */
+.pw-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 2px 34px; }
+.rv-exp .rv-x { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }

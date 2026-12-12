@@ -474,5 +474,41 @@ test('briefing: free time never starts in the past', () => {
   assert.ok(/From about 4:00 pm until wind-down at 9:15 pm/.test(r.relax.text), r.relax.text);
 });
 
+
+test('applyEvidence: an activity completes only what it actually satisfies', () => {
+  const ua = {area: 'body', text: 'Upper A · about 75 min', status: null};
+  assert.deepEqual(C.applyEvidence(ua, {area: 'body', kind: 'mobility'}), {offer: {kind: 'mobility'}});
+  assert.equal(C.applyEvidence(ua, {area: 'body', kind: 'strength'}).status, 'done');
+  assert.equal(C.applyEvidence({area: 'body', text: 'Mobility or an easy 20-min run'}, {area: 'body', kind: 'cardio'}).status, 'done');
+  assert.equal(C.applyEvidence({area: 'body', text: 'Move · 45 min (gym, run or walk)'}, {area: 'body', kind: 'mobility'}).status, 'done');
+  assert.equal(C.applyEvidence({area: 'food', text: 'Three real meals'}, {area: 'food', kind: 'meal'}).status, 'partly');
+  assert.equal(C.applyEvidence({area: 'food', text: 'Food: cook once (Sheet-pan chicken)'}, {area: 'food', kind: 'meal'}).status, 'done');
+  const e = {area: 'econ', text: 'Economics · Scarcity in Action + Response 4', status: null};
+  const one = C.applyEvidence(e, {area: 'econ', kind: 'task'}); assert.deepEqual(one, {prog: 1, status: 'partly'});
+  assert.deepEqual(C.applyEvidence({...e, ...one}, {area: 'econ', kind: 'task'}), {prog: 2, status: 'done'});
+  assert.equal(C.applyEvidence({area: 'econ', text: 'Economics · 20 minutes, one small step'}, {area: 'econ', kind: 'task'}).status, 'done');
+  assert.equal(C.applyEvidence({area: 'econ', text: 'Economics · 2 tasks from Unit 3'}, {area: 'econ', kind: 'task'}).status, 'partly');
+  assert.equal(C.applyEvidence({area: 'food', text: 'x', status: 'done'}, {area: 'food', kind: 'meal'}), null);
+});
+test('recoveryAdjust: sleep first, then training load, energy and shifts', () => {
+  const T = '2026-03-10';
+  assert.equal(C.recoveryAdjust({today: T, shortAhead: true}).level, 'mobility');
+  assert.equal(C.recoveryAdjust({today: T, sleepLast: 5.5}).level, 'mobility');
+  assert.equal(C.recoveryAdjust({today: T, shortNights: 3}).level, 'mobility');
+  assert.equal(C.recoveryAdjust({today: T, strengthDates: ['2026-03-08', '2026-03-09']}).level, 'rest');
+  assert.equal(C.recoveryAdjust({today: T, strengthDates: ['2026-03-06', '2026-03-07', '2026-03-09']}).level, 'lighter');
+  assert.equal(C.recoveryAdjust({today: T, energy: 2}).level, 'lighter');
+  assert.equal(C.recoveryAdjust({today: T, shiftYesterday: 9}).level, 'lighter');
+  assert.equal(C.recoveryAdjust({today: T, sleepLast: 8, energy: 4, strengthDates: ['2026-03-08']}).level, 'normal');
+});
+test('experimentResult: compares before and during; small samples stay unclear', () => {
+  const d = (date, st) => ({date, commitments: [{area: 'econ', status: st}]});
+  const days = ['01', '02', '03', '04', '05', '06'].map((x) => d('2026-03-' + x, 'missed')).concat(['15', '16', '17', '18', '19', '20'].map((x) => d('2026-03-' + x, 'done')));
+  const r = C.experimentResult({area: 'econ', start: '2026-03-15', days: 14}, days, '2026-03-29');
+  assert.equal(r.over, true); assert.equal(r.enough, true); assert.equal(r.change, 'better'); assert.equal(r.before.missed, 6);
+  const early = C.experimentResult({area: 'econ', start: '2026-03-15', days: 14}, days, '2026-03-17');
+  assert.equal(early.over, false); assert.equal(early.enough, false); assert.equal(early.change, 'unclear'); assert.equal(early.day, 3);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

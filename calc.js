@@ -734,7 +734,10 @@
         body: sh ? 'Training was missed ' + n + ' times, mostly on shift days. On shift days, plan mobility only; lift on days off.' : 'Training was missed ' + n + ' times. Pick a fixed time on your next day off and treat it like a shift.',
         food: sh ? 'Meals slipped ' + n + ' times, mostly on shift days. Cook one batch on your day off so shift days are grab and go.' : 'Meals slipped ' + n + ' times. Choose tomorrow’s food tonight instead of deciding when hungry.'
       }[pick.a];
-      return {ready: true, reported: days.length, text, act: pick.act, area: pick.a};
+      return {ready: true, reported: days.length, text, act: pick.act, area: pick.a,
+        observation: {econ: 'Economics', body: 'Training', food: 'Meals'}[pick.a] + ' missed ' + n + ' times in the last 14 days' + (sh ? ', mostly on shift days' : ''),
+        evidence: n + ' misses out of ' + days.length + ' checked-in days (work clashes not counted). A short stretch: a trial, not a pattern.',
+        change: text.replace(/^[^.]*\.\s*/, '')};
     }
     const sc = (o.days || []).filter((d) => d.date >= from && d.screen_social_min != null).slice(-7);
     if (o.screenTarget && sc.length >= 5 && sc.filter((d) => d.screen_social_min > o.screenTarget).length >= 4) return {ready: true, reported: days.length, text: 'Screen time went over your target on ' + sc.filter((d) => d.screen_social_min > o.screenTarget).length + ' of the last ' + sc.length + ' days. Change the setting, not the willpower: phone charging outside the bedroom tonight.', act: 'instead', area: 'screen'};
@@ -787,5 +790,62 @@
     const next = weakest.includes('demand') || !known.some((x) => x.k === 'demand' && x.v === 2) ? NEXT.demand : weakest.length ? NEXT[weakest[0]] : 'Strong on paper. The proof is a payment: ask for one.';
     return {factors: f, score, unknown, weakest, next, monthly};
   }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, G};
+
+  // ---------- What an activity actually completes (v162) ----------
+  // An activity is evidence for a commitment, not a tick: one cooked meal isn't "three meals", one Economics task isn't
+  // "Unit 2 + Response 4", mobility isn't an Upper A unless he accepts the swap. Returns the commitment's new fields,
+  // {offer} when the evidence is a substitute he has to approve, or null when nothing changes.
+  function econNeed(text) {
+    const m = /(\d+)\s+(tasks|lessons|assignments|responses)/i.exec(text || ''); if (m) return +m[1];
+    const body = String(text || '').replace(/^.*?·\s*/, '');
+    return /\d+\s*min|next lesson|one small step/i.test(body) ? 1 : Math.max(1, body.split(/\s\+\s|,\s| and /).filter((x) => x.trim()).length);
+  }
+  function applyEvidence(c, ev) {
+    if (!c || c.status === 'done') return null;
+    const t = String(c.text || '');
+    if (ev.area === 'body') {
+      const accept = [];
+      if (/\b(Upper|Lower) [AB]\b|strength|lift/i.test(t)) accept.push('strength');
+      if (/\brun\b|cardio/i.test(t)) accept.push('cardio');
+      if (/mobility|stretch/i.test(t)) accept.push('mobility');
+      if (!accept.length || /gym, run or walk|\bmove\b/i.test(t)) return {status: 'done', offer: null};
+      return accept.includes(ev.kind) ? {status: 'done', offer: null} : {offer: {kind: ev.kind}};
+    }
+    if (ev.area === 'food') {
+      const multi = /three|\b3\b|breakfast|lunch|pack|meals/i.test(t);
+      return multi ? (c.status === 'partly' ? null : {status: 'partly'}) : {status: 'done'};
+    }
+    if (ev.area === 'econ') {
+      const need = econNeed(t), prog = (c.prog || 0) + 1;
+      return {prog, status: prog >= need ? 'done' : 'partly'};
+    }
+    return {status: 'done'};
+  }
+  // ---------- Recovery, in context (v162) ----------
+  // Sleep safeguards first (unchanged), then energy, recent training, accumulated short nights and a long physical
+  // shift. Returns {level: normal | lighter | mobility | rest, why}. Each rule says what it's based on.
+  function recoveryAdjust(o) {
+    const recent = (o.strengthDates || []).filter((d) => d < o.today && d >= addD(o.today, -4)).sort();
+    if (o.shortAhead) return {level: 'mobility', why: 'short night ahead'};
+    if (o.sleepLast != null && o.sleepLast < 6) return {level: 'mobility', why: 'slept ' + o.sleepLast + ' h'};
+    if ((o.shortNights || 0) >= 3) return {level: 'mobility', why: o.shortNights + ' short nights in the last 4'};
+    if (recent.includes(addD(o.today, -1)) && recent.includes(addD(o.today, -2))) return {level: 'rest', why: 'lifted the last two days'};
+    if (recent.length >= 3) return {level: 'lighter', why: recent.length + ' sessions in 4 days'};
+    if (o.energy != null && o.energy <= 2) return {level: 'lighter', why: 'energy ' + o.energy + ' of 5 last night'};
+    if (o.shiftYesterday != null && o.shiftYesterday >= 9) return {level: 'lighter', why: 'long shift yesterday'};
+    return {level: 'normal', why: ''};
+  }
+  // ---------- Coaching experiments (v162) ----------
+  // A trial of one change for one area. Compares the miss rate in the 14 days before it started with the days since
+  // (work clashes excluded). Says "too early" or "not enough check-ins" instead of a verdict when samples are small.
+  function experimentResult(x, days, today) {
+    const end = addD(x.start, x.days || 14), upto = today < end ? today : end;
+    const rate = (from, to) => { let n = 0, m = 0; (days || []).forEach((d) => { if (d.date < from || d.date >= to) return; (d.commitments || []).forEach((c) => { if (c.area !== x.area || !['done', 'partly', 'missed'].includes(c.status)) return; n++; if (c.status === 'missed') m++; }); }); return {n, missed: m, rate: n ? m / n : null}; };
+    const before = rate(addD(x.start, -14), x.start), during = rate(x.start, upto);
+    const over = today >= end, enough = before.n >= 5 && during.n >= 5;
+    let change = 'unclear';
+    if (enough) change = during.rate < before.rate - 0.15 ? 'better' : during.rate > before.rate + 0.15 ? 'worse' : 'same';
+    return {before, during, over, enough, change, daysLeft: Math.max(0, Math.round((parse(end) - parse(today)) / 864e5)), day: Math.min(x.days || 14, Math.round((parse(today) - parse(x.start)) / 864e5) + 1)};
+  }
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, G};
 })();
