@@ -228,6 +228,47 @@
     return hi;
   }
 
+
+  // ── Simulator 2.0 (v164). One monthly path for everything: the job's monthly amount (raised each year), business profit
+  // invested from a given month (growing each year), a one-off lump sum, growth, and today's dollars (real = after inflation).
+  // o = {start, add, g, r, biz, bizAt, bizGrow, lump, lumpAt, infl, real}. Money goes in at the end of each month.
+  function simRate(o) { return o.real ? (1 + o.g) / (1 + (o.infl == null ? 0.025 : o.infl)) - 1 : o.g; }
+  function simPath(o, n, every) {
+    const m = simRate(o) / 12, out = [[0, o.start || 0]]; let v = o.start || 0, add = o.add || 0, biz = o.biz || 0; every = every || 1;
+    for (let k = 1; k <= n; k++) {
+      v = v * (1 + m) + add + (o.biz && k > (o.bizAt || 0) ? biz : 0) + (o.lump && k === (o.lumpAt || 0) ? o.lump : 0);
+      if (k % 12 === 0) { add *= 1 + (o.r || 0); if (k > (o.bizAt || 0)) biz *= 1 + (o.bizGrow || 0); }
+      if (k % every === 0 || k === n) out.push([k, v]);
+    }
+    return out;
+  }
+  const simAt = (o, n) => { const p = simPath(o, n, n || 1); return p[p.length - 1][1]; };
+  // Months until the total first reaches the target (0 if already there; Infinity past 100 years)
+  function simReach(o, target) {
+    if ((o.start || 0) >= target) return 0;
+    const m = simRate(o) / 12; let v = o.start || 0, add = o.add || 0, biz = o.biz || 0;
+    for (let k = 1; k <= 1200; k++) {
+      v = v * (1 + m) + add + (o.biz && k > (o.bizAt || 0) ? biz : 0) + (o.lump && k === (o.lumpAt || 0) ? o.lump : 0);
+      if (v >= target) return k;
+      if (k % 12 === 0) { add *= 1 + (o.r || 0); if (k > (o.bizAt || 0)) biz *= 1 + (o.bizGrow || 0); }
+    }
+    return Infinity;
+  }
+  // The monthly amount (from the job side) needed to reach the target within n months, everything else as given. 0 if it is already enough.
+  function simNeed(o, target, n) {
+    if (n <= 0) return Infinity;
+    if (simAt(Object.assign({}, o, {add: 0}), n) >= target) return 0;
+    let lo = 0, hi = 1000; while (simAt(Object.assign({}, o, {add: hi}), n) < target) { hi *= 2; if (hi > 1e8) return Infinity; }
+    for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (simAt(Object.assign({}, o, {add: mid}), n) >= target) hi = mid; else lo = mid; }
+    return Math.ceil(hi / 10) * 10;
+  }
+  // A range, not one year: cautious and strong are the same plan with growth 2 points lower and higher
+  function simRange(o, target) {
+    return {low: simReach(Object.assign({}, o, {g: Math.max(0.005, o.g - 0.02)}), target), mid: simReach(o, target), high: simReach(Object.assign({}, o, {g: o.g + 0.02}), target)};
+  }
+  // What a total could pay each month at a withdrawal rate (rule of thumb, 4% by default; not advice)
+  const simPays = (total, rate) => total * (rate || 0.04) / 12;
+
   // Simulator dates and spans (v141). One source for "when" and "how long", so the year, the span and the comparisons always agree.
   // m = whole months from now (Infinity = not within 100 years). The month a target is reached is this month + m.
   function reachDate(m, now) { const d = now || new Date(); return m === Infinity ? null : new Date(d.getFullYear(), d.getMonth() + m, 1); }
@@ -857,5 +898,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, G};
 })();

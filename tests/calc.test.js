@@ -521,5 +521,37 @@ test('owner phase: build until consistent revenue, grow after, systemize once th
   assert.deepEqual(C.OWNER, ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound']);
 });
 
+test('simulator 2.0: matches the old maths with no extras', () => {
+  const o = {start: 5000, add: 400, g: 0.06, r: 0};
+  assert.ok(Math.abs(C.simAt(o, 240) - C.grow(5000, 400, 0.06, 240)) < 0.01);
+  assert.equal(C.simReach(o, 200000), C.monthsTo(5000, 400, 0.06, 200000));
+  const o2 = Object.assign({}, o, {r: 0.05});
+  assert.ok(Math.abs(C.simAt(o2, 120) - C.grow(5000, 400, 0.06, 120, 0.05)) < 0.01);
+});
+test('simulator 2.0: business profit, lump sum and today\'s dollars', () => {
+  const base = {start: 0, add: 500, g: 0.06};
+  const biz = Object.assign({}, base, {biz: 2000, bizAt: 36});
+  assert.equal(C.simAt(biz, 36), C.simAt(base, 36), 'business adds nothing before it starts');
+  assert.ok(C.simReach(biz, 500000) < C.simReach(base, 500000));
+  const lump = Object.assign({}, base, {lump: 100000, lumpAt: 60});
+  assert.ok(C.simAt(lump, 61) - C.simAt(base, 61) > 100000, 'the lump sum lands and grows');
+  assert.equal(C.simAt(lump, 59), C.simAt(base, 59));
+  const real = Object.assign({}, base, {real: true, infl: 0.025});
+  assert.ok(C.simAt(real, 240) < C.simAt(base, 240), "today's dollars are smaller");
+  assert.ok(Math.abs(C.simRate(real) - (1.06 / 1.025 - 1)) < 1e-12);
+  assert.equal(C.simReach({start: 10, add: 0, g: 0}, 5), 0);
+  assert.equal(C.simReach({start: 0, add: 0, g: 0}, 5), Infinity);
+});
+test('simulator 2.0: what it takes, range, what it pays', () => {
+  const o = {start: 1000, add: 0, g: 0.05};
+  const need = C.simNeed(o, 100000, 120);
+  assert.ok(C.simAt(Object.assign({}, o, {add: need}), 120) >= 100000);
+  assert.ok(C.simAt(Object.assign({}, o, {add: need - 20}), 120) < 100000, 'rounded up by at most $10');
+  assert.equal(C.simNeed({start: 200000, add: 0, g: 0.05}, 100000, 12), 0);
+  const r = C.simRange({start: 0, add: 500, g: 0.06}, 300000);
+  assert.ok(r.high < r.mid && r.mid < r.low);
+  assert.equal(Math.round(C.simPays(1200000)), 4000);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

@@ -283,3 +283,17 @@ Part of HQ's identity, not a feature: who he wants to become and why. No quotes 
 - **Weekly review.** That week's `closer` lines are shown first, then his three questions: progress (`good`), enjoyment (`enjoy`, new), what to improve (`change`), and "What got in the way?" kept as optional.
 - **Founder.** The owner path above the seven stages: Build → Grow → Systemize → Acquire → Compound (`calc.OWNER`, `calc.ownerPhase()`, tested). The seven stages are the Build and Grow phases; the later ones aren't measured yet. His long-term aspiration (`manifesto.objective`) heads it. Classes `fo-path`, `fo-ph`, `fo-aim`.
 - **Tone.** No streaks, scores or shaming. Missing a day changes nothing here.
+
+## Goals › Simulator 2.0 (v164)
+
+Replaces the v137/v139/v141 Simulator notes where they differ.
+
+- **Two questions.** A switch at the top of the panel: "When do I get there?" (a year) and "What will it take?" (the monthly amount from the job to reach the picked stop by a chosen year, `Get there by`). When the year is out of reach, the answer offers "See what it would take".
+- **Money from what you own.** "Business profit you invest, a month" and "Starting in" (a year), labelled his own estimate; only invested profit counts. The chart marks when it starts.
+- **A range, not one year.** Cautious / Expected / Strong under the answer (growth 2 points lower and higher, `calc.simRange`), and the same band on the chart.
+- **Today's dollars by default.** Growth minus 2.5% inflation (`calc.simRate`), so the stops (priced at today's prices) compare fairly. A chip switches to future dollars, and the fine print says that reads optimistic.
+- **What it could pay.** The picked stop at a 4% withdrawal (`calc.simPays`), labelled a rule of thumb, not advice.
+- **What changes it.** In "when": years sooner or later for $250 more, twice as much, all you save, a yearly raise, with or without the business, the business two years later. In "what will it take": the monthly amount for other years, with or without the business, and the other kind of dollars.
+- **Maths.** `calc.simPath`, `simAt`, `simReach`, `simNeed` (rounded up to $10), `simRange`, `simPays`, all on one monthly path (job amount raised yearly, business profit from a month, optional lump sum, real or nominal). Tested against the old `grow`/`monthsTo`. The old functions stay for other callers.
+- **Memory.** `hq_sim4` = `{add, g, r, t, mode, biz, bizY, by, real}`; `hq_sim3` is read once and removed. Nothing goes to Supabase.
+- Groups: From your job · From what you own · The market. Classes `gq-sm-seg`, `gq-sm-grp`, `gq-sm-range`, `gq-sm-pay`, `gq-sm-leg`; chart `.bd` (band) and `.bz` (business start).
