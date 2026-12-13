@@ -595,5 +595,18 @@ test('lab: owner path buys companies once the down payment is saved, and pays th
   assert.equal(C.firstAt(r.rows, 'cos', 2), r.buys[0]);
 });
 
+test('life game: seeded, replayable, three different cards, ends at freedom or the last year', () => {
+  const o = {seed: 42, age: 20, cash: 5000, job: 500, target: 300000, mean: 0.045, buys: [{name: 'test car', cost: 30000}]};
+  const play = () => { let st = C.gameStart(C.gameNew(o)); const picks = []; while (!st.done) { picks.push(st.hand[0].id); assert.equal(new Set(st.hand.map((h) => h.id)).size, st.hand.length); st = C.gameStep(st, st.hand[0].id); } return {st, picks}; };
+  const a = play(), b = play();
+  assert.deepEqual(a.picks, b.picks); assert.equal(a.st.cash, b.st.cash, 'same seed, same run');
+  assert.ok(a.st.done && (a.st.freeAt != null || a.st.year === 30));
+  if (a.st.freeAt != null) assert.ok(a.st.cash >= 300000);
+  const other = C.gameStep(C.gameStart(C.gameNew(Object.assign({}, o, {seed: 7}))), 'easy');
+  assert.equal(other.year, 1); assert.equal(other.log.length, 1); assert.ok(other.log[0].ret >= -0.4 && other.log[0].ret <= 0.45);
+  const st0 = C.gameStart(C.gameNew(o)); const st1 = C.gameStep(st0, 'trip'); assert.equal(st0.year, 0, 'steps never change the old state');
+  const [v] = C.rng(1); assert.ok(v >= 0 && v < 1);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

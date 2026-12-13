@@ -331,6 +331,62 @@
   // First month a monthly series reaches a level (Infinity if never)
   const firstAt = (rows, key, level) => { const r = rows.find((x) => x[key] >= level); return r ? r.k : Infinity; };
 
+
+  // ── Life game (v166). Turn-based: each round is a year. Pick one of three cards, then the market moves (random around the expected
+  // real growth) and sometimes life happens. Seeded, so a run can be replayed exactly. Pure: every step returns a new state.
+  function rng(seed) { let t = (seed + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return [((t ^ (t >>> 14)) >>> 0) / 4294967296, (seed + 0x6D2B79F5) >>> 0]; }
+  const roll = (st) => { const [v, s] = rng(st.rs); st.rs = s; return v; };
+  // A year's market: roughly normal around the mean, 15% spread, kept between −40% and +45%
+  const marketYear = (st, mean) => { const u = Math.max(1e-9, roll(st)), v = roll(st); const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); return Math.max(-0.4, Math.min(0.45, mean + 0.15 * z)); };
+  const CARDS = [
+    {id: 'shifts', t: 'Pick up extra shifts', d: '+$300 a month saved this year', ok: () => true, go: (st) => { st.cash += 3600; }},
+    {id: 'side', t: 'Start a side business', d: 'Costs $1,500. Maybe it takes off', ok: (st) => !st.bizOn, go: (st) => { st.cash -= 1500; st.bizOn = true; const w = roll(st) < 0.45; st.biz = w ? 300 : 0; return w ? 'First customers: $300 a month' : 'No customers yet, but it exists'; }},
+    {id: 'grow', t: 'Grow the business', d: 'Push hard for a year', ok: (st) => st.bizOn, go: (st) => { const w = roll(st) < 0.65; st.biz = w ? Math.round(st.biz * 1.5 + 250) : Math.round(st.biz * 1.1); return w ? 'It worked: now ' + Math.round(st.biz) + ' a month' : 'A slow year: small gains'; }},
+    {id: 'system', t: 'Hire help and systemize', d: 'It runs without you more', ok: (st) => st.biz >= 2000, go: (st) => { st.biz = Math.round(st.biz * 1.3); st.memories += 1; }},
+    {id: 'acquire', t: 'Buy a small company', d: '$50k down, +$2,000 a month profit', ok: (st) => st.cash >= 50000 && st.biz >= 1000, go: (st) => { st.cash -= 50000; st.biz += 2000; st.cos += 1; }},
+    {id: 'course', t: 'Learn a skill', d: 'Costs $2,000, pays more from next year', ok: () => true, go: (st) => { st.cash -= 2000; st.job = Math.round(st.job * 1.15); }},
+    {id: 'trip', t: 'Take a big trip', d: 'Costs $4,000. Worth it', ok: (st) => st.cash >= 4000, go: (st) => { st.cash -= 4000; st.memories += 2; }},
+    {id: 'lean', t: 'Live lean and invest more', d: '+$200 a month invested from now on', ok: () => true, go: (st) => { st.job += 200; }},
+    {id: 'abroad', t: 'Move abroad for work', d: 'Costs $8,000, pay up 40%', ok: (st) => !st.moved && st.cash >= 8000, go: (st) => { st.cash -= 8000; st.job = Math.round(st.job * 1.4); st.moved = true; st.memories += 1; }},
+    {id: 'easy', t: 'Take it easy this year', d: 'Rest. Nothing changes', ok: () => true, go: (st) => { st.memories += 1; }},
+  ];
+  const EVENTS = [
+    {t: 'A raise at work: +5%', ok: () => true, go: (st) => { st.job = Math.round(st.job * 1.05); }},
+    {t: 'Car repair: −$1,500', ok: () => true, go: (st) => { st.cash -= 1500; }},
+    {t: 'A windfall: +$2,500', ok: () => true, go: (st) => { st.cash += 2500; }},
+    {t: 'Lost a big customer', ok: (st) => st.biz > 0, go: (st) => { st.biz = Math.round(st.biz * 0.7); }},
+    {t: 'A referral brings customers: +$300 a month', ok: (st) => st.bizOn, go: (st) => { st.biz += 300; }},
+    {t: 'Three months without work', ok: () => true, go: (st) => { st.cash -= st.job * 3; }},
+    {t: 'An unexpected bill: −$1,000', ok: () => true, go: (st) => { st.cash -= 1000; }},
+  ];
+  function gameNew(o) {
+    return {rs: (o.seed >>> 0) || 1, seed: o.seed >>> 0, age0: o.age, age: o.age, year: 0, cash: o.cash || 0, job: o.job || 0, biz: 0, bizOn: false, cos: 0, moved: false,
+      memories: 0, target: o.target, mean: o.mean == null ? 0.045 : o.mean, keep: o.keep == null ? 0.5 : o.keep, maxYears: o.maxYears || 30, buys: (o.buys || []).slice(0, 6), bought: [], log: [], hand: null, done: false, freeAt: null};
+  }
+  // Three different cards for this year (a Goals purchase can appear when it's affordable)
+  function gameHand(st) {
+    const pool = CARDS.filter((c) => c.ok(st)).map((c) => ({id: c.id, t: c.t, d: c.d}));
+    st.buys.forEach((b, i) => { if (!st.bought.includes(i) && b.cost <= st.cash * 0.6) pool.push({id: 'buy' + i, t: 'Buy the ' + b.name, d: '−' + Math.round(b.cost).toLocaleString('en-CA') + ' dollars'}); });
+    const hand = [];
+    while (hand.length < 3 && pool.length) hand.push(pool.splice(Math.floor(roll(st) * pool.length), 1)[0]);
+    return hand;
+  }
+  function gameStart(st0) { const st = JSON.parse(JSON.stringify(st0)); st.hand = gameHand(st); return st; }
+  function gameStep(st0, cardId) {
+    const st = JSON.parse(JSON.stringify(st0)); if (st.done) return st;
+    const entry = {year: st.year + 1, age: st.age + 1, card: '', note: '', event: '', ret: 0};
+    if (/^buy\d+$/.test(cardId)) { const i = +cardId.slice(3), b = st.buys[i]; st.cash -= b.cost; st.bought.push(i); st.memories += 1; entry.card = 'Bought the ' + b.name; }
+    else { const c = CARDS.find((x) => x.id === cardId); if (c) { entry.card = c.t; const n = c.go(st); if (n) entry.note = n; } }
+    if (roll(st) < 0.45) { const ev = EVENTS.filter((e) => e.ok(st)); const e = ev[Math.floor(roll(st) * ev.length)]; if (e) { e.go(st); entry.event = e.t; } }
+    const r = marketYear(st, st.mean); entry.ret = r;
+    st.cash = (st.cash > 0 ? st.cash * (1 + r) : st.cash) + st.job * 12 + st.biz * 12 * st.keep;
+    st.year += 1; st.age += 1; entry.cash = st.cash; entry.biz = st.biz;
+    st.log.push(entry);
+    if (st.cash >= st.target && st.freeAt == null) st.freeAt = st.age;
+    if (st.freeAt != null || st.year >= st.maxYears) { st.done = true; st.hand = null; } else st.hand = gameHand(st);
+    return st;
+  }
+
   // Simulator dates and spans (v141). One source for "when" and "how long", so the year, the span and the comparisons always agree.
   // m = whole months from now (Infinity = not within 100 years). The month a target is reached is this month + m.
   function reachDate(m, now) { const d = now || new Date(); return m === Infinity ? null : new Date(d.getFullYear(), d.getMonth() + m, 1); }
@@ -960,5 +1016,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, G};
 })();

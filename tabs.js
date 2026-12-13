@@ -1287,7 +1287,7 @@
         const bornF = Array.isArray(prof) ? prof.find((f) => /born|birth|age/i.test(f.k || '')) : null, bv = bornF ? String(bornF.v || '') : '';
         const by = (bv.match(/(19|20)\d\d/) || [])[0], ag = (bv.match(/^\s*(\d{1,2})\b/) || [])[1];
         const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, born: by ? +by : ag ? Y0 - +ag : 0,
-          buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => ({name: b.name, cost: b.cost})),
+          buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => ({name: b.name, cost: b.cost, img: b.photo && (b.photo.url || b.photo.file) ? imgSrc(b.photo, 400) : null})), start, paceNow,
           plan: (o) => plan(o), target: () => T(), simState: () => simS,
           usePlan: (p) => { Object.assign(simS, p, {mode: 'when'}); keep(); labTab = 'money'; showLab(); draw(); }};
         const labNav = el('div', 'gq-sm-seg lb-nav'); labNav.setAttribute('role', 'tablist'); labNav.setAttribute('aria-label', 'Simulator Lab');
@@ -1345,7 +1345,7 @@
     ov.addEventListener('click', (e) => { if (e.target.closest('.gx-vz-x')) close(); else if (e.target.closest('.mf-edit')) return; else if (mf && k === 0 && e.target.closest('.mf-in')) return; else show(k + 1); });
     ov.append(prog, cap, x); document.body.append(ov); document.body.style.overflow = 'hidden'; document.addEventListener('keydown', key, true); show(startAt || 0); ov.focus();
   }
-  let labTab = 'money'; try { const t = localStorage.getItem('hq_lab_tab'); if (['money', 'company', 'life', 'compare', 'crash'].includes(t)) labTab = t; } catch (e) { /* default */ }
+  let labTab = 'money'; try { const t = localStorage.getItem('hq_lab_tab'); if (['money', 'game', 'drag', 'worth'].includes(t)) labTab = t; } catch (e) { /* default */ }
   let visionFn = null, lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null, simMq = null, simMqFn = null;
   // The simulator's amounts are remembered on this device only; they are not part of the plan
   // (hq_sim3 since v139: the monthly amount starts at the TFSA share of your real pace; savings for the move are left out)
