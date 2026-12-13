@@ -1280,7 +1280,29 @@
       const lower = el('div', 'gq-sm-two'); lower.append(roadP, whatP);
       sim.append(head, chartP, lower, fine);
       draw();
-      if (window.matchMedia) { const mq = window.matchMedia('(max-width: 899px)'); if (simMq && simMqFn) simMq.removeEventListener('change', simMqFn); simMq = mq; simMqFn = () => { if (document.body.contains(sim)) draw(); }; mq.addEventListener('change', simMqFn); }
+      // ── The Lab (v165): Money is this sim; Company, Life, Compare and Crash come from lab.js and build on its plan ──
+      const LAB = window.HQ_LAB; let labDraw = null;
+      if (LAB) {
+        const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [];
+        const bornF = Array.isArray(prof) ? prof.find((f) => /born|birth|age/i.test(f.k || '')) : null, bv = bornF ? String(bornF.v || '') : '';
+        const by = (bv.match(/(19|20)\d\d/) || [])[0], ag = (bv.match(/^\s*(\d{1,2})\b/) || [])[1];
+        const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, born: by ? +by : ag ? Y0 - +ag : 0,
+          buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => ({name: b.name, cost: b.cost})),
+          plan: (o) => plan(o), target: () => T(), simState: () => simS,
+          usePlan: (p) => { Object.assign(simS, p, {mode: 'when'}); keep(); labTab = 'money'; showLab(); draw(); }};
+        const labNav = el('div', 'gq-sm-seg lb-nav'); labNav.setAttribute('role', 'tablist'); labNav.setAttribute('aria-label', 'Simulator Lab');
+        const labHost = el('div', 'gq-sm lb-host'), money0 = [...sim.children];
+        const showLab = () => {
+          [...labNav.children].forEach((b) => b.setAttribute('aria-selected', String(b.dataset.k === labTab)));
+          money0.forEach((c) => { c.hidden = labTab !== 'money'; });
+          labHost.hidden = labTab === 'money';
+          if (labTab !== 'money') labDraw = LAB.mount(labTab, labHost, X); else labDraw = null;
+          try { localStorage.setItem('hq_lab_tab', labTab); } catch (e) { /* not remembered */ }
+        };
+        LAB.TABS.forEach(([k, t]) => { const b = el('button', '', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.k = k; b.addEventListener('click', () => { labTab = k; showLab(); }); labNav.append(b); });
+        sim.prepend(labNav); sim.append(labHost); showLab();
+      }
+      if (window.matchMedia) { const mq = window.matchMedia('(max-width: 899px)'); if (simMq && simMqFn) simMq.removeEventListener('change', simMqFn); simMq = mq; simMqFn = () => { if (document.body.contains(sim)) { draw(); if (labDraw) labDraw(); } }; mq.addEventListener('change', simMqFn); }
     }
 
     // ── Vision: the manifesto first (v163), then the photographs, full screen. Arrow keys or a tap move on; Esc leaves. ──
@@ -1323,6 +1345,7 @@
     ov.addEventListener('click', (e) => { if (e.target.closest('.gx-vz-x')) close(); else if (e.target.closest('.mf-edit')) return; else if (mf && k === 0 && e.target.closest('.mf-in')) return; else show(k + 1); });
     ov.append(prog, cap, x); document.body.append(ov); document.body.style.overflow = 'hidden'; document.addEventListener('keydown', key, true); show(startAt || 0); ov.focus();
   }
+  let labTab = 'money'; try { const t = localStorage.getItem('hq_lab_tab'); if (['money', 'company', 'life', 'compare', 'crash'].includes(t)) labTab = t; } catch (e) { /* default */ }
   let visionFn = null, lifeSig = '', lifeTab = 'overview', featIdx = 0, peek = false, roadSel = null, roadMq = null, roadMqFn = null, simMq = null, simMqFn = null;
   // The simulator's amounts are remembered on this device only; they are not part of the plan
   // (hq_sim3 since v139: the monthly amount starts at the TFSA share of your real pace; savings for the move are left out)

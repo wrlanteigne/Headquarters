@@ -553,5 +553,47 @@ test('simulator 2.0: what it takes, range, what it pays', () => {
   assert.equal(Math.round(C.simPays(1200000)), 4000);
 });
 
+test('lab: simRun equals simPath with nothing added, events and pauses work', () => {
+  const o = {start: 2000, add: 300, g: 0.06, r: 0.03, biz: 500, bizAt: 24};
+  assert.ok(Math.abs(C.simRun(o, 240).slice(-1)[0][1] - C.simAt(o, 240)) < 0.01);
+  assert.equal(C.runReach(o, 200000), C.simReach(o, 200000));
+  const buy = Object.assign({}, o, {events: [{at: 60, lump: -20000}]});
+  assert.ok(C.runReach(buy, 200000) > C.runReach(o, 200000), 'a purchase pushes the date out');
+  const short = C.simRun({start: 0, add: 0, g: 0.06, events: [{at: 1, lump: -1000}]}, 120); assert.equal(short.slice(-1)[0][1], -1000, 'a shortfall does not compound'); assert.equal(short.low, -1000);
+  const off = Object.assign({}, o, {events: [{at: 12, months: 12, pause: true}]});
+  assert.ok(C.simRun(off, 24).slice(-1)[0][1] < C.simRun(o, 24).slice(-1)[0][1]);
+  const flat = Object.assign({}, o, {r: 0}), more = Object.assign({}, flat, {events: [{at: 0, add: 200}]});
+  assert.ok(Math.abs(C.simRun(more, 120).slice(-1)[0][1] - C.simAt(Object.assign({}, flat, {add: 500}), 120)) < 0.01);
+});
+test('lab: a crash drops the value, then the trend returns; money added in the dip comes out ahead', () => {
+  const o = {start: 100000, add: 0, g: 0.06};
+  const c = Object.assign({}, o, {crash: {at: 12, drop: 0.4, rec: 48}});
+  const a = C.simRun(o, 120), b = C.simRun(c, 120);
+  assert.ok(Math.abs(b[12][1] - a[12][1] * 0.6) < 1);
+  assert.ok(Math.abs(b[120][1] - a[120][1]) < 1, 'with nothing added, back on trend after recovery');
+  const a2 = C.simRun(Object.assign({}, o, {add: 1000}), 120), b2 = C.simRun(Object.assign({}, c, {add: 1000}), 120);
+  assert.ok(b2[120][1] > a2[120][1], 'buying during the dip ends higher');
+  assert.ok(b.low < 70000);
+});
+test('lab: company settles at new ÷ churn, profit after costs', () => {
+  const co = {price: 300, cust0: 0, perMonth: 4, churn: 0.04, fixed: 2000, varPct: 0.1};
+  assert.equal(C.companyCap(co), 100);
+  const r = C.company(co, 600); const last = r[r.length - 1];
+  assert.ok(Math.abs(last.cust - 100) < 0.5);
+  assert.ok(Math.abs(last.profit - (100 * 300 * 0.9 - 2000)) < 200);
+  assert.ok(r[0].profit < 0, 'starts at a loss');
+});
+test('lab: owner path buys companies once the down payment is saved, and pays the notes', () => {
+  const co = {price: 300, cust0: 50, perMonth: 4, churn: 0.04, fixed: 1000, varPct: 0.1};
+  const o = {co, keep: 0.5, acqProfit: 60000, mult: 3, down: 0.3, noteRate: 0.08, noteYears: 5, maxCos: 4};
+  const r = C.owner(o, 240);
+  assert.equal(r.price, 180000); assert.equal(r.down, 54000);
+  assert.ok(r.buys.length >= 1 && r.buys.length <= 3);
+  assert.ok(r.rows[239].cos <= 4);
+  assert.ok(Math.abs(C.loanPay(126000, 0.08, 60) - 2554.8) < 1);
+  const none = C.owner(Object.assign({}, o, {acqProfit: 0}), 120); assert.equal(none.buys.length, 0);
+  assert.equal(C.firstAt(r.rows, 'cos', 2), r.buys[0]);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

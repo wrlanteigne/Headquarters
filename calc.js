@@ -269,6 +269,68 @@
   // What a total could pay each month at a withdrawal rate (rule of thumb, 4% by default; not advice)
   const simPays = (total, rate) => total * (rate || 0.04) / 12;
 
+
+  // ── Simulator Lab (v165). One engine for life events and crashes, a company model, and the owner path. All pure, all tested.
+  // simRun: the simPath plan plus events [{at, lump}] (a lump may be negative: a purchase), [{at, months, pause: true}] (no job saving),
+  // [{at, add}] (the job amount changes by this much from then), and a crash {at, drop, rec}: the market falls by `drop` at month `at`
+  // and climbs back to its old trend over `rec` months, so money added during the dip buys more.
+  function simRun(o, n, every, stop) {
+    const m = simRate(o) / 12, ev = o.events || [], cr = o.crash; every = every || 1;
+    const idx = (k) => { if (!cr || k < cr.at) return 1; const rec = Math.max(1, cr.rec || 1); if (k >= cr.at + rec) return 1; return Math.pow(1 - cr.drop, 1 - (k - cr.at) / rec); };
+    let v = o.start || 0, add = o.add || 0, biz = o.biz || 0, low = v; const out = [[0, v]];
+    for (let k = 1; k <= n; k++) {
+      // A shortfall (v < 0, a purchase bigger than what is invested) doesn't grow: it isn't invested, it is money you don't have
+      if (v > 0) v = v * (1 + m) * (idx(k) / idx(k - 1));
+      const paused = ev.some((e) => e.pause && k > e.at && k <= e.at + (e.months || 12));
+      let lump = 0, dAdd = 0; ev.forEach((e) => { if (e.lump && k === e.at) lump += e.lump; if (e.add && k > e.at) dAdd += e.add; });
+      v += (paused ? 0 : Math.max(0, add + dAdd)) + (o.biz && k > (o.bizAt || 0) ? biz : 0) + lump;
+      if (v < low) low = v;
+      if (k % 12 === 0) { add *= 1 + (o.r || 0); if (k > (o.bizAt || 0)) biz *= 1 + (o.bizGrow || 0); }
+      if (stop != null && v >= stop) return {k, v, low};
+      if (k % every === 0 || k === n) out.push([k, v]);
+    }
+    return stop != null ? {k: Infinity, v, low} : Object.assign(out, {low});
+  }
+  const runReach = (o, target) => ((o.start || 0) >= target ? 0 : simRun(o, 1200, 1, target).k);
+
+  // A company, month by month: customers come in and some leave; profit = revenue − fixed costs − variable costs.
+  // o = {price (a month per customer), cust0, perMonth (new a month), churn (share leaving a month), fixed (a month), varPct}
+  function company(o, n) {
+    let c = o.cust0 || 0; const out = [];
+    for (let k = 1; k <= n; k++) {
+      c = c * (1 - (o.churn || 0)) + (o.perMonth || 0);
+      const rev = c * (o.price || 0), profit = rev - (o.fixed || 0) - rev * (o.varPct || 0);
+      out.push({k, cust: c, rev, profit});
+    }
+    return out;
+  }
+  // Where customers settle: new each month ÷ the share that leaves each month
+  const companyCap = (o) => (o.churn ? (o.perMonth || 0) / o.churn : Infinity);
+  // Monthly payment on a loan (a seller note): standard annuity
+  function loanPay(principal, yearRate, months) { const r = yearRate / 12; return r ? principal * r / (1 - Math.pow(1 + r, -months)) : principal / months; }
+
+  // The owner path: the first company's profit (from company()), a share kept to buy more companies, each bought at `mult` × its yearly
+  // profit with `down` paid in cash and the rest as a seller note (noteRate over noteYears) paid from that company's own profit.
+  // o = {co, keep, acqProfit (yearly), mult, down, noteRate, noteYears, maxCos}. Returns monthly rows and when things happen.
+  function owner(o, n) {
+    const first = company(o.co, n), price = (o.mult || 3) * (o.acqProfit || 0), cash0 = price * (o.down == null ? 0.3 : o.down);
+    const notes = []; let cash = 0, cos = 1; const out = [], buys = [];
+    for (let k = 1; k <= n; k++) {
+      const p1 = Math.max(0, first[k - 1].profit), acq = (cos - 1) * (o.acqProfit || 0) / 12;
+      let pay = 0; notes.forEach((nt) => { if (nt.left > 0) { pay += nt.pay; nt.left--; } });
+      const total = p1 + acq - pay, kept = total * (o.keep == null ? 0.5 : o.keep);
+      cash += kept;
+      if (o.acqProfit > 0 && cos < (o.maxCos || 10) && cash >= cash0 && k > 1) {
+        cash -= cash0; cos++; buys.push(k);
+        const m = (o.noteYears || 5) * 12; notes.push({pay: loanPay(price - cash0, o.noteRate == null ? 0.08 : o.noteRate, m), left: m});
+      }
+      out.push({k, cos, total, yours: total - kept, cash, notes: pay});
+    }
+    return {rows: out, buys, price, down: cash0};
+  }
+  // First month a monthly series reaches a level (Infinity if never)
+  const firstAt = (rows, key, level) => { const r = rows.find((x) => x[key] >= level); return r ? r.k : Infinity; };
+
   // Simulator dates and spans (v141). One source for "when" and "how long", so the year, the span and the comparisons always agree.
   // m = whole months from now (Infinity = not within 100 years). The month a target is reached is this month + m.
   function reachDate(m, now) { const d = now || new Date(); return m === Infinity ? null : new Date(d.getFullYear(), d.getMonth() + m, 1); }
@@ -898,5 +960,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, G};
 })();
