@@ -37,12 +37,12 @@
     const rows = el('div', 'ch-m');
     const row = (k, v, sub, cls) => { const r = el('div', 'ch-r ' + (cls || '')); r.append(el('span', '', k), el('b', '', v), el('small', '', sub)); rows.append(r); };
     const months = Math.max(1, days / 30.44), need = g.left / months, plan = (g.perPay || 0) * 26 / 12;
-    row('Move fund', money(g.saved) + ' of ' + money(g.target), g.left <= 0 ? 'Funded' : 'Needs about ' + money(need) + ' a month · your 60% share is about ' + money(plan), g.left <= 0 || plan >= need ? 'is-ok' : 'is-short');
+    row('Move fund', money(g.saved) + ' of ' + money(g.target), g.left <= 0 ? 'Funded' : 'Needs about ' + money(Math.round(need / 10) * 10) + ' a month · your 60% share is about ' + money(Math.round(plan / 10) * 10), g.left <= 0 || plan >= need ? 'is-ok' : 'is-short');
     const tasks = (ctx.D.tasks || []), open = tasks.filter((r) => !r.done).length;
     const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [], et = Array.isArray(prof) ? prof.find((x) => x.id === 'econt') : null;
     const ed = et && et.v ? new Date(String(et.v).replace(/\(.*$/, '').trim()) : null;
     if (tasks.length) {
-      if (ed && !isNaN(ed) && K.studyPace) { const P = K.studyPace(open, tasks.filter((r) => r.done).map((r) => r.done_at || r.date), K.ymd(ed), t); row('Economics', open + ' tasks left', (P.ok ? 'On pace' : 'Behind pace') + ' for ' + K.ymd(ed) + ' · about ' + (P.need === Infinity ? '—' : P.need) + ' a week needed', P.ok ? 'is-ok' : 'is-short'); }
+      if (ed && !isNaN(ed) && K.studyPace) { const P = K.studyPace(open, tasks.filter((r) => r.done).map((r) => r.done_at || r.date), K.ymd(ed), t); row('Economics', open + ' tasks left', (P.ok ? 'On pace' : 'Behind pace') + ' for ' + ed.toLocaleDateString('en-CA', {month: 'short', day: 'numeric'}) + ' · about ' + (P.need === Infinity ? '—' : P.need) + ' a week needed', P.ok ? 'is-ok' : 'is-short'); }
       else row('Economics', open + ' tasks left', 'No finish date set in About you', '');
     }
     const fr = window.HQ_FRENCH && window.HQ_FRENCH.summary && window.HQ_FRENCH.summary();

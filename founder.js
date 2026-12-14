@@ -225,8 +225,8 @@
     w.append(ol);
     // v170: why this gate, what moves it on, when to drop the idea, and the 13-step map
     const why = el('div', 'fo-why');
-    why.append(el('p', '', [el('b', '', 'To move on: '), STAGES[s][1]].reduce((a, x) => (a.append(x), a), el('span'))),
-      el('p', '', [el('b', '', 'Drop the idea if: '), DROP[s]].reduce((a, x) => (a.append(x), a), el('span'))));
+    const line = (k, v) => { const p = el('p'); p.append(el('b', '', k), v); return p; };
+    why.append(line('To move on: ', STAGES[s][1]), line('Drop the idea if: ', DROP[s]));
     const jd = el('details', 'fo-map'), js = el('summary'); js.append('The whole journey · 13 steps'); jd.append(js);
     const jl = el('ol', 'fo-jl');
     JOURNEY.forEach(([n, g]) => { const st = g < s ? 'is-done' : g === s ? 'is-now' : ''; const li = el('li', st); li.append(el('span', '', n), el('small', '', g < STAGES.length ? 'proved at gate ' + (g + 1) : 'after the first company')); jl.append(li); });

@@ -341,3 +341,10 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 - **Money.** Estimated (not yet paid) job income is flagged in `calc` (`incomeMonthly[].est`); In vs out says how much of "In this month" is an estimate and that "Kept" depends on it. The 7% projection tiles say "7%, future dollars". **Buckets** panel: Essentials (chequing vs the cap), Emergency reserve (not set), Business risk capital (his "up to $500", not an account), the move fund (`C.goals[0]`, with the monthly need to its date vs the 60% share), Long-term (TFSA), Spending (rest of the next cheque). Balances only where a real account holds them.
 - **French** (`french.js`, HQ_FRENCH, `#french-root` under the workbook link): level he sets (A2–C1; "Not confirmed" until he does), a weekly minutes goal, speaking minutes called out, two-tap logging (skill, then minutes; optional note), recent entries with remove + undo. `settings.french = {level, levelAt, goal, log: [{d, k, m, n}]}`. `HQ_FRENCH.summary()` for other modules.
 - **Next chapter** (`chapter.js`, HQ_CHAPTER, `#goals-chapter`, Goals › Overview only): days to the first savings goal's date, then measured rows from his records (move fund pace, Economics pace via `studyPace`, French this week, Founder gate) and five decisions he marks open → proposed → confirmed (`settings.chapter.items`). Nothing is verified for him; the card says so. Classes `ch-`.
+
+## Today: one "what next" (v173)
+
+- When the briefing is on screen, the old next-move card (`#hero`) is hidden (`#today:has(#pw-today .pw-brief) #hero`): the briefing says what matters and the plan's Now row is the step in hand, so Today no longer gives two different "next" answers. Remove that one CSS rule to bring it back.
+- From noon, the unlogged morning numbers fold to one line (`.pw-fold`) instead of a full card.
+- The briefing's work line says "after today: Tue 3:30 pm" (it always meant the next shift after today's).
+- Founder "To move on / Drop the idea if" lines render text (they showed `[object HTMLSpanElement]` in v171). The move-fund monthly need uses `daysUntil ÷ 30.44` in both Money and Goals, so the two agree.

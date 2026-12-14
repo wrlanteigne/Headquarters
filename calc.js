@@ -765,7 +765,7 @@
     const tired = o.sleepLast != null && o.sleepLast < 6.5;
     rows.push({k: 'capacity', title: 'Realistic', text: hard ? 'Today is for the minimum.' : 'About ' + free + ' h of your own time left' + (tired ? ', after a ' + o.sleepLast + '-hour night: the three, nothing more.' : free < 2 ? ': enough for one thing, done properly.' : free < 4 ? ': the three, then stop.' : ': room for the three and something you enjoy.'), hours: free});
     // Work this week (employment and projected earnings; the gross is an estimate until the cheque lands)
-    if (o.work && o.work.n) rows.push({k: 'work', title: 'Work', text: 'This week: ' + o.work.n + (o.work.n === 1 ? ' shift' : ' shifts') + ', about $' + Math.round(o.work.gross) + ' gross (estimate)' + (o.work.next ? ' · next ' + o.work.next : '') + '.'});
+    if (o.work && o.work.n) rows.push({k: 'work', title: 'Work', text: 'This week: ' + o.work.n + (o.work.n === 1 ? ' shift' : ' shifts') + ', about $' + Math.round(o.work.gross) + ' gross (estimate)' + (o.work.next ? ' · after today: ' + o.work.next : '') + '.'});
     // When you can relax: after the last thing still open, until wind-down
     {
       const wind = o.night && o.night.bedMin != null ? (o.night.bedMin < 300 ? o.night.bedMin + 1440 : o.night.bedMin) - 45 : 22 * 60 + 15;

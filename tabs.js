@@ -347,7 +347,7 @@
     // ---------- Buckets (v172): the six jobs his money does. Balances only where a real account holds them; the rest say what's missing ----------
     const bk = el('div', 'panel lg mb'); const bh = el('div', 'panel-h'); bh.append(el('h2', '', 'Buckets'), el('span', 'muted small', 'what each dollar is for')); bk.append(bh);
     const g0 = (C.goals || [])[0], chk = acc.filter((a) => a.type === 'checking').reduce((a, x) => a + (+x.balance_cad || 0), 0);
-    const mvLeft = g0 ? g0.left : 0, mvMonths = g0 ? Math.max(1, Math.round((window.HQ_CALC.parse(g0.by) - new Date()) / 2629.8e6)) : 0, mvPlan = g0 ? g0.perPay * 26 / 12 : 0, mvNeed = mvMonths ? mvLeft / mvMonths : 0;
+    const mvLeft = g0 ? g0.left : 0, mvMonths = g0 ? Math.max(1, window.HQ_CALC.daysUntil(g0.by) / 30.44) : 0, mvPlan = g0 ? g0.perPay * 26 / 12 : 0, mvNeed = mvMonths ? mvLeft / mvMonths : 0;
     const spend = ((C.paySplit || []).find((r) => /^Spending/.test(r.bucket)) || {});
     const B = [
       ['Essentials', money(chk), 'Chequing, kept under the ' + money((window.HQ_CALC.G && window.HQ_CALC.G.CHECKING_CAP) || 750) + ' cap', ''],

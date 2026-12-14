@@ -352,7 +352,11 @@
     if (ci && tg.when === 'evening') parts.push(ci);
     try { parts.push(briefCard(t, r, P)); } catch (e) { const hu = headsUp(t); if (hu) parts.push(hu); }
     parts.push(threeCard(t, r, P));
-    if (hr >= 4 && hr < 15 && !(r && (r.bed || r.wake)) && !store.get('hq_pw_skip_n_' + t)) parts.push(numbersCard(t, r));
+    if (hr >= 4 && hr < 15 && !(r && (r.bed || r.wake)) && !store.get('hq_pw_skip_n_' + t)) {
+      // v173: in the morning it's a card; from noon it folds to one line, so the afternoon starts with what matters
+      if (hr < 12) parts.push(numbersCard(t, r));
+      else { const d = document.createElement('details'); d.className = 'panel pw-card pw-fold'; const sm = document.createElement('summary'); sm.textContent = 'This morning’s numbers aren’t logged · add them'; d.append(sm, numbersCard(t, r)); parts.push(d); }
+    }
     root.replaceChildren(...parts);
     const tv = document.getElementById('today'); if (tv) tv.classList.toggle('pw-hard', !!(r && r.hard_day));
   }
