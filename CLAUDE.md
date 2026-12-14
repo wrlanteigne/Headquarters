@@ -359,3 +359,10 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 
 - Dragging a pin only moved it one year, then the drag died and the panel stayed in drag mode: every redraw rebuilt the pins, removing the pin under the finger. `placePins` now keeps pins by id and only moves/relabels them; drag move/up listen on `window`. Checked with mouse and touch (tray → line, pin sideways, pin → bin).
 - Subscriptions: ChatGPT Plus added to `costs` (`s2`, shared, C$31/mo estimated from US$20, same rate as Claude Pro was; confirm with card statement).
+
+## Life game 2 (v176)
+
+- **Engine** (`calc.js`, tested; saved games without `v: 2` are dropped). New state: `energy` and `people` (0–100), `skill` (0–10), `reserve` (safety net), `fit`, `sys`, `off`/`bizOff` (months without job or business income this year), counters `setbacks`, `screwups`, `burnouts`, `folds`, `debtYears`, `lost`, `retSum`. Cards cost energy or people; business odds rise with skill and fall when tired; growing, hiring and buying a company can backfire. 0–2 weighted events a year (`EVENTS`, `w(st)`, mostly setbacks: injury, hours cut, car, rent, burnout, breakup, unpaid client, business folding…). Energy under 25 always means burnout. Costs hit `reserve` first (`hit`). Negative money grows 9% a year.
+- **Score** `calc.gameScore`: freedom (600 + 15 per year left, else 6 × % of the way) + 10 per memory + people − 60 per burnout − 50 if in debt; every part shown. `calc.gameSummary`: moves, story lines, hardest hits, luck (average market year minus the expected rate).
+- **Screens** (`lab.js`): meters for energy/people/skill, setbacks in red, a warning above the cards (low energy, neglected people, debt), end screen with score parts and rank. Scoreboard: the best 10 runs in `hq_lab.best` (score, parts, story, moves, hardest hits, year by year, Replay this luck) and, from 3 runs, what the best 5 have in common, with a line that the odds are the game's, not real ones.
+- Balance check (400 seeds, made-up start): sensible play > random > resting every year > grinding into burnout.

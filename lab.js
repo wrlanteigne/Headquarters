@@ -16,7 +16,7 @@
   let S = null;
   const load = () => {
     if (S) return S;
-    try { const w = JSON.parse(localStorage.getItem('hq_lab') || 'null') || {}; S = {game: w.game || null, runs: Array.isArray(w.runs) ? w.runs.slice(0, 5) : [], drag: Array.isArray(w.drag) ? w.drag.slice(0, 12) : [], worth: w.worth && typeof w.worth === 'object' && !Array.isArray(w.worth) ? w.worth : {}, horizon: w.horizon || 20}; } catch (e) { S = {game: null, runs: [], drag: [], worth: {}, horizon: 20}; }
+    try { const w = JSON.parse(localStorage.getItem('hq_lab') || 'null') || {}; S = {game: w.game && w.game.v === 2 ? w.game : null, runs: Array.isArray(w.runs) ? w.runs.slice(0, 5) : [], best: Array.isArray(w.best) ? w.best.slice(0, 10) : [], drag: Array.isArray(w.drag) ? w.drag.slice(0, 12) : [], worth: w.worth && typeof w.worth === 'object' && !Array.isArray(w.worth) ? w.worth : {}, horizon: w.horizon || 20}; } catch (e) { S = {game: null, runs: [], best: [], drag: [], worth: {}, horizon: 20}; }
     return S;
   };
   const keep = () => { try { localStorage.setItem('hq_lab', JSON.stringify(S)); } catch (e) { /* private mode: not remembered */ } };
@@ -51,53 +51,106 @@
     fig.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label || 'Chart') + '">' + g + '</svg>';
   }
 
-  // ═════════ Life game ═════════
+  // ═════════ Life game (v176: setbacks, energy, people, skill, a safety net, and a scoreboard of best runs) ═════════
   function gameSim(host, X) {
     const st = load(), C = K(), tg = X.target();
     const age0 = X.born ? X.Y0 - X.born : 20, ageGuess = !X.born, pace = Math.max(100, X.paceNow || 300);
     const fresh = (seed) => C.gameStart(C.gameNew({seed, age: age0, cash: X.start, job: pace, target: tg.amount, mean: C.simRate(X.plan()), buys: X.buys}));
     const wrap = el('div', 'lg-wrap'); host.append(wrap);
-    const pctTo = (g) => Math.max(0, Math.min(100, g.cash / g.target * 100));
+    const pctTo = (g) => Math.max(0, Math.min(100, (g.cash + g.reserve) / g.target * 100));
     const newSeed = () => (Math.floor(Math.random() * 4294967295) >>> 0) || 1;
+    const luckTxt = (l) => (Math.abs(l) < 0.005 ? 'average markets' : (l > 0 ? 'kind markets +' : 'rough markets −') + (Math.round(Math.abs(l) * 1000) / 10) + ' pts');
+    const result = (r) => (r.freeAt != null ? 'Free at ' + r.freeAt : r.pct + '% by ' + r.endAge);
+    const moveName = (id) => C.CARD_NAMES[id] || id;
+
+    // One best run, opened: the score, how it went, what it did most, what went wrong, and a replay with the same luck
+    const runDetail = (r) => {
+      const d = el('div', 'lg-det');
+      const parts = el('div', 'lg-parts'); r.parts.forEach(([k, v]) => { const c = el('span', 'lg-part' + (v < 0 ? ' dn' : '')); c.append(el('small', '', k), el('b', '', (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v))); parts.append(c); });
+      d.append(parts);
+      const how = el('div', 'lg-how'); how.append(el('p', 'gq-sm-gt', 'How you got there'));
+      r.story.forEach((t) => how.append(el('p', 'lg-line', t)));
+      how.append(el('p', 'lg-line', 'Most picked: ' + r.moves.slice(0, 4).map(([id, n]) => moveName(id) + ' ×' + n).join(', ')));
+      if (r.worst.length) how.append(el('p', 'lg-line dn', 'Hardest hits: ' + r.worst.slice(0, 4).map((w) => w.t.split(':')[0] + ' (' + w.age + ')').join(', ')));
+      d.append(how);
+      if (r.log && r.log.length) { const tl = el('ol', 'lg-tl'); r.log.forEach((e) => { const li = el('li'); li.append(el('b', '', String(e[0])), el('span', '', e[1] + (e[2] ? ' · ' + e[2] : ''))); tl.append(li); }); const more = el('details', 'lg-more'); more.append(el('summary', '', 'Year by year'), tl); d.append(more); }
+      d.append(btn('Replay this luck', 'gq-sm-chip lg-replay', () => { st.game = fresh(r.seed); keep(); draw(); }));
+      return d;
+    };
+
+    // Patterns across the best runs (from 3): what they did most, how often things went wrong, how lucky they were
+    const common = () => {
+      const top = st.best.slice(0, 5); if (top.length < 3) return null;
+      const tally = {}; top.forEach((r) => r.moves.forEach(([id, n]) => { tally[id] = (tally[id] || 0) + n; }));
+      const yrs = top.reduce((a, r) => a + r.years, 0) || 1, ranked = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const avg = (k) => top.reduce((a, r) => a + r[k], 0) / top.length;
+      const box = el('div', 'lg-common'); box.append(el('p', 'gq-sm-gt', 'What your best ' + top.length + ' runs have in common'));
+      ranked.forEach(([id, n]) => { const row = el('div', 'lg-cm'); const bar = el('i'); bar.style.width = Math.round(n / yrs * 100) + '%'; const b = el('span', 'lg-cmb'); b.append(bar); row.append(el('span', 'lg-cmk', moveName(id)), b, el('span', 'lg-cmv', Math.round(n / yrs * 100) + '% of years')); box.append(row); });
+      box.append(el('p', 'lg-line', 'About ' + Math.round(avg('setbacks')) + ' setbacks each, ' + avg('burnouts').toFixed(1) + ' burnouts, ' + luckTxt(avg('luck')) + ' on average.'));
+      box.append(el('p', 'lg-fine', 'Game odds, simplified, not real ones. If your best runs all had kind markets, that was luck, not the plan. Use it to see trade-offs, then check the real numbers in Money.'));
+      return box;
+    };
 
     const intro = () => {
       const p = el('div', 'panel lg-intro');
       p.append(el('p', 'gq-sm-eye', 'Life game'), el('h2', 'lg-h', 'Play your next 30 years.'),
-        el('p', 'lg-p', 'Each round is a year. Pick one of three cards. Then the market moves and life happens. Reach ' + tg.name + ' (' + big(tg.amount) + ') as young as you can, and collect memories on the way.'),
-        el('p', 'lg-fine', 'You start where you are: age ' + age0 + (ageGuess ? ' (a guess: add your birth year in Settings › About you)' : '') + ', ' + money(X.start) + ' invested, about ' + money(pace) + ' a month going in. Markets swing around ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year on average' + (X.plan().real ? ', after inflation' : '') + '. A game, not a forecast.'));
+        el('p', 'lg-p', 'Each round is a year. Pick one of three cards, then life happens: injuries, hours cut, cars dying, clients who don’t pay, burnout, breakups, and sometimes a lucky break. Watch your energy and your people as well as your money. Reach ' + tg.name + ' (' + big(tg.amount) + ') as young as you can.'),
+        el('p', 'lg-fine', 'You start where you are: age ' + age0 + (ageGuess ? ' (a guess: add your birth year in Settings › About you)' : '') + ', ' + money(X.start) + ' invested, about ' + money(pace) + ' a month going in. Markets swing around ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year' + (X.plan().real ? ', after inflation' : '') + '. Setbacks hit your safety net first, then your investments. Debt costs 9% a year. A game, not a forecast.'));
       p.append(btn('Start', 'btn primary lg-go', () => { st.game = fresh(newSeed()); keep(); draw(); }));
+      if (st.best.length) {
+        const sb = el('div', 'lg-runs'); sb.append(el('p', 'gq-sm-gt', 'Your best runs'));
+        st.best.forEach((r, i) => {
+          const row = el('details', 'lg-best'), sm = el('summary');
+          sm.append(el('b', 'lg-rk', '#' + (i + 1)), el('b', 'lg-sc', String(r.total)), el('span', 'lg-res', result(r)), el('span', 'lb-when', r.memories + (r.memories === 1 ? ' memory · ' : ' memories · ') + r.setbacks + ' setbacks · ' + luckTxt(r.luck)));
+          row.append(sm); row.addEventListener('toggle', () => { if (row.open && row.children.length === 1) row.append(runDetail(r)); });
+          sb.append(row);
+        });
+        p.append(sb);
+        const cm = common(); if (cm) p.append(cm);
+      }
       if (st.runs.length) {
-        const r = el('div', 'lg-runs'); r.append(el('p', 'gq-sm-gt', 'Your runs'));
-        st.runs.forEach((x) => { const row = el('div', 'gq-sm-wr'); row.append(el('span', 'gq-sm-wk', x.freeAt != null ? 'Free at ' + x.freeAt : 'Not free by ' + x.endAge), el('span', 'lb-when', x.memories + (x.memories === 1 ? ' memory · ' : ' memories · ') + x.path)); r.append(row); });
+        const r = el('div', 'lg-runs'); r.append(el('p', 'gq-sm-gt', 'Recent runs'));
+        st.runs.forEach((x) => { const row = el('div', 'gq-sm-wr'); row.append(el('span', 'gq-sm-wk', (x.total != null ? x.total + ' pts · ' : '') + (x.freeAt != null ? 'Free at ' + x.freeAt : 'Not free by ' + x.endAge)), el('span', 'lb-when', x.memories + (x.memories === 1 ? ' memory · ' : ' memories · ') + x.path)); r.append(row); });
         p.append(r);
       }
       return p;
     };
 
+    const meter = (k, v, max, warn) => { const c = el('div', 'lg-stat lg-meter' + (v < warn ? ' is-low' : '')), bar = el('div', 'lg-bar'), f = el('i'); f.style.width = Math.round(v / max * 100) + '%'; bar.append(f); const top = el('div', 'lg-mt'); top.append(el('small', '', k), el('b', '', max === 10 ? v + '/10' : String(Math.round(v)))); c.append(top, bar); return c; };
     const stats = (g) => {
       const s = el('div', 'panel lg-stats');
       const cellS = (k, v, cls) => { const c = el('div', 'lg-stat' + (cls ? ' ' + cls : '')); c.append(el('small', '', k), el('b', '', v)); return c; };
       const fr = el('div', 'lg-stat lg-free'), bar = el('div', 'lg-bar'), fill = el('i'); fill.style.width = pctTo(g).toFixed(1) + '%'; bar.append(fill);
       fr.append(el('small', '', 'Toward ' + tg.name), bar, el('span', 'lg-pct', Math.round(pctTo(g)) + '%'));
-      s.append(cellS('Age', String(g.age), 'lg-age'), cellS('Invested', big(g.cash)), cellS('Business', g.bizOn ? money(g.biz) + '/mo' : 'None yet'), cellS('Memories', String(g.memories)), fr);
+      s.append(cellS('Age', String(g.age), 'lg-age'), cellS(g.cash < 0 ? 'In debt' : 'Invested', big(g.cash), g.cash < 0 ? 'dn' : ''), cellS('Safety net', g.reserve ? money(g.reserve) : 'None', g.reserve ? '' : 'lg-dim'), cellS('Business', g.bizOn ? money(g.biz) + '/mo' : 'None', g.bizOn ? '' : 'lg-dim'), fr,
+        meter('Energy', g.energy, 100, 30), meter('People', g.people, 100, 30), meter('Skill', g.skill, 10, 0), cellS('Memories', String(g.memories)), cellS('Setbacks', String(g.setbacks) + (g.burnouts ? ' · ' + g.burnouts + ' burnout' + (g.burnouts > 1 ? 's' : '') : '')));
       return s;
     };
 
     const saveRun = (g) => {
-      const path = g.log.map((e) => e.card).filter((t) => !/easy/i.test(t)).slice(0, 2).join(', ') || 'steady';
-      st.runs.unshift({freeAt: g.freeAt, endAge: g.age, memories: g.memories, path: path.length > 60 ? path.slice(0, 57) + '…' : path});
+      const sc = C.gameScore(g), sm = C.gameSummary(g);
+      const path = sm.moves.map(([id]) => id).filter((id) => id !== 'easy').slice(0, 2).map(moveName).join(', ') || 'steady';
+      st.runs.unshift({total: sc.total, freeAt: g.freeAt, endAge: g.age, memories: g.memories, path: path.length > 60 ? path.slice(0, 57) + '…' : path});
       st.runs = st.runs.slice(0, 5);
+      const rec = {seed: g.seed, total: sc.total, parts: sc.parts, freeAt: g.freeAt, endAge: g.age, pct: Math.round(pctTo(g)), years: g.year, memories: g.memories, setbacks: g.setbacks, burnouts: g.burnouts, luck: sm.luck, moves: sm.moves, story: sm.story, worst: sm.worst.slice(0, 6),
+        log: g.log.map((e) => [e.age, e.card + (e.note ? ': ' + e.note : ''), (e.events || []).map((x) => x.t).join(' · ')]), target: g.target};
+      st.best.push(rec); st.best.sort((a, b) => b.total - a.total); st.best = st.best.slice(0, 10);
+      g.rank = st.best.indexOf(rec) + 1; g.score = sc;
     };
 
     const end = (g) => {
+      const sc = g.score || C.gameScore(g), sm = C.gameSummary(g);
       const p = el('div', 'panel lg-end');
-      p.append(el('p', 'gq-sm-eye', 'Run over'), el('h2', 'lg-h', g.freeAt != null ? 'Free at ' + g.freeAt + '.' : 'At ' + g.age + ' you have ' + big(g.cash) + '.'),
-        el('p', 'lg-p', (g.freeAt != null ? 'You reached ' + tg.name + ' in ' + g.year + ' years' : 'Not quite ' + tg.name + ' yet') + (g.bizOn ? ', with a business making ' + money(g.biz) + ' a month' + (g.cos ? ' and ' + g.cos + (g.cos === 1 ? ' company bought' : ' companies bought') : '') : '') + '. ' + g.memories + (g.memories === 1 ? ' memory' : ' memories') + ' along the way.'));
+      p.append(el('p', 'gq-sm-eye', g.rank === 1 ? 'New best run' : g.rank ? 'Run over · #' + g.rank + ' of your best' : 'Run over'), el('h2', 'lg-h', g.freeAt != null ? 'Free at ' + g.freeAt + '.' : 'At ' + g.age + ' you have ' + big(g.cash + g.reserve) + '.'),
+        el('p', 'lg-p', sc.total + ' points. ' + (g.freeAt != null ? 'You reached ' + tg.name + ' in ' + g.year + ' years' : 'Not quite ' + tg.name + ' yet') + (g.bizOn ? ', with a business making ' + money(g.biz) + ' a month' + (g.cos ? ' and ' + g.cos + (g.cos === 1 ? ' company bought' : ' companies bought') : '') : '') + '.'));
+      const parts = el('div', 'lg-parts'); sc.parts.forEach(([k, v]) => { const c = el('span', 'lg-part' + (v < 0 ? ' dn' : '')); c.append(el('small', '', k), el('b', '', (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v))); parts.append(c); });
+      const how = el('div', 'lg-how'); how.append(el('p', 'gq-sm-gt', 'How it went')); sm.story.forEach((t) => how.append(el('p', 'lg-line', t)));
+      if (sm.worst.length) how.append(el('p', 'lg-line dn', 'Hardest hits: ' + sm.worst.slice(0, 4).map((w) => w.t.split(':')[0] + ' (' + w.age + ')').join(', ')));
       const tl = el('ol', 'lg-tl'); g.log.forEach((e) => { const li = el('li'); li.append(el('b', '', String(e.age)), el('span', '', e.card + (e.event ? ' · ' + e.event : '') + ' · markets ' + (e.ret >= 0 ? '+' : '−') + Math.abs(Math.round(e.ret * 100)) + '%')); tl.append(li); });
       const more = el('details', 'lg-more'); more.append(el('summary', '', 'The whole run, year by year'), tl);
       const again = el('div', 'gq-sm-chips lg-again');
-      again.append(btn('Play again', 'btn primary', () => { st.game = fresh(newSeed()); keep(); draw(); }), btn('Same luck, other choices', 'gq-sm-chip', () => { st.game = fresh(g.seed); keep(); draw(); }), btn('Back', 'gq-sm-chip', () => { st.game = null; keep(); draw(); }));
-      p.append(more, again);
+      again.append(btn('Play again', 'btn primary', () => { st.game = fresh(newSeed()); keep(); draw(); }), btn('Same luck, other choices', 'gq-sm-chip', () => { st.game = fresh(g.seed); keep(); draw(); }), btn('Scoreboard', 'gq-sm-chip', () => { st.game = null; keep(); draw(); }));
+      p.append(parts, how, more, again);
       return p;
     };
 
@@ -111,12 +164,14 @@
         const lines = el('div', 'lg-lines');
         const line = (t, cls) => lines.append(el('p', 'lg-line' + (cls ? ' ' + cls : ''), t));
         line(last.card + (last.note ? ': ' + last.note : ''));
-        if (last.event) line(last.event, 'lg-ev');
+        (last.events || []).forEach((e) => line(e.t, e.bad ? 'dn lg-hit' : 'up'));
+        if (!(last.events || []).length) line('A quiet year', 'lg-ev');
         line((last.ret >= 0 ? 'Markets up ' : 'Markets down ') + Math.abs(Math.round(last.ret * 100)) + '%', last.ret >= 0 ? 'up' : 'dn');
         r.append(lines); box.append(r);
       }
       if (!g.done) {
         const h = el('div', 'lg-hand-h'); h.append(el('h3', 'gq-h3', 'Age ' + (g.age + 1) + ': choose one'), btn('Quit run', 'lb-x', () => { st.game = null; keep(); draw(); }));
+        const warn = g.energy < 30 ? 'Energy is low: keep grinding and you burn out.' : g.people < 30 ? 'You’ve been neglecting your people.' : g.cash < 0 ? 'You’re in debt: it grows 9% a year.' : '';
         const hand = el('div', 'lg-hand');
         g.hand.forEach((c, i) => {
           const b = el('button', 'lg-card'); b.type = 'button'; b.style.setProperty('--i', i);
@@ -124,12 +179,12 @@
           b.addEventListener('click', () => { if (hand.classList.contains('is-busy')) return; hand.classList.add('is-busy'); b.classList.add('is-picked'); setTimeout(() => { st.game = C.gameStep(g, c.id); if (st.game.done) saveRun(st.game); keep(); draw(); }, still() ? 0 : 240); });
           hand.append(b);
         });
-        box.append(h, hand);
+        box.append(h); if (warn) box.append(el('p', 'lg-warn', warn)); box.append(hand);
       } else box.append(end(g));
       if (g.log.length) {
-        const cp = el('div', 'panel gq-sm-chart'), fig = el('figure', 'gq-sm-fig'), hd = el('div', 'gq-sm-h'); hd.append(el('h3', 'gq-h3', 'Your run'), el('span', 'gq-sm-hr', g.cash >= tg.amount * 0.4 ? 'Dashed: ' + tg.name : big(g.cash) + ' of ' + big(tg.amount))); cp.append(hd, fig);
-        const pts = [[0, X.start]].concat(g.log.map((e) => [e.year * 12, e.cash]));
-        chart(fig, {n: Math.max(10, g.year) * 12, series: [{pts, cls: 's1'}], target: tg.amount, xl: (i) => 'Age ' + (g.age0 + i), label: 'Invested money by age in this run'});
+        const cp = el('div', 'panel gq-sm-chart'), fig = el('figure', 'gq-sm-fig'), hd = el('div', 'gq-sm-h'); hd.append(el('h3', 'gq-h3', 'Your run'), el('span', 'gq-sm-hr', g.cash >= tg.amount * 0.4 ? 'Dashed: ' + tg.name : big(g.cash + g.reserve) + ' of ' + big(tg.amount))); cp.append(hd, fig);
+        const pts = [[0, X.start]].concat(g.log.map((e) => [e.year * 12, e.cash + (e.reserve || 0)]));
+        chart(fig, {n: Math.max(10, g.year) * 12, series: [{pts, cls: 's1'}], target: tg.amount, xl: (i) => 'Age ' + (g.age0 + i), label: 'Money by age in this run'});
         box.append(cp);
       }
       return box;
