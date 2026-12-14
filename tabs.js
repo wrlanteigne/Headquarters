@@ -1208,6 +1208,7 @@
       const yr = (m) => (m === Infinity ? 'Not yet' : String(yearAt(m)));
 
       const draw = () => {
+        if (typeof drawOwn === 'function') { try { drawOwn(); } catch (e) { console.error('Simulator company panel', e); } }
         const tg = T(), isNeed = simS.mode === 'need', base = plan();
         const needAdd = isNeed ? need(base, tg, simS.by) : null;
         // In "what will it take" the plan is the monthly amount that gets there by the chosen year
@@ -1287,7 +1288,57 @@
         fine.textContent = 'Starts from the ' + money(start) + ' in your TFSA today (savings for the move are left out). Money goes in at the end of each month and grows at ' + pc(simS.g) + ' a year' + (simS.real ? ', minus 2.5% inflation, so every figure and every stop is in today’s dollars (the stops are priced at today’s prices)' : ', in future dollars: the stops are priced in today’s dollars, so this reads optimistic') + '. Cautious and strong are the same plan with growth 2 points lower and higher; real returns swing more than that from year to year. Business profit is your own estimate and counts only what you invest. No taxes or withdrawals. Arithmetic, not advice. Nothing here changes your plan or your accounts.';
       };
       const lower = el('div', 'gq-sm-two'); lower.append(roadP, whatP);
-      sim.append(head, chartP, lower, fine);
+      // ── From a company to you, and three kinds of freedom (v169) ──
+      // Illustrative only: none of this changes the saved goals. Remembered on this device in hq_sim_co.
+      const CO0 = {rev: 1000000, margin: 0.15, own: 1, dist: 0.5, mult: 4, tax: 0.3, inv: 0.5, life: 0};
+      let co = Object.assign({}, CO0); try { Object.assign(co, JSON.parse(localStorage.getItem('hq_sim_co') || '{}')); } catch (e) { /* first visit */ }
+      const keepCo = () => { try { localStorage.setItem('hq_sim_co', JSON.stringify(co)); } catch (e) { /* private mode */ } };
+      const goalLife = (L.yearly || []).reduce((a, g) => a + (+g.cost || 0), 0) + (L.buy || []).reduce((a, g) => a + (+g.yearly || 0), 0);
+      const gRate = +L.rate || 0.035, gNet = 1 - (+L.invTax || 0);
+      const coP = el('div', 'panel gq-co'), freeP = el('div', 'panel gq-fr');
+      const num = (label, key, fmt, parse, step, hint) => {
+        const w = el('label', 'gq-co-in'), i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = fmt(co[key]);
+        i.addEventListener('change', () => { const v = parse(i.value); if (isFinite(v)) { co[key] = v; keepCo(); } i.value = fmt(co[key]); drawOwn(); });
+        w.append(el('span', '', label), i); if (hint) w.append(el('small', '', hint)); return w;
+      };
+      const pIn = (t) => parseFloat(String(t).replace(/[^\d.\-]/g, '')) / 100, mIn = (t) => { const x = String(t).toLowerCase().replace(/[$,\s]/g, ''); const n = parseFloat(x); return /m$/.test(x) ? n * 1e6 : /k$/.test(x) ? n * 1e3 : n; };
+      const pct = (v) => Math.round(v * 1000) / 10 + '%';
+      const coIns = el('div', 'gq-co-ins');
+      coIns.append(num('Revenue a year', 'rev', money, mIn, 0, 'Sales, before any costs'), num('Net margin', 'margin', pct, pIn, 0, 'Profit after the company’s costs and tax'), num('You own', 'own', pct, pIn), num('Paid out to owners', 'dist', pct, pIn, 0, 'The rest stays in the company to grow it'), num('Value, times profit', 'mult', (v) => v + '×', (t) => parseFloat(t), 0, 'What buyers pay for small profitable companies varies a lot'), num('Your personal tax on it', 'tax', pct, pIn, 0, 'An estimate, not tax advice'), num('Of that, you invest', 'inv', pct, pIn));
+      const coFlow = el('div', 'gq-co-flow'), coUse = el('div', 'gq-sm-chips');
+      coP.append(el('div', 'gq-sm-h', ''), coIns, coFlow, coUse);
+      coP.firstChild.append(el('h3', 'gq-h3', 'From a company to you'), el('span', 'gq-sm-hr', 'Illustrative. Doesn’t change your goals.'));
+      const lifeIn = num('Your life, a year', 'life', (v) => money(v || goalLife), mIn, 0, co.life ? 'Your own figure' : 'From your Goals: yearly upkeep and living costs');
+      const frRows = el('div', 'gq-fr-rows');
+      freeP.append(el('div', 'gq-sm-h', ''), lifeIn, frRows, el('p', 'gq-sm-how', 'Freedom here means the money can carry your life, not that it is guaranteed to. Returns, taxes and costs change.'));
+      freeP.firstChild.append(el('h3', 'gq-h3', 'Three kinds of freedom'), el('span', 'gq-sm-hr', 'Against one yearly cost'));
+      const ownRow = (k, v, sub, cls) => { const r = el('div', 'gq-co-r' + (cls ? ' ' + cls : '')); r.append(el('span', '', k), el('b', '', v)); if (sub) r.append(el('small', '', sub)); return r; };
+      const frRow = (name, ok, line, sub) => { const r = el('div', 'gq-fr-r ' + (ok ? 'is-ok' : 'is-not')); r.append(el('i', 'gq-fr-dot'), el('b', '', name), el('span', 'gq-fr-st', ok ? 'Yes' : 'Not yet'), el('p', '', line)); if (sub) r.append(el('small', '', sub)); return r; };
+      var drawOwn = () => {
+        const b = calc.bizEcon({revenue: co.rev, margin: co.margin, own: co.own, dist: co.dist, multiple: co.mult});
+        const after = b.toYou * (1 - co.tax), toInvest = after * co.inv;
+        coFlow.replaceChildren(
+          ownRow('Profit', money(b.profit), money(b.revenue) + ' × ' + pct(b.revenue ? b.profit / b.revenue : 0) + ' margin'),
+          ownRow('Your share', money(b.yours), pct(co.own) + ' of the profit'),
+          ownRow('Paid to you', money(b.toYou), 'before personal tax · ' + money(b.toYou / 12) + ' a month', 'is-key'),
+          ownRow('After your tax', money(after), 'about ' + money(after / 12) + ' a month, estimate'),
+          ownRow('Stays in the company', money(b.keptCo), 'all owners’ part, to reinvest; your part is ' + money(b.keptYours)),
+          ownRow('Your stake is worth', money(b.value), co.mult + '× your share of profit. Kept profit is already inside this, so it isn’t added again', 'is-dim'));
+        const mo = Math.min(20000, Math.round(toInvest / 12 / 50) * 50);
+        const use = el('button', 'gq-sm-chip', mo > 0 ? 'Put ' + money(mo) + ' a month into the plan' + (toInvest / 12 > 20000 ? ' (the plan’s limit)' : '') : 'Nothing to invest at these numbers');
+        use.type = 'button'; use.disabled = !(mo > 0);
+        use.addEventListener('click', () => { simS.biz = mo; keep(); draw(); sim.scrollIntoView({behavior: 'smooth', block: 'start'}); });
+        coUse.replaceChildren(use);
+        const life = co.life || goalLife, fs = window.HQ_FOUNDER_STATE || ((ctx.D.settings || []).find((x) => x.key === 'founder') || {}).value || {};
+        const phase = calc.ownerPhase ? calc.ownerPhase(fs.stage || 0, (fs.stage || 0) >= 7) : 0;
+        const F = calc.freedoms({lifestyle: life, incomeAfterTax: after, portfolio: start, wr: gRate * gNet, opsFree: phase >= 2});
+        const capMo = calc.simReach(plan(), F.capital.need);
+        frRows.replaceChildren(
+          frRow('Operational freedom', F.operational.ok, 'Your companies run without you there every day.', F.operational.ok ? '' : 'Comes at Systemize on your owner path (Ideas). No company yet, so not measured.'),
+          frRow('Income freedom', F.income.ok, 'Money paid to you each year covers your life.', life ? 'The company above pays you about ' + money(after) + ' after tax: ' + Math.round(Math.min(F.income.cover, 99) * 100) + '% of ' + money(life) + '.' : ''),
+          frRow('Capital independence', F.capital.ok, 'Investments alone could carry your life, with no business income.', 'Needs about ' + money(F.capital.need) + ' invested (' + pct(gRate) + ' withdrawal after ' + pct(1 - gNet) + ' investment tax, from your Goals). You have ' + money(start) + '. ' + (capMo === Infinity ? 'Your Money plan doesn’t get there within 100 years.' : 'Your Money plan gets there in ' + yearAt(capMo) + (ageAt(capMo) != null ? ', age ' + ageAt(capMo) : '') + '.')));
+      };
+      sim.append(head, chartP, coP, freeP, lower, fine);
       draw();
       // ── The Lab (v165): Money is this sim; Company, Life, Compare and Crash come from lab.js and build on its plan ──
       const LAB = window.HQ_LAB; let labDraw = null;
