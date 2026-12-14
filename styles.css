@@ -319,7 +319,7 @@ body[data-view="today"] .status, body:not([data-view]) .status { display: grid; 
 .tab[data-badge]:not([data-badge=""])::after { content: attr(data-badge); position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--amber); color: #fff; font: 700 10px/16px var(--mono); text-align: center; box-sizing: border-box; }
 
 @media (min-width: 900px) {
-  .app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+  .app { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: 100vh; }
   .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 10px; padding: 18px 12px 12px; border-bottom: 0; border-right: 1px solid var(--line); background: rgba(4, 10, 22, .85); overflow-y: auto; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 4px; }
   .brand b { display: block; font-size: 15px; }

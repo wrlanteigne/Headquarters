@@ -1008,6 +1008,46 @@
   }
 
   // v163: one principle a day, the same all day (counted from the date itself, so every device agrees)
+  // ── School pace (v169): what finishing by a target date takes, against what the last two weeks actually did ──
+  // left: open tasks; doneDates: 'YYYY-MM-DD...' of finished tasks; target/today: 'YYYY-MM-DD'. Pure.
+  function studyPace(left, doneDates, target, today) {
+    const day = 864e5, t0 = parse(today), days = Math.max(0, Math.round((parse(target) - t0) / day));
+    const from = ymd(new Date(t0.getTime() - 14 * day));
+    const recent = (doneDates || []).filter((d) => d && String(d).slice(0, 10) > from && String(d).slice(0, 10) <= today).length;
+    const weeks = days / 7, need = left <= 0 ? 0 : weeks > 0 ? Math.ceil(left / weeks) : Infinity, perWeek = recent / 2;
+    const finish = perWeek > 0 ? ymd(new Date(t0.getTime() + Math.ceil(left / perWeek * 7) * day)) : null;
+    return {left, days, need, recent, perWeek, finish, ok: left <= 0 || (need !== Infinity && perWeek >= need)};
+  }
+
+  // ── Company economics (v169): revenue → profit → your share → paid out vs kept in the company. Illustrative, before personal tax ──
+  // revenue a year; margin = after-tax net margin of the company; own = your ownership share; dist = share of profit paid out.
+  function bizEcon(o) {
+    const revenue = Math.max(0, +o.revenue || 0), margin = +o.margin || 0, own = Math.min(1, Math.max(0, +o.own || 0)), dist = Math.min(1, Math.max(0, +o.dist || 0));
+    const profit = revenue * margin, yours = profit * own;
+    return {revenue, profit, yours, toYou: yours * dist, keptCo: profit * (1 - dist), keptYours: yours * (1 - dist),
+      value: Math.max(0, yours) * Math.max(0, +o.multiple || 0)};
+  }
+
+  // ── Three kinds of freedom (v169), all against one yearly lifestyle cost ──
+  // income: recurring income after personal tax covers the lifestyle. capital: the portfolio alone, at a withdrawal rate, covers it.
+  // operational: the companies run without you (a yes/no he sets from the Founder owner path, never computed from money).
+  function freedoms(o) {
+    const life = Math.max(0, +o.lifestyle || 0), inc = Math.max(0, +o.incomeAfterTax || 0), port = Math.max(0, +o.portfolio || 0), wr = +o.wr || 0.04;
+    const cover = (v) => (life ? v / life : v > 0 ? Infinity : 1);
+    return {
+      income: {have: inc, cover: cover(inc), ok: inc >= life},
+      capital: {have: port * wr, need: life / wr, cover: cover(port * wr), ok: port * wr >= life},
+      operational: {ok: !!o.opsFree},
+    };
+  }
+
+  // ── Net worth vs what you can spend (v169). Business equity already includes the cash a company keeps: retained profit is not added again ──
+  function worth(o) {
+    const n = (k) => Math.max(0, +o[k] || 0);
+    const liquid = n('cash') + n('portfolio'), locked = n('equity') + n('realEstate') + n('other');
+    return {liquid, locked, debts: n('liabilities'), total: liquid + locked - n('liabilities')};
+  }
+
   function principleOfDay(list, date) {
     const L = (list || []).filter(Boolean); if (!L.length) return null;
     const n = Math.round(parse(date).getTime() / 864e5); return L[((n % L.length) + L.length) % L.length];
@@ -1016,5 +1056,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, G};
 })();

@@ -540,7 +540,7 @@
       U.sheet(title, w, {noFocus: true, wide: true});
     };
     const p = el('div', 'panel lg');
-    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Subscriptions'), el('span', 'muted small', all.length + ' charges')); p.append(h);
+    const h = el('div', 'panel-h'); h.append(el('h2', '', 'Subscriptions'), el('span', 'muted small', all.length + (all.length === 1 ? ' charge' : ' charges'))); p.append(h);
     const hero = el('div', 'lg-hero'); const st = el('div', 'lg-stat tappable');
     st.append(el('div', 'lg-k', 'Every month'), el('div', 'lg-big', money(tot, 2)), el('div', 'lg-n', money(tot * 12) + ' a year if nothing changes · tap for all'));
     st.addEventListener('click', () => sheetFor('All subscriptions', all)); hero.append(st); p.append(hero);

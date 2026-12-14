@@ -317,3 +317,10 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 
 - The Money sim reads the birth fact from `settings.profile` (`id: 'born'` or a `k` with born/birth; a full date or just a year). `ageAt(m)` adds "you'd be N" to the answer and "age N" to each stop on the road. Without the fact, nothing is shown. The Lab's `X.born` comes from the same exact age.
 - When the picked stop is past the chart's 60-year limit, the chart header says when it comes.
+
+## Final pass, part 1 (v169)
+
+- **Layout.** The desktop grid is `236px minmax(0, 1fr)`: a wide child can no longer push `.main` past the window (Docs and Settings scrolled sideways at ~1000px).
+- **School pace.** `calc.studyPace(left, doneDates, target, today)` (tested): weekly need to the finish date from About you (`profile` fact `econt`, marked provisional), the last 14 days' finished count, and where that pace lands. The course card shows it ("Behind pace for … · about N a week needed · last 2 weeks: N done"). "Finish" became "Last due" (it is the last task date, not a plan). The header separates "due today" from "past their date".
+- **Wording.** Goals' "Current capital" is "Saved and invested" (savings + TFSA; Money's total also counts chequing). Withdrawal-rate lines say they are assumptions, not guarantees.
+- **Maths for the Simulator** (tested): `bizEcon` (revenue × after-tax margin = profit; × ownership = yours; × distribution = paid to you before personal tax; the rest stays in the company; value = your profit × a multiple), `freedoms` (income, capital and operational freedom against one yearly lifestyle cost), `worth` (liquid vs locked; retained profit is inside the equity value, never added again).

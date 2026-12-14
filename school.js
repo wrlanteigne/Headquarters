@@ -131,6 +131,15 @@
     U.sheet(c.name, w, {noFocus: true, wide: true});
   }
 
+  // The finish date he set in Settings › About you (profile fact econt). Provisional when the fact says so or is a target.
+  function targetFor(k) {
+    if (k !== 'econ' || !ctx) return null;
+    const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [];
+    const f = Array.isArray(prof) ? prof.find((x) => x.id === 'econt') : null; if (!f || !f.v) return null;
+    const d = new Date(String(f.v).replace(/\(.*$/, '').trim()); if (isNaN(d)) return null;
+    return {date: ymd(d), prov: /provisional/i.test(f.v) || f.s === 'target'};
+  }
+
   function courseCard(c, tasks, t) {
     const mine = tasks.filter((r) => courseOf(r).k === c.k);
     const done = mine.filter((r) => r.done).length, total = mine.length;
@@ -148,8 +157,20 @@
     const stats = el('div', 'course-s');
     stats.append(el('span', '', done + ' of ' + total + ' done'));
     if (late) stats.append(el('span', 'late-t', late + ' late'));
-    if (last) stats.append(el('span', '', 'Finish ' + dayName(last)));
+    if (last) stats.append(el('span', '', 'Last due ' + dayName(last)));
     card.append(h, bar, stats);
+    // Pace (v169): what the target date from About you needs each week, against the last two weeks. The target stays his; it is never invented.
+    const tgt = targetFor(c.k), calc = window.HQ_CALC;
+    if (calc && calc.studyPace && total - done > 0) {
+      const pl = el('p', 'course-pace');
+      if (tgt) {
+        const P = calc.studyPace(total - done, mine.filter((r) => r.done).map((r) => r.done_at || r.date), tgt.date, t);
+        const need = P.need === Infinity ? 'the target date has passed' : 'about ' + P.need + ' a week needed';
+        pl.append(el('b', '', (P.ok ? 'On pace' : 'Behind pace') + ' for ' + dayName(tgt.date) + (tgt.prov ? ' (provisional)' : '')), ' · ' + need + ' · last 2 weeks: ' + P.recent + ' done' + (P.finish && !P.ok ? ' · at that pace, ' + dayName(P.finish) : ''));
+        pl.classList.add(P.ok ? 'is-ok' : 'is-behind');
+      } else pl.append('No finish date set: add one in Settings › About you to see the pace it needs.');
+      card.append(pl);
+    }
     const l = linkFor(c.k);
     if (l) { const o = U.btn('Open ' + c.short + ' ↗', 'mini course-open', () => go(l)); card.append(o); }
     if (next) {
@@ -176,7 +197,8 @@
     const head = el('div', 'page-h');
     const ht = el('div'); ht.append(el('h2', 'big', 'School'));
     const leftToday = todays.filter((r) => !r.done).length;
-    ht.append(el('p', 'muted small', leftToday ? leftToday + ' to do today' : todays.length ? 'All done for today' : 'Nothing due today'));
+    const dueToday = todays.filter((r) => !r.done && r.date === t).length, lateN = leftToday - dueToday;
+    ht.append(el('p', 'muted small', leftToday ? [dueToday ? dueToday + ' due today' : 'Nothing new due today', lateN ? lateN + ' past their date' : ''].filter(Boolean).join(' · ') : todays.length ? 'All done for today' : 'Nothing due today'));
     head.append(ht);
     out.push(head);
 

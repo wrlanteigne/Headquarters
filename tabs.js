@@ -761,7 +761,7 @@
       b.addEventListener('click', () => {
         const w = el('div', 'spot-sheet');
         const top = el('div', 'spot-one'); const l = el('div');
-        l.append(el('span', '', 'Every year, on top of the prices'), el('small', '', 'needs ≈ ' + big(upkeep / net / rate) + ' invested to pay it for good'));
+        l.append(el('span', '', 'Every year, on top of the prices'), el('small', '', 'needs ≈ ' + big(upkeep / net / rate) + ' invested to pay it at a ' + (Math.round(rate * 1000) / 10) + '% withdrawal (an assumption, not a guarantee)'));
         top.append(l, el('b', '', big(upkeep) + '/yr')); w.append(top);
         owned.forEach(({s, list}) => {
           const sum = list.reduce((t, g) => t + g.yearly, 0);
@@ -786,7 +786,7 @@
       b.addEventListener('click', () => {
         const w = el('div', 'spot-sheet');
         const top = el('div', 'spot-one'); const l = el('div');
-        l.append(el('span', '', 'Invested for good'), el('small', '', 'pays your yearly life; you spend only what it earns'));
+        l.append(el('span', '', 'Invested for good'), el('small', '', 'meant to pay your yearly life from what it earns; returns vary, so it is not guaranteed'));
         top.append(l, el('b', '', big(pot))); w.append(top);
         inv.rows.forEach((x) => {
           const d = el('div', 'spot-goal'); const t = el('div', 'spot-row');
@@ -855,7 +855,7 @@
     const stats = el('dl', 'gq-stats');
     const stat1 = (k, v) => { const d = el('div'); d.append(el('dt', '', k), v); stats.append(d); };
     const nxt = curIdx < 0 ? null : LV[curIdx];
-    stat1('Total target', bigN); stat1('Current capital', el('dd', '', money(have)));
+    stat1('Total target', bigN); stat1('Saved and invested', el('dd', '', money(have)));
     stat1('Next milestone', el('dd', '', nxt ? (nxt.kind === 'profit' ? money(nxt.amount) + '/mo' : big(nxt.amount)) : 'All reached'));
     if (curCh) stat1('Life chapter', el('dd', '', curCh.c.name));
     const ring = el('div', 'gq-ring'), RC = 2 * Math.PI * 46;
@@ -1246,7 +1246,7 @@
           else aLine.textContent = !mo ? bizTxt.trim() : 'You would put in about ' + big(Math.round(put)) + '; growth adds the other ' + big(Math.max(0, Math.round(tg.amount - start - put))) + '.' + bizTxt;
         }
         // What it could pay: the same total at a 4% withdrawal (rule of thumb), in the same dollars as the rest
-        aPay.replaceChildren(el('span', '', 'At that point it could pay about'), el('b', '', money(r50(calc.simPays(tg.amount))) + ' a month'), el('small', '', '4% a year, a rule of thumb, ' + (simS.real ? 'in today’s dollars' : 'in future dollars') + '. Not advice.'));
+        aPay.replaceChildren(el('span', '', 'At that point it could pay about'), el('b', '', money(r50(calc.simPays(tg.amount))) + ' a month'), el('small', '', '4% a year, a rule of thumb, ' + (simS.real ? 'in today’s dollars' : 'in future dollars') + '. A rule of thumb, not a guarantee or advice.'));
         const end = drawChart(P, yrs, tg);
         cHead.replaceChildren(el('h3', 'gq-h3', (isNeed && needAdd !== Infinity ? 'At ' + money(needAdd) + ' a month, ' : 'Your money, ') + Y0 + ' to ' + (Y0 + yrs)), el('span', 'gq-sm-hr', big(end) + ' in ' + (Y0 + yrs) + (simS.real ? ', today’s dollars' : '') + (!isNeed && mo !== Infinity && mo > yrs * 12 ? ' · ' + T().name + ' comes later, in ' + yearAt(mo) : '')));
         rhT.textContent = isNeed && needAdd !== Infinity ? 'The road at ' + money(needAdd) + ' a month' : 'The road at this pace';

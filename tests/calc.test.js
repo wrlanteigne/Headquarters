@@ -608,5 +608,30 @@ test('life game: seeded, replayable, three different cards, ends at freedom or t
   const [v] = C.rng(1); assert.ok(v >= 0 && v < 1);
 });
 
+test('school pace: weekly need to a target, against the last two weeks', () => {
+  const p = C.studyPace(46, ['2026-12-05T10:00:00Z', '2026-11-20', '2026-11-21'], '2027-01-31', '2026-12-14');
+  assert.equal(p.days, 48); assert.equal(p.need, Math.ceil(46 / (48 / 7))); assert.equal(p.recent, 1); assert.equal(p.perWeek, 0.5); assert.equal(p.ok, false);
+  const q = C.studyPace(6, ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'], '2027-01-31', '2026-12-14');
+  assert.equal(q.perWeek, 2); assert.equal(q.ok, true); assert.equal(q.finish, '2027-01-04');
+  assert.equal(C.studyPace(0, [], '2027-01-31', '2026-12-14').ok, true);
+  assert.equal(C.studyPace(5, [], '2026-12-14', '2026-12-14').need, Infinity);
+});
+test('company economics: the $20M example', () => {
+  const b = C.bizEcon({revenue: 20e6, margin: 0.2, own: 1, dist: 0.5, multiple: 5});
+  assert.equal(b.profit, 4e6); assert.equal(b.toYou, 2e6); assert.equal(b.keptCo, 2e6); assert.equal(b.value, 20e6);
+  const h = C.bizEcon({revenue: 1e6, margin: 0.1, own: 0.5, dist: 1});
+  assert.equal(h.yours, 50000); assert.equal(h.toYou, 50000); assert.equal(h.keptYours, 0);
+  assert.equal(C.bizEcon({revenue: 1e6, margin: -0.1, own: 1, dist: 1, multiple: 5}).value, 0, 'a loss is worth nothing here, never negative');
+});
+test('freedoms: income, capital and operational are separate', () => {
+  const f = C.freedoms({lifestyle: 100000, incomeAfterTax: 120000, portfolio: 1e6, wr: 0.04, opsFree: false});
+  assert.equal(f.income.ok, true); assert.equal(f.capital.have, 40000); assert.equal(f.capital.need, 2.5e6); assert.equal(f.capital.ok, false); assert.equal(f.operational.ok, false);
+  assert.ok(Math.abs(f.income.cover - 1.2) < 1e-9);
+});
+test('worth: retained profit is not double-counted, liquid kept apart', () => {
+  const w = C.worth({equity: 500000, portfolio: 200000, cash: 10000, realEstate: 0, liabilities: 50000});
+  assert.equal(w.liquid, 210000); assert.equal(w.locked, 500000); assert.equal(w.total, 660000);
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);
