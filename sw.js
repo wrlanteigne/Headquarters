@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. The page is network first; versioned files and photos are cache first.
-const CACHE = 'hq-v166';
-const SHELL = ['./', 'index.html', 'theme.js?v=166', 'vendor/supabase-2.120.0.js?v=166', 'styles.css?v=166', 'config.js?v=166', 'plans.js?v=166', 'calc.js?v=166', 'tabs.js?v=166', 'app.js?v=166', 'swipe.js?v=166', 'fx.js?v=166', 'bottomnav.js?v=166', 'ui.js?v=166', 'mail.js?v=166', 'calendar.js?v=166', 'learn-data.js?v=166', 'learn.js?v=166', 'docs.js?v=166', 'school.js?v=166', 'prefs.js?v=166', 'extras.js?v=166', 'more.js?v=166', 'website.js?v=166', 'deck.js?v=166', 'body.js?v=166', 'workout.js?v=166', 'food.js?v=166', 'explore.js?v=166', 'manifesto.js?v=166', 'lab.js?v=166', 'founder.js?v=166', 'vaultcrypto.js?v=166', 'vault.js?v=166', 'review.js?v=166', 'lifeos.js?v=166', 'life.js?v=166', 'notify.js?v=166', 'biz.js?v=166', 'deck.css?v=166', 'trail.css?v=166', 'dusk.css?v=166', 'tabs.css?v=166', 'icons/contours.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'hq-v167';
+const SHELL = ['./', 'index.html', 'theme.js?v=167', 'vendor/supabase-2.120.0.js?v=167', 'styles.css?v=167', 'config.js?v=167', 'plans.js?v=167', 'calc.js?v=167', 'tabs.js?v=167', 'app.js?v=167', 'swipe.js?v=167', 'fx.js?v=167', 'bottomnav.js?v=167', 'ui.js?v=167', 'mail.js?v=167', 'calendar.js?v=167', 'learn-data.js?v=167', 'learn.js?v=167', 'docs.js?v=167', 'school.js?v=167', 'prefs.js?v=167', 'extras.js?v=167', 'more.js?v=167', 'website.js?v=167', 'deck.js?v=167', 'body.js?v=167', 'workout.js?v=167', 'food.js?v=167', 'explore.js?v=167', 'manifesto.js?v=167', 'lab.js?v=167', 'founder.js?v=167', 'vaultcrypto.js?v=167', 'vault.js?v=167', 'review.js?v=167', 'lifeos.js?v=167', 'life.js?v=167', 'notify.js?v=167', 'biz.js?v=167', 'deck.css?v=167', 'trail.css?v=167', 'dusk.css?v=167', 'tabs.css?v=167', 'icons/contours.svg', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
@@ -8,7 +8,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   const req = e.request.mode === 'navigate' ? new Request(e.request.url, {cache: 'no-cache', credentials: 'same-origin'}) : new Request(e.request, {cache: 'no-cache'});
   const keep = (r) => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; };
-  // Versioned files (?v=166N) and photos never change under the same name: serve them from the cache instantly
+  // Versioned files (?v=167N) and photos never change under the same name: serve them from the cache instantly
   if (u.searchParams.has('v') || /\/(img|icons)\//.test(u.pathname)) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(keep)));
     return;

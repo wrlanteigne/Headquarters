@@ -54,7 +54,7 @@
   // ═════════ Life game ═════════
   function gameSim(host, X) {
     const st = load(), C = K(), tg = X.target();
-    const age0 = X.born ? X.Y0 - X.born : 20, pace = Math.max(100, X.paceNow || 300);
+    const age0 = X.born ? X.Y0 - X.born : 20, ageGuess = !X.born, pace = Math.max(100, X.paceNow || 300);
     const fresh = (seed) => C.gameStart(C.gameNew({seed, age: age0, cash: X.start, job: pace, target: tg.amount, mean: C.simRate(X.plan()), buys: X.buys}));
     const wrap = el('div', 'lg-wrap'); host.append(wrap);
     const pctTo = (g) => Math.max(0, Math.min(100, g.cash / g.target * 100));
@@ -64,7 +64,7 @@
       const p = el('div', 'panel lg-intro');
       p.append(el('p', 'gq-sm-eye', 'Life game'), el('h2', 'lg-h', 'Play your next 30 years.'),
         el('p', 'lg-p', 'Each round is a year. Pick one of three cards. Then the market moves and life happens. Reach ' + tg.name + ' (' + big(tg.amount) + ') as young as you can, and collect memories on the way.'),
-        el('p', 'lg-fine', 'You start where you are: age ' + age0 + ', ' + money(X.start) + ' invested, about ' + money(pace) + ' a month going in. Markets swing around ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year on average' + (X.plan().real ? ', after inflation' : '') + '. A game, not a forecast.'));
+        el('p', 'lg-fine', 'You start where you are: age ' + age0 + (ageGuess ? ' (a guess: add your birth year in Settings › About you)' : '') + ', ' + money(X.start) + ' invested, about ' + money(pace) + ' a month going in. Markets swing around ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year on average' + (X.plan().real ? ', after inflation' : '') + '. A game, not a forecast.'));
       p.append(btn('Start', 'btn primary lg-go', () => { st.game = fresh(newSeed()); keep(); draw(); }));
       if (st.runs.length) {
         const r = el('div', 'lg-runs'); r.append(el('p', 'gq-sm-gt', 'Your runs'));
@@ -281,7 +281,7 @@
   const HABITS = [
     {id: 'takeout', t: 'Cook instead of takeout', amt: 18, per: 2, unit: 'week', d: (a, p) => 'Skip a ' + money(a) + ' takeout, ' + p + '× a week'},
     {id: 'coffee', t: 'Coffee at home', amt: 6, per: 5, unit: 'week', d: (a, p) => 'A ' + money(a) + ' coffee, ' + p + '× a week'},
-    {id: 'shift', t: 'An extra shift', amt: 170, per: 1, unit: 'month', d: (a, p) => p + ' extra shift' + (p > 1 ? 's' : '') + ' a month, about ' + money(a) + ' each after tax (your guess)'},
+    {id: 'shift', t: 'An extra shift', amt: 170, per: 1, unit: 'month', d: (a, p) => p + ' extra shift' + (p > 1 ? 's' : '') + ' a month, about ' + money(a) + ' each after tax'},
     {id: 'invest', t: 'A little every week', amt: 25, per: 1, unit: 'week', d: (a) => money(a) + ' invested every week'},
     {id: 'sub', t: 'Cancel a subscription', amt: 20, per: 1, unit: 'month', d: (a) => 'A ' + money(a) + ' a month subscription, gone'},
     {id: 'sell', t: 'Sell what you don’t use', amt: 300, per: 1, unit: 'once', d: (a) => money(a) + ' once, invested'},
@@ -289,6 +289,8 @@
   function worthSim(host, X) {
     const st = load(), C = K(), tg = X.target();
     HABITS.forEach((h) => { if (!st.worth[h.id]) st.worth[h.id] = {on: false, amt: h.amt, per: h.per}; });
+    // The shift starts at what a shift really leaves him (9 paid hours at his net rate from logged cheques), unless he has changed it
+    if (X.shiftNet && !st.worth.shift.set && st.worth.shift.amt === 170) st.worth.shift.amt = X.shiftNet;
     const monthly = (h) => { const w = st.worth[h.id]; return h.unit === 'week' ? w.amt * w.per * 52 / 12 : h.unit === 'month' ? w.amt * w.per : 0; };
     const once = (h) => (h.unit === 'once' ? st.worth[h.id].amt : 0);
     const P = X.plan();
@@ -297,7 +299,7 @@
     const top = el('div', 'panel wo-top'), eye = el('p', 'gq-sm-eye', 'Future you gets'), num = el('b', 'wo-num', '$0'), sub = el('p', 'wo-sub'), hz = el('div', 'gq-sm-chips wo-hz'), extra = el('p', 'wo-extra');
     top.append(eye, num, sub, hz, extra);
     const grid = el('div', 'wo-grid');
-    host.append(top, grid, el('p', 'gq-sm-fine', 'Every amount is invested at your Money sim’s growth, ' + (P.real ? 'in today’s dollars' : 'in future dollars') + '. The shift amount is a guess: set it to what a shift actually leaves you. Arithmetic, not advice.'));
+    host.append(top, grid, el('p', 'gq-sm-fine', 'Every amount is invested at your Money sim’s growth, ' + (P.real ? 'in today’s dollars' : 'in future dollars') + '. ' + (X.shiftNet ? 'The shift starts at 9 paid hours at your take-home rate from logged cheques; change it if a shift leaves you more or less.' : 'The shift amount is a guess: set it to what a shift actually leaves you.') + ' Arithmetic, not advice.'));
     const count = counter(num, (v) => money(v));
     const HZ = [[10, 'In 10 years'], [20, 'In 20 years'], [30, 'In 30 years']];
     if (X.born && 65 - (X.Y0 - X.born) > 30) HZ.push([65 - (X.Y0 - X.born), 'At 65']);
@@ -318,7 +320,7 @@
         main.addEventListener('click', () => { w.on = !w.on; keep(); draw(); });
         const adj = el('div', 'wo-adj'), sz = h.amt >= 100 ? 10 : 1;
         const step = (lab, aria, f) => { const b = btn(lab, 'wo-step', () => { f(); keep(); draw(); }); b.setAttribute('aria-label', aria); return b; };
-        adj.append(step('−', 'Less', () => { w.amt = Math.max(sz, w.amt - sz); }), el('span', 'wo-amt', money(w.amt)), step('+', 'More', () => { w.amt += sz; }));
+        adj.append(step('−', 'Less', () => { w.amt = Math.max(sz, w.amt - sz); w.set = true; }), el('span', 'wo-amt', money(w.amt)), step('+', 'More', () => { w.amt += sz; w.set = true; }));
         if (h.unit !== 'once' && h.id !== 'invest' && h.id !== 'sub') adj.append(el('i', 'wo-sep'), step('−', 'Fewer times', () => { w.per = Math.max(1, w.per - 1); }), el('span', 'wo-amt', w.per + '×'), step('+', 'More times', () => { w.per = Math.min(h.unit === 'week' ? 7 : 8, w.per + 1); }));
         t.append(main, adj); return t;
       }));

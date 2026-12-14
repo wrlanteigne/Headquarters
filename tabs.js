@@ -1283,11 +1283,24 @@
       // ── The Lab (v165): Money is this sim; Company, Life, Compare and Crash come from lab.js and build on its plan ──
       const LAB = window.HQ_LAB; let labDraw = null;
       if (LAB) {
+        // A purchase's photo: its own, else the Collection group it belongs to (life_goals.buy items carry `what`, and photos live on spots[].groups[])
+        const buyPhoto = (b) => {
+          if (b.photo && (b.photo.url || b.photo.file)) return b.photo;
+          const w = String(b.what || b.name || '').toLowerCase();
+          for (const s of L.spots || []) {
+            if (!(s.goals || []).includes(b.what)) continue;
+            const gs = s.groups || [], nm = (g) => String(g.name || '').toLowerCase();
+            const g = gs.find((g) => g.name === b.what) || gs.find((g) => nm(g) && w.startsWith(nm(g))) || gs.find((g) => nm(g).startsWith(w.split(' · ')[0])) || (gs.length === 1 ? gs[0] : null);
+            if (g && g.photo && (g.photo.url || g.photo.file)) return g.photo;
+          }
+          return null;
+        };
         const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [];
         const bornF = Array.isArray(prof) ? prof.find((f) => /born|birth|age/i.test(f.k || '')) : null, bv = bornF ? String(bornF.v || '') : '';
         const by = (bv.match(/(19|20)\d\d/) || [])[0], ag = (bv.match(/^\s*(\d{1,2})\b/) || [])[1];
         const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, born: by ? +by : ag ? Y0 - +ag : 0,
-          buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => ({name: b.name, cost: b.cost, img: b.photo && (b.photo.url || b.photo.file) ? imgSrc(b.photo, 400) : null})), start, paceNow,
+          buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => { const ph = buyPhoto(b); return {name: b.name || b.what, cost: b.cost, img: ph ? imgSrc(ph, 400) : null}; }).sort((a, b) => !!b.img - !!a.img), start, paceNow,
+          shiftNet: C.job && C.job.nph ? Math.round(9 * C.job.nph / 5) * 5 : 0,
           plan: (o) => plan(o), target: () => T(), simState: () => simS,
           usePlan: (p) => { Object.assign(simS, p, {mode: 'when'}); keep(); labTab = 'money'; showLab(); draw(); }};
         const labNav = el('div', 'gq-sm-seg lb-nav'); labNav.setAttribute('role', 'tablist'); labNav.setAttribute('aria-label', 'Simulator Lab');
