@@ -366,3 +366,15 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 - **Score** `calc.gameScore`: freedom (600 + 15 per year left, else 6 × % of the way) + 10 per memory + people − 60 per burnout − 50 if in debt; every part shown. `calc.gameSummary`: moves, story lines, hardest hits, luck (average market year minus the expected rate).
 - **Screens** (`lab.js`): meters for energy/people/skill, setbacks in red, a warning above the cards (low energy, neglected people, debt), end screen with score parts and rank. Scoreboard: the best 10 runs in `hq_lab.best` (score, parts, story, moves, hardest hits, year by year, Replay this luck) and, from 3 runs, what the best 5 have in common, with a line that the odds are the game's, not real ones.
 - Balance check (400 seeds, made-up start): sensible play > random > resting every year > grinding into burnout.
+
+## Life game 3: realistic (v177)
+
+Replaces the v176 engine (saved games and best runs without `v: 3` are dropped). He asked for it "hella realistic", with more options, and no hockey injuries.
+
+- **Money flow.** Today's dollars. Each year: take-home `pay` × months worked (EI pays 55% for layoff/health months) + business profit × 75% (after tax) − loan payments − `costs` × 12, then markets. Shortfalls hit the safety net, then investments; negative money grows 10% a year. Start: `X.jobMonthly` (typical cheque × 26 ÷ 12) and costs = pay × (1 − `X.saveShare`).
+- **Economy.** `normal | boom | recession` (about one in ten years, often two in a row). Recessions: markets −12% ± 18, layoffs ×2, business closures ×1.5, slower business growth, home prices −6%.
+- **Careers.** Job → apprenticeship (4 levels, 88% pass each year, pay 60–90% then `J_TRADE` $5,100/mo), college (2 yrs, `DIPLOMA`), university (4 yrs, `DEGREE`), switch jobs, ask for a raise, extra shifts, course, move to Switzerland. Lifestyle creep: a third of every raise becomes costs (unless costs were cut that year); costs +1% a year.
+- **Businesses** (`BIZ`): service, online, software, bought. First year finds out if anyone buys; closure chance by age `HAZ` (fits StatCan: ~1 in 4 in year one, ~63% alive at 5) × type × recession × skill; growth by effort, push, staff, skill, energy, with a size drag. Buying: price = down ÷ 20%, profit = price ÷ 2.6 (BizBuySell), 7-year loan at 9%, 8–35% chance the books lied. Selling at 2–3× a year of profit. A business that can't pay you two years running is wound down; a failed one with a loan costs half of what's left.
+- **Life.** Move out (forced from 21–24), move in together, marry, kids (+$1,000/mo for 18 years), buy a place, gamble, trips, people, health. Events each have their own yearly chance (`EVENTS[].p`), several can land in one year. Consumer proposal when debt passes 18 months of costs (at most once every 7 years).
+- **Hand.** Four random moves + "Keep things as they are". Sources are named in the intro; everything else is labelled an estimate.
+- Balance (400 seeds, made-up start, $1.5M target, 30 years): trade path median $1.5M with 68% reaching it; founder/buyer median ~$0.7M, 28–30% reach it, ~20% end in debt; drifting median ~$0.4M.

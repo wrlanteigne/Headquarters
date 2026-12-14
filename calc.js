@@ -338,97 +338,196 @@
   const roll = (st) => { const [v, s] = rng(st.rs); st.rs = s; return v; };
   // A year's market: roughly normal around the mean, 15% spread, kept between −40% and +45%
   const marketYear = (st, mean) => { const u = Math.max(1e-9, roll(st)), v = roll(st); const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); return Math.max(-0.4, Math.min(0.45, mean + 0.15 * z)); };
-  // v176: deeper and less kind. Energy, people, skill and a safety net matter; real setbacks (injury, hours cut, car, rent, burnout,
-  // breakups, clients who don't pay, businesses that fold). Debt costs 9% a year. Game odds, simplified: not real probabilities.
+  // ── Life game 3 (v177): as close to real life as a yearly game gets. Today's dollars. Money = take-home pay − living costs
+  // (+ business profit after tax − loan payments), invested; setbacks hit the safety net first. Recessions raise layoffs and
+  // business failure. Sourced: business survival (StatCan/ISED: 63% of new firms last 5 years, the smallest lose ~1 in 4 in year one),
+  // company prices (BizBuySell 2025: ~2.5–2.7× a year of cash flow), layoffs (StatCan: ~6% of workers a year, more in recessions),
+  // trade pay (WorkBC 2025: HVAC/refrigeration median $40/h). Every other number is an estimate and labelled so on screen.
   const clampG = (v, a, b) => Math.max(a, Math.min(b, v));
   const fxG = (st, k, d) => { st[k] = clampG(st[k] + d, 0, k === 'skill' ? 10 : 100); };
-  // A cost hits the safety net first, then the investments (which can go into debt)
-  const hit = (st, amt) => { const r = Math.min(st.reserve, amt); st.reserve -= r; st.cash -= amt - r; st.lost += amt; };
-  const pBiz = (st, base) => clampG(base + 0.05 * st.skill - (st.energy < 30 ? 0.2 : 0), 0.1, 0.8);
-  const fmt$ = (v) => '$' + Math.round(v).toLocaleString('en-CA');
+  const hit = (st, amt) => { amt = Math.max(0, Math.round(amt)); const r = Math.min(st.reserve, amt); st.reserve -= r; st.cash -= amt - r; st.lost += amt; return amt; };
+  const normG = (st) => { const u = Math.max(1e-9, roll(st)), v = roll(st); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const fmt$ = (v) => (v < 0 ? '−' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-CA');
+  const J_TRADE = 5100;   // journeyperson take-home a month: $40/h × 2,000 h ≈ $80k gross, after tax (estimate)
+  const DEGREE = 4600;    // first job after a degree, take-home a month (estimate)
+  const DIPLOMA = 3900;   // after a 2-year college diploma (estimate)
+  const HAZ = [0.26, 0.18, 0.14, 0.12, 0.10, 0.09, 0.08];  // yearly chance a young small business closes, by age (fits the StatCan curve)
+  const BIZ = {
+    service: {name: 'Service business', start: 2000, first: [700, 1800], sd: 0.35, haz: 1, mult: 2.5},
+    online: {name: 'Online shop', start: 500, first: [120, 450], sd: 0.6, haz: 1.25, mult: 2},
+    software: {name: 'Software product', start: 3000, first: [60, 500], sd: 0.9, haz: 1.35, mult: 3},
+    bought: {name: 'Bought company', start: 0, first: [0, 0], sd: 0.22, haz: 0.45, mult: 2.5},
+  };
+  const employed = (st) => ['job', 'apprentice', 'trade', 'pro'].includes(st.career.kind);
+  const benefits = (st) => ['trade', 'pro'].includes(st.career.kind);
+  const bizVal = (st) => (st.biz && st.biz.profit > 0 ? st.biz.profit * 12 * BIZ[st.biz.type].mult : 0);
+  const loanLeft = (b) => (b && b.loan ? b.loan * 12 * b.loanYrs * 0.82 : 0);
+  const careerLabel = (st) => ({job: 'Your job', apprentice: 'Apprentice, year ' + st.career.yr, trade: 'Red Seal tradesperson', school: (st.career.deg === 'uni' ? 'University' : 'College') + ', ' + st.career.yrs + (st.career.yrs === 1 ? ' year' : ' years') + ' left', pro: st.career.deg === 'uni' ? 'Degree job' : 'Diploma job', none: 'Full-time on the business'}[st.career.kind] || 'Work');
+  const newBiz = (st, type) => { const B = BIZ[type]; st.cash -= B.start; st.biz = {type, profit: 0, age: 0, full: false, staff: 0, loan: 0, loanYrs: 0, push: false, fresh: true}; st.bizCount++; st.path.push(B.name + ' at ' + (st.age + 1)); fxG(st, 'energy', -15); fxG(st, 'skill', 1); };
+  const toJob = (st, pay) => { st.career = {kind: 'job'}; st.pay = Math.round(pay); };
   const CARDS = [
-    {id: 'shifts', t: 'Pick up extra shifts', d: '+$3,600 saved this year. Energy −20, people −5', ok: () => true, go: (st) => { st.cash += 3600; fxG(st, 'energy', -20); fxG(st, 'people', -5); }},
-    {id: 'side', t: 'Start a side business', d: 'Costs $1,500 and energy. Odds better with skill', ok: (st) => !st.bizOn, go: (st) => { st.cash -= 1500; st.bizOn = true; st.bizAge = st.bizAge == null ? st.age + 1 : st.bizAge; fxG(st, 'energy', -15); fxG(st, 'skill', 1); const w = roll(st) < clampG(0.15 + 0.04 * st.skill, 0.15, 0.6); st.biz = w ? 300 : 0; return w ? 'First customers: $300 a month' : 'Nobody bought yet. It exists, barely'; }},
-    {id: 'grow', t: 'Grow the business', d: 'Push hard: energy −20. It can backfire', ok: (st) => st.bizOn, go: (st) => { fxG(st, 'energy', -20); const p = pBiz(st, 0.35), v = roll(st); fxG(st, 'skill', 1); if (v < p) { st.biz = Math.round(st.biz * 1.5 + 250); return 'It worked: now ' + fmt$(st.biz) + ' a month'; } if (v < p + 0.3) { st.biz = Math.round(st.biz * 1.08); return 'A slow year: small gains'; } const loss = Math.max(1500, st.biz * 3); hit(st, loss); st.screwups++; return 'Wrong bet (bad hire, bad ad spend): −' + fmt$(loss); }},
-    {id: 'system', t: 'Hire help and systemize', d: 'Needs $2,000/mo profit. Energy back, some risk', ok: (st) => st.biz >= 2000, go: (st) => { fxG(st, 'energy', 15); fxG(st, 'skill', 1); st.sys = true; if (roll(st) < 0.25) { hit(st, 4000); st.screwups++; return 'The hire didn’t work out: −$4,000'; } st.biz = Math.round(st.biz * 1.2); st.memories += 1; return 'It runs without you more'; }},
-    {id: 'acquire', t: 'Buy a small company', d: '$50k down, about +$1,400/mo after the loan. Due diligence matters', ok: (st) => st.cash >= 50000 && st.biz >= 1000 && st.skill >= 4, go: (st) => { st.cash -= 50000; st.cos += 1; st.coAge = st.coAge == null ? st.age + 1 : st.coAge; fxG(st, 'energy', -15); if (roll(st) < clampG(0.4 - 0.03 * st.skill, 0.1, 0.4)) { st.biz += 500; st.screwups++; return 'The seller hid problems: only +$500 a month'; } st.biz += 1400; return 'Clean deal: +$1,400 a month'; }},
-    {id: 'course', t: 'Learn a skill', d: 'Costs $2,000. Skill +2, pay +8%', ok: () => true, go: (st) => { st.cash -= 2000; fxG(st, 'skill', 2); st.job = Math.round(st.job * 1.08); fxG(st, 'energy', -5); }},
-    {id: 'trip', t: 'Take a big trip', d: 'Costs $4,000. Energy +30, people +10, memories', ok: (st) => st.cash + st.reserve >= 4000, go: (st) => { st.cash -= 4000; st.memories += 2; fxG(st, 'energy', 30); fxG(st, 'people', 10); }},
-    {id: 'lean', t: 'Live lean and invest more', d: '+$200 a month for good. It gets old: energy −5, people −5', ok: () => true, go: (st) => { st.job += 200; fxG(st, 'energy', -5); fxG(st, 'people', -5); }},
-    {id: 'net', t: 'Build a safety net', d: 'Put $3,000 aside. Setbacks hit it first', ok: (st) => st.reserve < 9000 && st.cash >= 3000, go: (st) => { st.cash -= 3000; st.reserve += 3000; }},
-    {id: 'abroad', t: 'Move abroad', d: 'Costs $8,000, pay +30%. The permit can take months', ok: (st) => !st.moved && st.cash >= 8000, go: (st) => { st.cash -= 8000; st.moved = true; st.memories += 1; fxG(st, 'people', -15); st.job = Math.round(st.job * 1.3); if (roll(st) < 0.35) { st.off += 6; return 'Hard landing: no work for 6 months'; } return 'Settled in fast'; }},
-    {id: 'people', t: 'Make time for your people', d: 'Costs $1,000. People +25, memories', ok: () => true, go: (st) => { st.cash -= 1000; fxG(st, 'people', 25); st.memories += 1; fxG(st, 'energy', 5); }},
-    {id: 'health', t: 'Train and sleep properly', d: 'Costs $600. Energy +15, fewer injuries for 2 years', ok: () => true, go: (st) => { st.cash -= 600; fxG(st, 'energy', 15); st.fit = 2; }},
-    {id: 'easy', t: 'Take it easy this year', d: 'Rest. Energy +25, people +10. Nothing else moves', ok: () => true, go: (st) => { fxG(st, 'energy', 25); fxG(st, 'people', 10); }},
+    // Work
+    {id: 'shifts', t: 'Pick up extra shifts', d: (st) => '+' + fmt$(st.pay * 0.2 * 12) + ' this year. Energy −20, people −5', ok: (st) => employed(st) && st.pay > 0, go: (st) => { st.cash += Math.round(st.pay * 0.2 * 12); fxG(st, 'energy', -20); fxG(st, 'people', -5); }},
+    {id: 'raise', t: 'Ask for a raise', d: () => 'Make your case. Better odds with skill, worse in a recession', ok: (st) => ['job', 'trade', 'pro'].includes(st.career.kind), go: (st) => { const p = (0.3 + 0.03 * st.skill) * (st.econ === 'recession' ? 0.4 : 1); if (roll(st) < p) { st.pay = Math.round(st.pay * 1.07); return 'Yes: +7%, now ' + fmt$(st.pay) + ' a month'; } return 'They said not this year'; }},
+    {id: 'switch', t: 'Switch jobs for more pay', d: () => 'Usually +10–20%. Sometimes the new place is worse. A month between jobs', ok: (st) => ['job', 'trade', 'pro'].includes(st.career.kind), go: (st) => { st.off += 1; if (roll(st) < 0.65) { st.pay = Math.round(st.pay * (1.1 + roll(st) * 0.1)); return 'Better job: ' + fmt$(st.pay) + ' a month'; } st.pay = Math.round(st.pay * 0.95); st.screwups++; return 'The new job is worse than it looked'; }},
+    {id: 'appr', t: 'Start a trade apprenticeship', d: () => 'Refrigeration/HVAC, 4 levels. Pay starts about ' + fmt$(J_TRADE * 0.6) + '/mo, about ' + fmt$(J_TRADE) + ' once you have your Red Seal (estimates)', ok: (st) => st.career.kind === 'job' && !st.traded && st.age < 40, go: (st) => { st.career = {kind: 'apprentice', yr: 1}; st.traded = true; st.prevPay = st.pay; st.pay = Math.round(J_TRADE * 0.6); fxG(st, 'skill', 1); st.path.push('Apprenticeship at ' + (st.age + 1)); }},
+    {id: 'college', t: 'Go to college (2 years)', d: () => 'About $4,000 a year tuition, part-time pay meanwhile. Then about ' + fmt$(DIPLOMA) + '/mo (estimate)', ok: (st) => st.career.kind === 'job' && !st.studied, go: (st) => { st.studied = true; st.prevPay = st.pay; st.career = {kind: 'school', yrs: 2, deg: 'college'}; st.pay = Math.round(Math.max(900, st.pay * 0.5)); st.path.push('College at ' + (st.age + 1)); }},
+    {id: 'uni', t: 'Go to university (4 years)', d: () => 'About $7,500 a year tuition, part-time pay. Then about ' + fmt$(DEGREE) + '/mo, wide spread (estimate)', ok: (st) => st.career.kind === 'job' && !st.studied && st.age < 35, go: (st) => { st.studied = true; st.prevPay = st.pay; st.career = {kind: 'school', yrs: 4, deg: 'uni'}; st.pay = Math.round(Math.max(800, st.pay * 0.4)); st.path.push('University at ' + (st.age + 1)); }},
+    {id: 'course', t: 'Take a course or certificate', d: () => 'Costs $1,500. Skill +2, pay +4%', ok: () => true, go: (st) => { st.cash -= 1500; fxG(st, 'skill', 2); st.pay = Math.round(st.pay * 1.04); fxG(st, 'energy', -5); }},
+    {id: 'abroad', t: 'Move to Switzerland', d: () => 'Costs $10,000. Pay about +60%, living costs about +50%. Permits can take months (estimates)', ok: (st) => !st.moved && st.cash + st.reserve >= 10000 && st.career.kind !== 'school', go: (st) => { hit(st, 10000); st.moved = true; st.memories += 2; fxG(st, 'people', -10); st.pay = Math.round(st.pay * 1.6); st.costs = Math.round(st.costs * 1.5); if (st.home === 'family') { st.home = 'rent'; st.costs += 1200; } st.path.push('Moved to Switzerland at ' + (st.age + 1)); if (roll(st) < 0.35) { st.off += 6; return 'Hard landing: no work for 6 months'; } return 'Settled in and working within weeks'; }},
+    // Business
+    {id: 'bizService', t: 'Start a service business on the side', d: () => 'Costs $2,000. Local work you can do. About 1 in 4 small businesses close in year one (StatCan)', ok: (st) => !st.biz, go: (st) => newBiz(st, 'service')},
+    {id: 'bizOnline', t: 'Start an online shop or content', d: () => 'Costs $500. Cheap to try, most make little', ok: (st) => !st.biz, go: (st) => newBiz(st, 'online')},
+    {id: 'bizSoftware', t: 'Build a software product', d: () => 'Costs $3,000 and a lot of evenings. Usually nothing, rarely a lot', ok: (st) => !st.biz, go: (st) => { newBiz(st, 'software'); fxG(st, 'energy', -10); }},
+    {id: 'allin', t: 'Quit your job for the business', d: (st) => 'Your income becomes the business: ' + fmt$(st.biz.profit) + '/mo profit now. Faster growth, no safety', ok: (st) => st.biz && !st.biz.full && employed(st), go: (st) => { st.biz.full = true; st.prevPay = st.pay; st.career = {kind: 'none'}; st.pay = 0; fxG(st, 'energy', 5); st.path.push('Full-time on the business at ' + (st.age + 1)); }},
+    {id: 'push', t: 'Push the business hard', d: () => '$3,000 on marketing and long weeks. Energy −20. It can backfire', ok: (st) => !!st.biz, go: (st) => { st.cash -= 3000; st.biz.push = true; fxG(st, 'energy', -20); fxG(st, 'skill', 1); }},
+    {id: 'hire', t: 'Hire someone', d: () => 'Costs profit now, frees your time. Bad hires happen', ok: (st) => st.biz && st.biz.profit >= 3000 && st.biz.staff < 6, go: (st) => { st.biz.staff++; st.biz.profit = Math.round(st.biz.profit * 0.85); fxG(st, 'energy', 15); fxG(st, 'skill', 1); if (roll(st) < 0.25) { hit(st, 5000); st.biz.staff--; st.screwups++; return 'Bad hire: −$5,000 and back to doing it yourself'; } return 'Good hire: you have more time'; }},
+    {id: 'buy', t: 'Buy a small company', d: (st) => { const dn = Math.round(Math.min((st.cash) * 0.8, 120000)), price = dn / 0.2, sde = price / 2.6 / 12; return 'About ' + fmt$(price) + ' for one making ~' + fmt$(sde) + '/mo (2.6× a year, BizBuySell). ' + fmt$(dn) + ' down, loan ~' + fmt$(loanPay(price * 0.8, 0.09, 84)) + '/mo for 7 years. You run it'; }, ok: (st) => !st.biz && st.cash >= 25000 && st.skill >= 3, go: (st) => { const dn = Math.round(Math.min(st.cash * 0.8, 120000)), price = dn / 0.2; st.cash -= dn; let sde = price / 2.6 / 12, note = 'Clean deal'; if (roll(st) < clampG(0.35 - 0.03 * st.skill, 0.08, 0.35)) { sde *= 0.7; st.screwups++; note = 'The books were better than the business: profit 30% lower than promised'; } st.biz = {type: 'bought', profit: Math.round(sde), age: 4, full: true, staff: 2, loan: Math.round(loanPay(price * 0.8, 0.09, 84)), loanYrs: 7, push: false, fresh: false, price}; st.bizCount++; st.cos++; if (employed(st)) { st.prevPay = st.pay; st.career = {kind: 'none'}; st.pay = 0; } st.path.push('Bought a company at ' + (st.age + 1)); return note; }},
+    {id: 'sell', t: 'Sell the business', d: (st) => 'About ' + fmt$(bizVal(st) * 0.9 - loanLeft(st.biz)) + ' after fees' + (st.biz.loan ? ' and paying off the loan' : '') + ' (' + BIZ[st.biz.type].mult + '× a year of profit)', ok: (st) => st.biz && st.biz.age >= 2 && st.biz.profit > 0, go: (st) => { const got = Math.round(bizVal(st) * 0.9 - loanLeft(st.biz)); st.cash += got; st.sold += Math.max(0, got); st.path.push('Sold the business at ' + (st.age + 1) + ' for ' + fmt$(got)); const wasFull = st.biz.full; st.biz = null; st.memories += 1; if (wasFull) { toJob(st, Math.max(2500, (st.prevPay || 2500) * 0.95)); st.off += 2; } return 'Sold: ' + fmt$(got); }},
+    // Money
+    {id: 'net', t: 'Build a safety net', d: (st) => 'Put ' + fmt$(st.costs * 3) + ' aside (3 months of costs). Setbacks hit it first', ok: (st) => st.reserve < st.costs * 6 && st.cash >= st.costs * 3, go: (st) => { const a = Math.round(st.costs * 3); st.cash -= a; st.reserve += a; }},
+    {id: 'lean', t: 'Cut your costs', d: (st) => 'Living costs −10% (−' + fmt$(st.costs * 0.1) + '/mo). It wears on you', ok: () => true, go: (st) => { st.costs = Math.round(st.costs * 0.9); st.leanYr = st.year + 1; fxG(st, 'energy', -5); fxG(st, 'people', -5); }},
+    {id: 'upgrade', t: 'Upgrade your life', d: (st) => 'Living costs +15% (+' + fmt$(st.costs * 0.15) + '/mo). Energy +10, people +5', ok: () => true, go: (st) => { st.costs = Math.round(st.costs * 1.15); fxG(st, 'energy', 10); fxG(st, 'people', 5); st.memories += 1; }},
+    {id: 'gamble', t: 'Put $5,000 on crypto or a hot stock', d: () => 'Could triple. Usually doesn’t', ok: (st) => st.cash >= 8000, go: (st) => { const v = roll(st); st.cash -= 5000; if (v < 0.45) { st.cash += 1500; st.screwups++; return 'It crashed: lost $3,500'; } if (v < 0.85) { const back = Math.round(5000 * (0.8 + roll(st) * 0.6)); st.cash += back; return 'Came back ' + fmt$(back); } st.cash += 15000; return 'It tripled: $15,000'; }},
+    {id: 'home', t: 'Buy a place', d: () => 'About $600,000: $72,000 down with closing costs. Payments about $1,300/mo more than rent (estimates)', ok: (st) => st.home !== 'own' && st.cash >= 72000, go: (st) => { st.cash -= 72000; st.home = 'own'; st.homeVal = 600000; st.homeDebt = 540000; st.costs += st.home === 'family' ? 2500 : 1300; st.memories += 1; st.path.push('Bought a place at ' + (st.age + 1)); }},
+    // Life
+    {id: 'moveout', t: 'Move out on your own', d: () => 'Rent and bills about +$1,200/mo (estimate). Energy +5, people +5', ok: (st) => st.home === 'family', go: (st) => { st.home = 'rent'; st.costs += 1200; fxG(st, 'energy', 5); fxG(st, 'people', 5); st.memories += 1; }},
+    {id: 'cohab', t: 'Move in with your partner', d: () => 'Split the rent: costs −15%. People +15', ok: (st) => st.partner && !st.cohab && st.home !== 'family', go: (st) => { st.cohab = true; st.costs = Math.round(st.costs * 0.85); fxG(st, 'people', 15); st.memories += 1; }},
+    {id: 'wedding', t: 'Get married', d: () => 'A wedding: about $20,000 (estimate). Memories', ok: (st) => st.partner && st.together >= 2 && !st.married, go: (st) => { hit(st, 20000); st.married = true; st.memories += 3; fxG(st, 'people', 10); st.path.push('Married at ' + (st.age + 1)); }},
+    {id: 'kid', t: 'Have a kid', d: () => 'About +$1,000/mo after benefits for 18 years (estimate). Energy −20, people +20', ok: (st) => st.partner && st.cohab && st.age >= 23 && st.kids.length < 3, go: (st) => { st.kids.push(0); st.costs += 1000; fxG(st, 'energy', -20); fxG(st, 'people', 20); st.memories += 3; st.path.push('A kid at ' + (st.age + 1)); }},
+    {id: 'trip', t: 'Take a big trip', d: () => 'Costs $4,000. Energy +30, people +10, memories', ok: (st) => st.cash + st.reserve >= 4000, go: (st) => { hit(st, 4000); st.lost -= 4000; st.memories += 2; fxG(st, 'energy', 30); fxG(st, 'people', 10); }},
+    {id: 'people', t: 'Make time for your people', d: () => 'Costs $1,000. People +25', ok: () => true, go: (st) => { st.cash -= 1000; fxG(st, 'people', 25); st.memories += 1; fxG(st, 'energy', 5); }},
+    {id: 'health', t: 'Train and sleep properly', d: () => 'Costs $600. Energy +15, health scares less likely for 2 years', ok: () => true, go: (st) => { st.cash -= 600; fxG(st, 'energy', 15); st.fit = 2; }},
+    {id: 'easy', t: 'Take it easy this year', d: () => 'Rest. Energy +25, people +10. Nothing else moves', ok: () => true, go: (st) => { fxG(st, 'energy', 25); fxG(st, 'people', 10); }},
   ];
-  // Real life. w = how likely, given the state (0 = can't happen). bad = a setback.
+  const STEADY = {id: 'steady', t: 'Keep things as they are', d: () => 'No new move this year'};
+  // Real life, each with its own yearly chance given where you are. Several can land in one year.
+  const R2 = (st) => (st.econ === 'recession' ? 2 : 1);
   const EVENTS = [
-    {id: 'injury', bad: 1, t: 'Hurt playing hockey: 2 months off work', w: (st) => (st.fit ? 0.4 : 1.1), go: (st) => { st.off += 2; hit(st, 800); fxG(st, 'energy', -15); }},
-    {id: 'hours', bad: 1, t: 'Hours cut at work: 3 months of no saving', w: () => 1, go: (st) => { st.off += 3; }},
-    {id: 'car', bad: 1, t: 'The car died: −$4,000', w: () => 0.9, go: (st) => { hit(st, 4000); }},
-    {id: 'tech', bad: 1, t: 'Laptop and phone broke: −$1,500', w: () => 0.8, go: (st) => { hit(st, 1500); }},
-    {id: 'rent', bad: 1, t: 'Rent went up: −$150 a month saved, for good', w: () => 0.8, go: (st) => { st.job = Math.max(0, st.job - 150); }},
-    {id: 'dental', bad: 1, t: 'Dental work: −$2,000', w: () => 0.6, go: (st) => { hit(st, 2000); }},
-    {id: 'scam', bad: 1, t: 'Followed a hot tip. Lost $3,000', w: (st) => (st.cash > 10000 ? 0.6 : 0), go: (st) => { st.cash -= 3000; st.lost += 3000; st.screwups++; }},
-    {id: 'tax', bad: 1, t: 'Business tax bill you didn’t set aside for', w: (st) => (st.biz > 0 ? 0.9 : 0), go: (st) => { hit(st, st.biz * 3); st.screwups++; }},
-    {id: 'nopay', bad: 1, t: 'A client never paid: 4 months of profit gone', w: (st) => (st.biz > 0 ? 0.9 : 0), go: (st) => { st.bizOff += 4; }},
-    {id: 'lostcust', bad: 1, t: 'Lost your biggest customer: profit −30%', w: (st) => (st.biz > 0 ? 0.9 : 0), go: (st) => { st.biz = Math.round(st.biz * 0.7); }},
-    {id: 'folds', bad: 1, t: 'The business folded', w: (st) => (st.bizOn && st.biz < 600 ? 0.9 : 0), go: (st) => { st.bizOn = false; st.biz = 0; st.folds++; }},
-    {id: 'quit', bad: 1, t: 'Your key hire quit: profit −30%', w: (st) => (st.sys ? 0.7 : 0), go: (st) => { st.biz = Math.round(st.biz * 0.7); fxG(st, 'energy', -10); }},
-    {id: 'burnout', bad: 1, t: 'Burned out: 4 months where nothing moves, customers drift', w: (st) => (st.energy < 25 ? 5 : st.energy < 40 ? 0.6 : 0), go: (st) => { st.off += 4; st.bizOff += 4; st.biz = Math.round(st.biz * 0.8); st.energy = 55; st.burnouts++; }},
-    {id: 'breakup', bad: 1, t: 'A breakup: moving costs and a rough few months', w: (st) => (st.people < 30 ? 2.5 : 0.25), go: (st) => { hit(st, 2500); fxG(st, 'energy', -25); st.people = 40; }},
-    {id: 'family', bad: 1, t: 'Family needed help: −$3,000', w: () => 0.5, go: (st) => { hit(st, 3000); fxG(st, 'people', 10); }},
-    {id: 'impulse', bad: 1, t: 'Impulse buys and a ticket: −$900', w: (st) => (st.energy < 40 ? 1.2 : 0.5), go: (st) => { hit(st, 900); }},
-    {id: 'creep', bad: 1, t: 'Lifestyle creep: −$100 a month saved', w: (st) => (st.job > 800 ? 0.8 : 0.2), go: (st) => { st.job = Math.max(0, st.job - 100); }},
-    {id: 'raise', bad: 0, t: 'A raise: +5%', w: (st) => 0.9 + st.skill * 0.08, go: (st) => { st.job = Math.round(st.job * 1.05); }},
-    {id: 'promo', bad: 0, t: 'Promoted: +20%', w: (st) => (st.skill >= 5 ? 0.5 : 0), go: (st) => { st.job = Math.round(st.job * 1.2); }},
-    {id: 'referral', bad: 0, t: 'A referral: +$300 a month', w: (st) => (st.bizOn ? 0.8 : 0), go: (st) => { st.biz += 300; }},
-    {id: 'refund', bad: 0, t: 'Tax refund: +$1,200', w: () => 0.6, go: (st) => { st.cash += 1200; }},
-    {id: 'windfall', bad: 0, t: 'A small inheritance: +$10,000', w: () => 0.06, go: (st) => { st.cash += 10000; }},
-    {id: 'met', bad: 0, t: 'Met someone great', w: (st) => (st.people < 60 ? 0.5 : 0.2), go: (st) => { fxG(st, 'people', 20); st.memories += 1; }},
+    {id: 'layoff', bad: 1, p: (st) => (employed(st) ? 0.06 * R2(st) * (st.career.kind === 'trade' ? 0.7 : 1) : 0), go: (st) => { st.off += 4; st.ei += 4; return 'Laid off: 4 months on EI (about 55% of your pay)'; }},
+    {id: 'hours', bad: 1, p: (st) => (st.career.kind === 'job' ? 0.08 * R2(st) : 0), go: (st) => { st.off += 2; return 'Hours cut: 2 months of short pay'; }},
+    {id: 'health', bad: 1, p: (st) => (st.fit ? 0.015 : 0.03), go: (st) => { st.off += 3; st.ei += 3; hit(st, 800); fxG(st, 'energy', -20); return 'Health scare: 3 months off work'; }},
+    {id: 'car', bad: 1, p: () => 0.15, go: (st) => fmt$(-hit(st, 1800 + roll(st) * 2500)).replace('−', 'Car repairs: −')},
+    {id: 'cardead', bad: 1, p: () => 0.05, go: (st) => { hit(st, 12000); return 'The car died. A used replacement: −$12,000'; }},
+    {id: 'tech', bad: 1, p: () => 0.1, go: (st) => { hit(st, 1200); return 'Laptop and phone broke: −$1,200'; }},
+    {id: 'dental', bad: 1, p: (st) => (benefits(st) ? 0.04 : 0.09), go: (st) => { hit(st, 1800); return 'Dental work, no coverage: −$1,800'; }},
+    {id: 'rent', bad: 1, p: (st) => (st.home === 'rent' ? 0.3 : 0), go: (st) => { const up = st.cohab ? 40 : 70; st.costs += up; return 'Rent went up: +$' + up + '/mo'; }},
+    {id: 'reno', bad: 1, p: (st) => (st.home === 'rent' ? 0.05 : 0), go: (st) => { hit(st, 3000); st.costs += 200; return 'The landlord sold: moving costs and +$200/mo rent'; }},
+    {id: 'houserep', bad: 1, p: (st) => (st.home === 'own' ? 0.15 : 0), go: (st) => fmt$(-hit(st, 6000 + roll(st) * 8000)).replace('−', 'The roof, the furnace, the usual: −')},
+    {id: 'moveout', bad: 1, p: (st) => (st.home === 'family' ? (st.age >= 24 ? 0.35 : st.age >= 21 ? 0.12 : 0) : 0), go: (st) => { st.home = 'rent'; st.costs += 1200; return 'Time to move out: rent and bills +$1,200/mo'; }},
+    {id: 'family', bad: 1, p: () => 0.05, go: (st) => { hit(st, 3000); fxG(st, 'people', 10); return 'Family needed help: −$3,000'; }},
+    {id: 'impulse', bad: 1, p: (st) => (st.energy < 40 ? 0.3 : 0.12), go: (st) => { hit(st, 700); return 'Impulse buys and a ticket: −$700'; }},
+    {id: 'breakup', bad: 1, p: (st) => (st.partner ? 0.07 * (st.people < 30 ? 3 : st.people > 70 ? 0.5 : 1) * (st.married ? 0.6 : 1) : 0), go: (st) => { const m = st.married; st.partner = false; st.married = false; st.together = 0; if (st.cohab) { st.cohab = false; st.costs = Math.round(st.costs * 1.18); } hit(st, 3000); if (m && st.cash > 0) { st.cash = Math.round(st.cash * 0.6); } fxG(st, 'energy', -25); st.people = Math.min(st.people, 40); return m ? 'Divorce: assets split, lawyers, a hard year' : 'A breakup: moving costs and a rough few months'; }},
+    {id: 'friends', bad: 1, p: (st) => (st.age >= 22 && st.age <= 32 ? 0.08 : 0.03), go: (st) => { fxG(st, 'people', -15); return 'Close friends moved away'; }},
+    {id: 'burnout', bad: 1, p: (st) => (st.energy < 40 ? 0.25 : 0), go: (st) => { st.off += 4; if (st.biz) st.biz.profit = Math.round(st.biz.profit * 0.8); st.energy = 55; st.burnouts++; return 'Burned out: 4 months where nothing moves'; }},
+    {id: 'lostcust', bad: 1, p: (st) => (st.biz && st.biz.profit > 0 ? 0.15 * R2(st) : 0), go: (st) => { st.biz.profit = Math.round(st.biz.profit * 0.75); return 'Lost your biggest customer: profit −25%'; }},
+    {id: 'nopay', bad: 1, p: (st) => (st.biz && st.biz.profit > 0 ? 0.1 : 0), go: (st) => { hit(st, st.biz.profit * 2); return 'A client never paid: 2 months of profit gone'; }},
+    {id: 'cra', bad: 1, p: (st) => (st.biz && st.biz.profit > 0 ? 0.08 : 0), go: (st) => { hit(st, st.biz.profit * 3); st.screwups++; return 'CRA reassessment you hadn’t set money aside for'; }},
+    {id: 'lawsuit', bad: 1, p: (st) => (st.biz && st.biz.profit > 0 ? 0.03 : 0), go: (st) => { hit(st, 8000); return 'A customer dispute went legal: −$8,000'; }},
+    {id: 'competitor', bad: 1, p: (st) => (st.biz && st.biz.profit > 0 ? 0.1 : 0), go: (st) => { st.biz.profit = Math.round(st.biz.profit * 0.8); return 'A cheaper competitor opened: profit −20%'; }},
+    {id: 'staffquit', bad: 1, p: (st) => (st.biz && st.biz.staff ? 0.15 : 0), go: (st) => { st.biz.profit = Math.round(st.biz.profit * 0.85); fxG(st, 'energy', -10); return 'Your best employee quit'; }},
+    {id: 'referral', bad: 0, p: (st) => (st.biz ? 0.15 : 0), go: (st) => { st.biz.profit = Math.round(st.biz.profit * 1.15 + 200); return 'Referrals brought new customers'; }},
+    {id: 'viral', bad: 0, p: (st) => (st.biz ? 0.04 : 0), go: (st) => { st.biz.profit = Math.round(st.biz.profit * 1.5 + 300); return 'Press or a viral post: profit up 50%'; }},
+    {id: 'raise', bad: 0, p: (st) => (employed(st) && st.career.kind !== 'apprentice' ? 0.25 / R2(st) : 0), go: (st) => { st.pay = Math.round(st.pay * 1.04); return 'A raise: +4%'; }},
+    {id: 'promo', bad: 0, p: (st) => (employed(st) && st.skill >= 5 ? 0.07 : 0), go: (st) => { st.pay = Math.round(st.pay * 1.15); return 'Promoted: +15%'; }},
+    {id: 'tip', bad: 0, p: (st) => (employed(st) ? 0.04 : 0), go: (st) => { st.pay = Math.round(st.pay * 1.12); return 'A friend got you a better job: +12%'; }},
+    {id: 'refund', bad: 0, p: () => 0.3, go: (st) => { st.cash += 800; return 'Tax refund: +$800'; }},
+    {id: 'inherit', bad: 0, p: () => 0.015, go: (st) => { st.cash += 20000; return 'An inheritance: +$20,000'; }},
+    {id: 'met', bad: 0, p: (st) => (!st.partner ? (st.people > 50 ? 0.35 : 0.2) : 0), go: (st) => { st.partner = true; st.together = 0; st.memories += 1; fxG(st, 'people', 10); return 'Met someone'; }},
   ];
+  // Markets by the state of the economy. Recessions come about once a decade and last a year or two.
+  const nextEcon = (st) => { const v = roll(st); if (st.econ === 'recession') return v < 0.35 ? 'recession' : v < 0.75 ? 'boom' : 'normal'; if (st.econ === 'boom') return v < 0.1 ? 'recession' : v < 0.45 ? 'boom' : 'normal'; return v < 0.1 ? 'recession' : v < 0.3 ? 'boom' : 'normal'; };
+  const marketFor = (st) => { const z = normG(st), m = st.mean; const r = st.econ === 'recession' ? -0.12 + 0.18 * z : st.econ === 'boom' ? m + 0.08 + 0.1 * z : m + 0.005 + 0.13 * z; return Math.max(-0.45, Math.min(0.45, r)); };
   function gameNew(o) {
-    return {v: 2, rs: (o.seed >>> 0) || 1, seed: o.seed >>> 0, age0: o.age, age: o.age, year: 0, cash: o.cash || 0, job: o.job || 0, biz: 0, bizOn: false, cos: 0, moved: false,
-      energy: 70, people: 60, skill: 2, reserve: 0, fit: 0, sys: false, off: 0, bizOff: 0, bizAge: null, coAge: null,
-      setbacks: 0, screwups: 0, burnouts: 0, folds: 0, debtYears: 0, lost: 0, retSum: 0,
-      memories: 0, target: o.target, mean: o.mean == null ? 0.045 : o.mean, keep: o.keep == null ? 0.5 : o.keep, maxYears: o.maxYears || 30, buys: (o.buys || []).slice(0, 6), bought: [], log: [], hand: null, done: false, freeAt: null};
+    const pay = Math.round(o.pay || (o.job || 0) + 1200), costs = Math.round(Math.max(300, o.costs != null ? o.costs : pay - (o.job || 0)));
+    return {v: 3, rs: (o.seed >>> 0) || 1, seed: o.seed >>> 0, age0: o.age, age: o.age, year: 0, cash: o.cash || 0, reserve: 0,
+      pay, costs, career: {kind: 'job'}, prevPay: pay, traded: false, studied: false, moved: false, home: o.home || 'family', homeVal: 0, homeDebt: 0,
+      partner: o.partner !== false, together: 1, cohab: false, married: false, kids: [], econ: 'normal',
+      biz: null, bizCount: 0, cos: 0, sold: 0, energy: 70, people: 60, skill: 2, fit: 0, off: 0, ei: 0, leanYr: -1,
+      setbacks: 0, screwups: 0, burnouts: 0, folds: 0, debtYears: 0, recessions: 0, lost: 0, retSum: 0, path: [],
+      memories: 0, target: o.target, mean: o.mean == null ? 0.045 : o.mean, maxYears: o.maxYears || 30, buys: (o.buys || []).slice(0, 6), bought: [], log: [], hand: null, done: false, freeAt: null};
   }
-  // Three different cards for this year (a Goals purchase can appear when it's affordable)
+  // Four different moves for this year, plus "keep things as they are" (a Goals purchase can show up when it's affordable)
   function gameHand(st) {
-    const pool = CARDS.filter((c) => c.ok(st)).map((c) => ({id: c.id, t: c.t, d: c.d}));
-    st.buys.forEach((b, i) => { if (!st.bought.includes(i) && b.cost <= st.cash * 0.6) pool.push({id: 'buy' + i, t: 'Buy the ' + b.name, d: '−' + Math.round(b.cost).toLocaleString('en-CA') + ' dollars. Memories'}); });
+    const pool = CARDS.filter((c) => c.ok(st)).map((c) => ({id: c.id, t: c.t, d: c.d(st)}));
+    st.buys.forEach((b, i) => { if (!st.bought.includes(i) && b.cost <= st.cash * 0.6) pool.push({id: 'buy' + i, t: 'Buy the ' + b.name, d: '−' + fmt$(b.cost).slice(1) + '. Memories'}); });
     const hand = [];
-    while (hand.length < 3 && pool.length) hand.push(pool.splice(Math.floor(roll(st) * pool.length), 1)[0]);
+    while (hand.length < 4 && pool.length) hand.push(pool.splice(Math.floor(roll(st) * pool.length), 1)[0]);
+    hand.push({id: STEADY.id, t: STEADY.t, d: STEADY.d()});
     return hand;
   }
   function gameStart(st0) { const st = JSON.parse(JSON.stringify(st0)); st.hand = gameHand(st); return st; }
-  // Weighted pick of one event not already picked this year
-  const pickEvent = (st, taken) => { const ev = EVENTS.filter((e) => !taken.includes(e.id)).map((e) => [e, e.w(st)]).filter((x) => x[1] > 0); const tot = ev.reduce((a, x) => a + x[1], 0); let v = roll(st) * tot; for (const [e, w] of ev) { v -= w; if (v <= 0) return e; } return ev.length ? ev[ev.length - 1][0] : null; };
+  // The business's year: a first year that finds out if anyone buys, then a chance of closing (by age, type, skill, the economy)
+  // and growth that depends on effort, energy and luck.
+  function bizYear(st, entry) {
+    const b = st.biz; if (!b) return; const B = BIZ[b.type];
+    if (b.fresh) { b.fresh = false; const med = B.first[b.full ? 1 : 0]; b.profit = Math.round(med * Math.exp(0.8 * normG(st)) * (0.8 + 0.04 * st.skill)); entry.biz = 'First year: ' + fmt$(b.profit) + '/mo profit'; }
+    let h = (HAZ[Math.min(b.age, HAZ.length - 1)] - (b.age >= HAZ.length ? 0.03 : 0)) * B.haz * (st.econ === 'recession' ? 1.5 : 1) * (1 - 0.04 * st.skill) * (b.full ? 0.85 : 1) * (b.profit > 5000 ? 0.6 : 1) * (st.energy < 30 ? 1.3 : 1);
+    if (b.profit <= 100 && b.age >= 1) h += 0.15;
+    if (roll(st) < h) { const owed = loanLeft(b); if (owed) hit(st, owed * 0.5); st.folds++; st.path.push(B.name + ' closed at ' + (st.age + 1)); entry.biz = B.name + ' closed' + (owed ? ': you still owed ' + fmt$(owed * 0.5) + ' on the loan you guaranteed' : ''); entry.bad = true; st.setbacks++; const wasFull = b.full; st.biz = null; if (wasFull) { toJob(st, Math.max(2500, (st.prevPay || 2500) * 0.9)); st.off += 3; } return; }
+    const scale = b.profit > 1500 ? 0.07 * Math.log(b.profit / 1500) : 0;   // bigger businesses grow slower
+    const mu = b.type === 'bought' ? (b.push ? 0.06 : 0) + 0.004 * st.skill + (st.econ === 'recession' ? -0.12 : st.econ === 'boom' ? 0.04 : 0) : (b.full ? 0.16 : 0.03) + (b.push ? 0.12 : 0) + (b.staff ? 0.03 : 0) + 0.01 * st.skill - scale + (st.econ === 'recession' ? -0.22 : st.econ === 'boom' ? 0.06 : 0) + (st.energy < 30 ? -0.15 : 0);
+    let g = Math.exp(mu + B.sd * normG(st)); if (b.type === 'software' && roll(st) < 0.03) { g *= 5; entry.biz = 'It caught on: profit ×5'; }
+    if (b.push && roll(st) < 0.2) { hit(st, 3000); entry.biz = 'The push flopped: another $3,000 gone'; st.screwups++; }
+    b.profit = Math.round(Math.max(0, b.profit * g + (b.full && b.type !== 'bought' ? 150 : 0)));
+    b.age++; b.push = false; if (b.loanYrs) { b.loanYrs--; if (!b.loanYrs) { b.loan = 0; entry.biz = (entry.biz ? entry.biz + ' · ' : '') + 'The loan is paid off'; } }
+  }
   function gameStep(st0, cardId) {
     const st = JSON.parse(JSON.stringify(st0)); if (st.done) return st;
-    st.off = 0; st.bizOff = 0;
-    const entry = {year: st.year + 1, age: st.age + 1, card: '', id: cardId, note: '', event: '', events: [], ret: 0};
+    st.off = 0; st.ei = 0; const pay0 = st.pay;
+    st.econ = nextEcon(st); if (st.econ === 'recession') st.recessions++;
+    const entry = {year: st.year + 1, age: st.age + 1, card: '', id: cardId, note: '', event: '', events: [], ret: 0, econ: st.econ};
     if (/^buy\d+$/.test(cardId)) { const i = +cardId.slice(3), b = st.buys[i]; st.cash -= b.cost; st.bought.push(i); st.memories += 1; entry.card = 'Bought the ' + b.name; }
+    else if (cardId === 'steady') entry.card = STEADY.t;
     else { const c = CARDS.find((x) => x.id === cardId); if (c) { entry.card = c.t; const n = c.go(st); if (n) entry.note = n; } }
-    // Life: none, one or two things happen (burnout is near-certain when energy runs out)
-    const r0 = roll(st), nEv = r0 < 0.25 ? 0 : r0 < 0.78 ? 1 : 2, taken = [];
-    const happen = (e) => { taken.push(e.id); e.go(st); entry.events.push({t: e.t, bad: !!e.bad}); if (e.bad) st.setbacks++; };
-    if (st.energy < 25) happen(EVENTS.find((e) => e.id === 'burnout'));
-    for (let i = taken.length; i < nEv; i++) { const e = pickEvent(st, taken); if (!e) break; happen(e); }
-    entry.event = entry.events.map((e) => e.t).join(' · ');
-    const r = marketYear(st, st.mean); entry.ret = r; st.retSum += r;
-    const jobIn = st.job * (12 - Math.min(12, st.off)), bizIn = st.biz * st.keep * (12 - Math.min(12, st.bizOff));
-    st.cash = (st.cash > 0 ? st.cash * (1 + r) : st.cash * 1.09) + jobIn + bizIn;
+    // Life happens: each thing on its own chance. Running on empty always ends in burnout.
+    const happen = (e, text) => { entry.events.push({t: text, bad: !!e.bad}); if (e.bad) st.setbacks++; };
+    if (st.energy < 25) { const e = EVENTS.find((x) => x.id === 'burnout'); happen(e, e.go(st)); }
+    EVENTS.forEach((e) => { if (e.id === 'burnout' && entry.events.some((x) => /Burned out/.test(x.t))) return; const p = e.p(st); if (p > 0 && roll(st) < p) happen(e, e.go(st)); });
+    // Work moves on
+    const c = st.career;
+    if (c.kind === 'apprentice') { if (roll(st) < 0.88) { c.yr++; if (c.yr > 4) { st.career = {kind: 'trade'}; st.pay = J_TRADE; st.path.push('Red Seal at ' + (st.age + 1)); entry.events.push({t: 'Red Seal: ' + fmt$(J_TRADE) + ' a month', bad: false}); } else st.pay = Math.round(J_TRADE * (0.5 + 0.1 * c.yr)); } else { entry.events.push({t: 'Failed a level exam: repeat the year', bad: true}); st.setbacks++; } }
+    else if (c.kind === 'school') { hit(st, c.deg === 'uni' ? 7500 : 4000); c.yrs--; if (c.yrs <= 0) { const base = c.deg === 'uni' ? DEGREE : DIPLOMA; st.pay = Math.round(base * Math.exp(0.25 * normG(st))); st.career = {kind: 'pro', deg: c.deg}; st.path.push((c.deg === 'uni' ? 'Degree' : 'Diploma') + ' at ' + (st.age + 1)); entry.events.push({t: 'Graduated: first job pays ' + fmt$(st.pay) + ' a month', bad: false}); } }
+    bizYear(st, entry);
+    if (entry.biz) entry.events.push({t: entry.biz, bad: !!entry.bad});
+    // Lifestyle creep: a third of every raise becomes spending, unless you cut costs this year
+    if (st.pay > pay0 && pay0 > 0 && st.leanYr !== st.year + 1) st.costs = Math.round(st.costs + (st.pay - pay0) * 0.33);
+    // Kids grow up
+    st.kids = st.kids.map((k) => k + 1); const grown = st.kids.filter((k) => k >= 18).length; if (grown) { st.costs = Math.max(300, st.costs - 1000 * grown); st.kids = st.kids.filter((k) => k < 18); }
+    // A home: payments pay down the mortgage, the price moves with the economy (real terms)
+    if (st.home === 'own') { st.homeDebt = Math.max(0, st.homeDebt - 14000); st.homeVal = Math.round(st.homeVal * (st.econ === 'recession' ? 0.94 : 1.01)); }
+    if (st.partner) st.together++;
+    // The money
+    const off = Math.min(12, st.off), ei = Math.min(off, st.ei);
+    const income = st.pay * (12 - off) + st.pay * 0.55 * ei;
+    const bizIn = st.biz ? st.biz.profit * 12 * 0.75 * (st.off >= 4 && st.biz.full ? 0.67 : 1) - st.biz.loan * 12 : 0;
+    const net = Math.round(income + bizIn - st.costs * 12);
+    const r = marketFor(st); entry.ret = r; st.retSum += r;
+    st.cash = st.cash > 0 ? st.cash * (1 + r) : st.cash * 1.1;
+    if (net >= 0) st.cash += net; else hit(st, -net), (st.lost += net);
     if (st.cash < 0) st.debtYears++;
-    if (st.bizOn) { st.biz = Math.round(st.biz * 1.03); if (!st.sys) fxG(st, 'energy', -5); }
+    // A business that can't pay you for two years gets closed: people go back to work before they go broke
+    if (st.biz) { const ownerYr = st.biz.profit * 12 * 0.75 - st.biz.loan * 12; st.biz.thin = (st.biz.full ? ownerYr < st.costs * 12 * 0.6 : ownerYr < 0) && st.biz.age >= 2 ? (st.biz.thin || 0) + 1 : 0;
+      if (st.biz.thin >= 2) { const B = BIZ[st.biz.type], owed = loanLeft(st.biz), back = st.biz.type === 'bought' ? Math.max(0, st.biz.profit * 12 * 1.5 - owed) : 0; st.cash += back - (back ? 0 : owed * 0.5); st.folds++; st.path.push(B.name + ' wound down at ' + (st.age + 1)); entry.events.push({t: 'The business couldn’t pay you: ' + (back ? 'sold it cheap for ' + fmt$(back) : 'you closed it'), bad: true}); st.setbacks++; const wasFull = st.biz.full; st.biz = null; if (wasFull) toJob(st, Math.max(2500, (st.prevPay || 2500) * 0.9)); } }
+    // Debt you can't climb out of: a consumer proposal cuts it, and it costs you
+    if (st.cash < -Math.max(30000, st.costs * 18) && !(st.propAt != null && st.year + 1 - st.propAt < 7)) { st.propAt = st.year + 1; st.cash = Math.round(st.cash * 0.35); st.proposals = (st.proposals || 0) + 1; fxG(st, 'people', -10); fxG(st, 'energy', -15); entry.events.push({t: 'Consumer proposal: most of the debt written off, credit wrecked for years', bad: true}); st.setbacks++; st.path.push('Consumer proposal at ' + (st.age + 1)); }
+    // Energy and people drift
+    if (st.biz && employed(st)) fxG(st, 'energy', -10); else if (st.biz) fxG(st, 'energy', -6 + Math.min(4, st.biz.staff * 2));
+    if (st.kids.length) fxG(st, 'energy', -4);
+    if (st.career.kind === 'school') fxG(st, 'energy', -4);
+    if (!st.biz && st.career.kind !== 'school' && !st.kids.length) fxG(st, 'energy', 4);
     fxG(st, 'people', -3); if (st.fit) st.fit--;
+    // Life gets a little pricier every year (estimate: 1% real), unless you cut costs this year
+    if (st.leanYr !== st.year + 1) st.costs = Math.round(st.costs * 1.01);
     st.year += 1; st.age += 1;
-    Object.assign(entry, {cash: st.cash, reserve: st.reserve, biz: st.biz, energy: st.energy, people: st.people, skill: st.skill});
+    Object.assign(entry, {cash: st.cash, reserve: st.reserve, net, pay: st.pay, costs: st.costs, bizProfit: st.biz ? st.biz.profit : 0, energy: st.energy, people: st.people, skill: st.skill, work: careerLabel(st)});
+    entry.event = entry.events.map((e) => e.t).join(' · ');
     st.log.push(entry);
     if (st.cash + st.reserve >= st.target && st.freeAt == null) st.freeAt = st.age;
     if (st.freeAt != null || st.year >= st.maxYears) { st.done = true; st.hand = null; } else st.hand = gameHand(st);
     return st;
   }
+  const gameWorth = (st) => st.cash + st.reserve + (st.home === 'own' ? st.homeVal - st.homeDebt : 0) + Math.max(0, bizVal(st) - loanLeft(st.biz));
   // A run's score, with every part shown. Freedom earlier is worth most; memories and people count; burnouts and debt cost.
   function gameScore(st) {
     const pct = Math.max(0, Math.min(100, (st.cash + st.reserve) / st.target * 100));
@@ -438,21 +537,18 @@
     if (st.cash < 0) parts.push(['Ended in debt', -50]);
     return {total: parts.reduce((a, p) => a + p[1], 0), parts};
   }
-  // How a run went: the moves, the turning points, the setbacks, and how much was luck
+  // How a run went: the path, the moves, the turning points, the setbacks, and how much was luck
   function gameSummary(st) {
-    const count = {}; st.log.forEach((e) => { const k = /^buy/.test(e.id) ? 'buy' : e.id; count[k] = (count[k] || 0) + 1; });
+    const count = {}; st.log.forEach((e) => { const k = /^buy\d/.test(e.id) ? 'buyGoal' : e.id; count[k] = (count[k] || 0) + 1; });
     const moves = Object.entries(count).sort((a, b) => b[1] - a[1]);
     const n = st.log.length || 1, luck = st.retSum / n - st.mean;
     const worst = st.log.flatMap((e) => (e.events || []).filter((x) => x.bad).map((x) => ({age: e.age, t: x.t})));
-    const story = [];
-    if (st.bizAge != null) story.push('Started a business at ' + st.bizAge + (st.folds ? ' (folded ' + st.folds + (st.folds === 1 ? ' time' : ' times') + ')' : ''));
-    if (st.coAge != null) story.push('Bought the first company at ' + st.coAge);
-    if (st.moved) story.push('Moved abroad');
-    story.push(st.setbacks + (st.setbacks === 1 ? ' setback' : ' setbacks') + ', ' + st.screwups + (st.screwups === 1 ? ' screw-up' : ' screw-ups') + (st.burnouts ? ', ' + st.burnouts + (st.burnouts === 1 ? ' burnout' : ' burnouts') : ''));
-    story.push('Markets ' + (Math.abs(luck) < 0.005 ? 'about average' : (luck > 0 ? 'kind: ' : 'rough: ') + (luck > 0 ? '+' : '−') + (Math.round(Math.abs(luck) * 1000) / 10) + ' points a year vs normal'));
-    return {moves, luck, worst, story, lost: st.lost, debtYears: st.debtYears};
+    const story = st.path.slice();
+    story.push(st.setbacks + (st.setbacks === 1 ? ' setback' : ' setbacks') + ', ' + st.screwups + (st.screwups === 1 ? ' screw-up' : ' screw-ups') + (st.burnouts ? ', ' + st.burnouts + (st.burnouts === 1 ? ' burnout' : ' burnouts') : '') + (st.recessions ? ', ' + st.recessions + ' recession ' + (st.recessions === 1 ? 'year' : 'years') : ''));
+    story.push('Markets ' + (Math.abs(luck) < 0.005 ? 'about average' : (luck > 0 ? 'kind: +' : 'rough: −') + (Math.round(Math.abs(luck) * 1000) / 10) + ' points a year vs normal'));
+    return {moves, luck, worst, story, lost: st.lost, debtYears: st.debtYears, worth: gameWorth(st)};
   }
-  const CARD_NAMES = Object.fromEntries(CARDS.map((c) => [c.id, c.t]).concat([['buy', 'Bought a goal']]));
+  const CARD_NAMES = Object.fromEntries(CARDS.map((c) => [c.id, c.t]).concat([['buyGoal', 'Bought a goal'], ['steady', STEADY.t]]));
 
   // Simulator dates and spans (v141). One source for "when" and "how long", so the year, the span and the comparisons always agree.
   // m = whole months from now (Infinity = not within 100 years). The month a target is reached is this month + m.
@@ -1123,5 +1219,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, CARD_NAMES, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G};
 })();

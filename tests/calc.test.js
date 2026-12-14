@@ -595,42 +595,43 @@ test('lab: owner path buys companies once the down payment is saved, and pays th
   assert.equal(C.firstAt(r.rows, 'cos', 2), r.buys[0]);
 });
 
-test('life game: seeded, replayable, three different cards, ends at freedom or the last year', () => {
-  const o = {seed: 42, age: 20, cash: 5000, job: 500, target: 300000, mean: 0.045, buys: [{name: 'test car', cost: 30000}]};
-  const play = () => { let st = C.gameStart(C.gameNew(o)); const picks = []; while (!st.done) { picks.push(st.hand[0].id); assert.equal(new Set(st.hand.map((h) => h.id)).size, st.hand.length); st = C.gameStep(st, st.hand[0].id); } return {st, picks}; };
+test('life game: seeded, replayable, four different moves plus steady, ends at freedom or the last year', () => {
+  const o = {seed: 42, age: 20, cash: 5000, pay: 2400, costs: 700, job: 300, target: 300000, mean: 0.045, buys: [{name: 'test car', cost: 30000}]};
+  const play = () => { let st = C.gameStart(C.gameNew(o)); const picks = []; while (!st.done) { const h = st.hand; picks.push(h[0].id); assert.equal(new Set(h.map((x) => x.id)).size, h.length); assert.equal(h[h.length - 1].id, 'steady'); assert.ok(h.length <= 5); st = C.gameStep(st, h[0].id); } return {st, picks}; };
   const a = play(), b = play();
   assert.deepEqual(a.picks, b.picks); assert.equal(a.st.cash, b.st.cash, 'same seed, same run');
   assert.ok(a.st.done && (a.st.freeAt != null || a.st.year === 30));
-  if (a.st.freeAt != null) assert.ok(a.st.cash >= 300000);
-  const other = C.gameStep(C.gameStart(C.gameNew(Object.assign({}, o, {seed: 7}))), 'easy');
-  assert.equal(other.year, 1); assert.equal(other.log.length, 1); assert.ok(other.log[0].ret >= -0.4 && other.log[0].ret <= 0.45);
-  const st0 = C.gameStart(C.gameNew(o)); const st1 = C.gameStep(st0, 'trip'); assert.equal(st0.year, 0, 'steps never change the old state');
+  if (a.st.freeAt != null) assert.ok(a.st.cash + a.st.reserve >= 300000);
+  const st0 = C.gameStart(C.gameNew(o)); const st1 = C.gameStep(st0, 'trip'); assert.equal(st0.year, 0, 'steps never change the old state'); assert.equal(st1.year, 1);
+  assert.ok(st1.log[0].ret >= -0.45 && st1.log[0].ret <= 0.45);
   const [v] = C.rng(1); assert.ok(v >= 0 && v < 1);
 });
 
-test('life game v2: setbacks hit the safety net first, burnout when energy runs out, score and summary', () => {
-  const o = {seed: 99, age: 19, cash: 20000, job: 400, target: 2000000, mean: 0.045};
-  let st = C.gameStart(C.gameNew(o));
-  assert.equal(st.v, 2); assert.equal(st.energy, 70);
-  // A safety net: $3,000 moves out of investments
-  st = Object.assign(JSON.parse(JSON.stringify(st)), {hand: [{id: 'net'}]});
-  const n1 = C.gameStep(st, 'net'); assert.equal(n1.log[0].reserve <= 3000, true); assert.ok(n1.reserve <= 3000);
-  // Grinding drains energy; with energy under 25 a burnout follows the same year
-  const tired = Object.assign(JSON.parse(JSON.stringify(st)), {energy: 22});
-  const b = C.gameStep(tired, 'shifts'); assert.ok(b.burnouts >= 1, 'burnout happens when energy runs out'); assert.ok(b.log[0].events.some((e) => /Burned out/.test(e.t)));
-  // Debt costs interest instead of growing with the market
-  const debt = Object.assign(JSON.parse(JSON.stringify(st)), {cash: -10000, job: 0});
-  const d1 = C.gameStep(debt, 'easy'); assert.ok(d1.debtYears === 1 || d1.cash > -10000 || d1.cash <= -10900 + 1, 'negative money grows at 9%');
-  // Whole runs: seeded, never NaN, score adds up, summary tells the story
-  let run = C.gameStart(C.gameNew(o)); while (!run.done) run = C.gameStep(run, run.hand[run.hand.length - 1].id);
-  assert.ok(Number.isFinite(run.cash) && run.energy >= 0 && run.energy <= 100 && run.people >= 0 && run.skill <= 10);
-  const sc = C.gameScore(run); assert.equal(sc.total, sc.parts.reduce((a, p) => a + p[1], 0));
-  const sm = C.gameSummary(run); assert.ok(sm.story.length >= 2); assert.equal(sm.moves.reduce((a, m) => a + m[1], 0), run.log.length);
-  let again = C.gameStart(C.gameNew(o)); while (!again.done) again = C.gameStep(again, again.hand[again.hand.length - 1].id);
-  assert.equal(again.cash, run.cash, 'same seed, same choices, same run');
-  // Setbacks happen: across 20 lazy runs, most years see something go wrong at least once per run
-  let withSetback = 0; for (let s = 1; s <= 20; s++) { let r = C.gameStart(C.gameNew(Object.assign({}, o, {seed: s}))); while (!r.done) r = C.gameStep(r, 'easy'); if (r.setbacks > 0) withSetback++; }
-  assert.ok(withSetback >= 18);
+test('life game 3: real money flow, careers, businesses, setbacks, score and summary', () => {
+  const o = {seed: 99, age: 19, cash: 20000, pay: 2400, costs: 600, target: 2000000, mean: 0.045};
+  const st = C.gameStart(C.gameNew(o));
+  assert.equal(st.v, 3); assert.equal(st.pay, 2400); assert.equal(st.costs, 600);
+  // A quiet year saves pay − costs (give or take setbacks and markets)
+  const q = C.gameStep(st, 'steady'); assert.ok(Number.isFinite(q.log[0].net));
+  // Safety net: three months of costs set aside, setbacks hit it first
+  const n1 = C.gameStep(st, 'net'); assert.ok(n1.reserve <= 1800 && n1.reserve >= 0);
+  // Apprenticeship: four levels, then the Red Seal pay
+  let ap = C.gameStep(st, 'appr'); assert.ok(['apprentice', 'trade'].includes(ap.career.kind)); for (let i = 0; i < 8 && ap.career.kind === 'apprentice'; i++) ap = C.gameStep(Object.assign(ap, {done: false}), 'steady');
+  assert.equal(ap.career.kind, 'trade'); assert.ok(ap.path.some((p) => /Red Seal/.test(p)));
+  // Burnout when energy runs out
+  const b = C.gameStep(Object.assign(JSON.parse(JSON.stringify(st)), {energy: 22}), 'shifts'); assert.ok(b.burnouts >= 1);
+  // Buying a company: price from the down payment, a loan, you run it
+  const rich = Object.assign(JSON.parse(JSON.stringify(st)), {cash: 100000, skill: 5});
+  const bo = C.gameStep(rich, 'buy'); assert.ok(bo.cos === 1); assert.ok(bo.path.some((p) => /Bought a company/.test(p)));
+  // Whole runs with every policy: never NaN, meters in range, score adds up, summary tells the story
+  for (const pick of [(h) => h[0].id, (h) => h[h.length - 2].id, () => 'steady']) {
+    let run = C.gameStart(C.gameNew(o)); while (!run.done) run = C.gameStep(run, pick(run.hand));
+    assert.ok(Number.isFinite(run.cash) && Number.isFinite(run.costs) && run.energy >= 0 && run.energy <= 100 && run.people >= 0 && run.skill <= 10);
+    const sc = C.gameScore(run); assert.equal(sc.total, sc.parts.reduce((x, p) => x + p[1], 0));
+    const sm = C.gameSummary(run); assert.ok(sm.story.length >= 2); assert.equal(sm.moves.reduce((x, m) => x + m[1], 0), run.log.length);
+  }
+  // Setbacks happen in every run
+  for (let s = 1; s <= 10; s++) { let r = C.gameStart(C.gameNew(Object.assign({}, o, {seed: s}))); while (!r.done) r = C.gameStep(r, 'steady'); assert.ok(r.setbacks >= 3); }
 });
 
 test('school pace: weekly need to a target, against the last two weeks', () => {
