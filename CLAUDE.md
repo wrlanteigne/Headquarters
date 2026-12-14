@@ -312,3 +312,8 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 - **Purchases.** `life_goals.buy` items carry `what` (not `name`) and no photo of their own; the photos live on the Collection groups (`spots[].groups[].photo`). `buyPhoto()` in `tabs.js` finds a purchase's group the same way the Collection does (`spots[].goals` lists it; group name equal, or the purchase name starting with it). Drag your future's tray and the Life game's purchase cards had shown "undefined" and no photos. Cards with photos come first.
 - **Age.** With no birth fact in `settings.profile`, the Life game still starts at 20 but says it is a guess and where to add the birth year.
 - **Worth later.** The extra shift starts at 9 paid hours × his net rate from logged cheques (`C.job.nph`, rounded to $5), unless he has changed it (`worth.shift.set`).
+
+## Age on the road (v168)
+
+- The Money sim reads the birth fact from `settings.profile` (`id: 'born'` or a `k` with born/birth; a full date or just a year). `ageAt(m)` adds "you'd be N" to the answer and "age N" to each stop on the road. Without the fact, nothing is shown. The Lab's `X.born` comes from the same exact age.
+- When the picked stop is past the chart's 60-year limit, the chart header says when it comes.

@@ -1091,6 +1091,15 @@
       const yearAt = (m) => calc.reachDate(m, now).getFullYear(), span = calc.dur;
       const monthAt = (m) => calc.reachDate(m, now).toLocaleDateString('en-CA', {month: 'long', year: 'numeric'});
       const pc = (g) => (Math.round(g * 1000) / 10) + '%', ax = (v) => (v ? big(v) : '$0');
+      // His age at a point on the road, from the profile's birth fact (a full date or a year; never in code). Null when there is none.
+      const bornAt = (() => {
+        const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [];
+        const f = Array.isArray(prof) ? prof.find((x) => /born|birth/i.test(x.k || '') || x.id === 'born') : null, v = f ? String(f.v || '') : '';
+        const y = (v.match(/(19|20)\d\d/) || [])[0]; if (!y) return null;
+        const d = new Date(v); return isNaN(d) || d.getFullYear() !== +y ? new Date(+y, 6, 1) : d;
+      })();
+      const ageOn = (d) => { if (!bornAt) return null; let a = d.getFullYear() - bornAt.getFullYear(); if (d.getMonth() < bornAt.getMonth() || (d.getMonth() === bornAt.getMonth() && d.getDate() < bornAt.getDate())) a--; return a; };
+      const ageAt = (m) => ageOn(calc.reachDate(m, now)), ageNow = ageOn(now);
       // Months from now until January of a year (the business start and "get there by" are whole years)
       const toYear = (y) => Math.max(0, 12 * (y - Y0) - M0);
       const SP = (calc.G && calc.G.SPLIT) || {save: 60, tfsa: 15}, start = C.inv ? +C.inv.total_equity_cad || 0 : have, perMo = C.typical ? C.typical * 26 / 12 : 0;
@@ -1227,7 +1236,7 @@
           aLine.textContent = needAdd === Infinity ? 'Try a later year, business profit, or a smaller stop.' : (paceNow ? (gap > 0 ? 'Your TFSA pace now is ' + money(paceNow) + ': about ' + money(gap) + ' more a month.' : 'Your TFSA pace now, ' + money(paceNow) + ', already covers it.') : '') + bizTxt;
         } else {
           aYear.textContent = yr(mo);
-          aSub.textContent = mo === Infinity ? 'Not within 100 years at this pace' : mo ? monthAt(mo) + ' · ' + span(mo) + ' from now' : 'Already there';
+          aSub.textContent = mo === Infinity ? 'Not within 100 years at this pace' : mo ? monthAt(mo) + ' · ' + span(mo) + ' from now' + (ageAt(mo) != null ? ' · you’d be ' + ageAt(mo) : '') : 'Already there';
           if (mo !== Infinity && mo > 0) {
             const cell = (k, m) => { const c = el('span'); c.append(el('small', '', k), el('b', '', yr(m))); return c; };
             aRange.append(cell('Cautious', rg.low), cell('Expected', rg.mid), cell('Strong', rg.high));
@@ -1239,12 +1248,12 @@
         // What it could pay: the same total at a 4% withdrawal (rule of thumb), in the same dollars as the rest
         aPay.replaceChildren(el('span', '', 'At that point it could pay about'), el('b', '', money(r50(calc.simPays(tg.amount))) + ' a month'), el('small', '', '4% a year, a rule of thumb, ' + (simS.real ? 'in today’s dollars' : 'in future dollars') + '. Not advice.'));
         const end = drawChart(P, yrs, tg);
-        cHead.replaceChildren(el('h3', 'gq-h3', (isNeed && needAdd !== Infinity ? 'At ' + money(needAdd) + ' a month, ' : 'Your money, ') + Y0 + ' to ' + (Y0 + yrs)), el('span', 'gq-sm-hr', big(end) + ' in ' + (Y0 + yrs) + (simS.real ? ', today’s dollars' : '')));
+        cHead.replaceChildren(el('h3', 'gq-h3', (isNeed && needAdd !== Infinity ? 'At ' + money(needAdd) + ' a month, ' : 'Your money, ') + Y0 + ' to ' + (Y0 + yrs)), el('span', 'gq-sm-hr', big(end) + ' in ' + (Y0 + yrs) + (simS.real ? ', today’s dollars' : '') + (!isNeed && mo !== Infinity && mo > yrs * 12 ? ' · ' + T().name + ' comes later, in ' + yearAt(mo) : '')));
         rhT.textContent = isNeed && needAdd !== Infinity ? 'The road at ' + money(needAdd) + ' a month' : 'The road at this pace';
         rl.replaceChildren(...targets.map((x) => {
           const m = calc.simReach(P, x.amount), li = el('li', 'gq-sm-st' + (x.name === tg.name ? ' is-sel' : '') + (m === Infinity ? ' far' : '')), b = el('button', 'gq-sm-row'); b.type = 'button';
           const tx = el('span', 'gq-sm-tx'); tx.append(el('b', '', x.name), el('small', '', big(x.amount)));
-          const wn = el('span', 'gq-sm-wn'); wn.append(el('b', '', m === Infinity ? '—' : String(yearAt(m))), el('small', '', m === Infinity ? 'not at this pace' : span(m)));
+          const wn = el('span', 'gq-sm-wn'); wn.append(el('b', '', m === Infinity ? '—' : String(yearAt(m))), el('small', '', m === Infinity ? 'not at this pace' : span(m) + (ageAt(m) != null ? ' · age ' + ageAt(m) : '')));
           b.append(el('i', 'gq-sm-dot'), tx, wn); b.addEventListener('click', () => { simS.t = x.name; keep(); draw(); });
           li.append(b); return li;
         }));
@@ -1298,7 +1307,7 @@
         const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [];
         const bornF = Array.isArray(prof) ? prof.find((f) => /born|birth|age/i.test(f.k || '')) : null, bv = bornF ? String(bornF.v || '') : '';
         const by = (bv.match(/(19|20)\d\d/) || [])[0], ag = (bv.match(/^\s*(\d{1,2})\b/) || [])[1];
-        const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, born: by ? +by : ag ? Y0 - +ag : 0,
+        const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, born: ageNow != null ? Y0 - ageNow : by ? +by : ag ? Y0 - +ag : 0,
           buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => { const ph = buyPhoto(b); return {name: b.name || b.what, cost: b.cost, img: ph ? imgSrc(ph, 400) : null}; }).sort((a, b) => !!b.img - !!a.img), start, paceNow,
           shiftNet: C.job && C.job.nph ? Math.round(9 * C.job.nph / 5) * 5 : 0,
           plan: (o) => plan(o), target: () => T(), simState: () => simS,
