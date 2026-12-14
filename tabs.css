@@ -1153,7 +1153,7 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 
 /* Simulator: from a company to you, three kinds of freedom (v169) */
 .gq-co, .gq-fdm { padding: 22px 24px; }
-.gq-co-ins { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; margin: 14px 0 18px; }
+.gq-co-ins { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px 16px; margin: 14px 0 18px; }
 .gq-co-in { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .gq-co-in > span { font-size: 12px; color: var(--muted); }
 .gq-co-in input { font: 600 15px var(--sans); font-variant-numeric: tabular-nums; color: var(--fg); background: var(--input, #121213); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; box-sizing: border-box; min-height: 40px; }
@@ -1254,3 +1254,5 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 .pw-fold > summary::after { content: '+'; margin-left: auto; color: var(--amber); font-size: 18px; }
 .pw-fold[open] > summary::after { content: '–'; }
 .pw-fold > .pw-card { border: 0 !important; background: none !important; margin: 0 !important; }
+/* School: thumb-sized task ticks on touch screens (v173) */
+@media (pointer: coarse) { #school input[type="checkbox"] { width: 26px; height: 26px; min-width: 26px; margin: 0 4px 0 0; } }

@@ -348,3 +348,9 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 - From noon, the unlogged morning numbers fold to one line (`.pw-fold`) instead of a full card.
 - The briefing's work line says "after today: Tue 3:30 pm" (it always meant the next shift after today's).
 - Founder "To move on / Drop the idea if" lines render text (they showed `[object HTMLSpanElement]` in v171). The move-fund monthly need uses `daysUntil ÷ 30.44` in both Money and Goals, so the two agree.
+- (v174) School task ticks are 26px on touch screens; the company inputs fit one row on a laptop.
+
+## State after the final pass (Dec 14, 2026)
+
+- Restore point before the pass: v168, commit `eada424` (`git revert` the v169–v174 commits, newest first, then the normal release steps). Data added during the pass is additive only: profile fact `born`, five `notes` ideas, and the new `settings` keys `french`, `chapter` (created only when he uses them). Older versions ignore them.
+- Not verifiable from Claude's side: Mail and Calendar need his Google sign-in in the browser (pop-up), so their flows weren't exercised; push notifications on the iPhone.
