@@ -23,6 +23,22 @@
     ['Profit and repeatability', 'Three months of profit after costs.'],
     ['Replace the job', 'Six months of profit at or above your job’s take-home.']
   ];
+  // v170: the brief's 13 steps, mapped onto the 7 evidence gates above (gate = the stage index that proves it). Nothing new is stored.
+  const JOURNEY = [
+    ['Opportunity discovery', 0], ['Market research', 0], ['Customer discovery', 1], ['Demand validation', 2], ['Product definition', 2],
+    ['Product development', 3], ['First customers', 3], ['Revenue', 4], ['Profitability', 5], ['Distribution', 5], ['Growth', 6],
+    ['Operational independence', 7], ['Acquisitions', 8]
+  ];
+  // When to let an idea go, per gate: written so a no is a result, not a failure
+  const DROP = [
+    'None of your problems is painful enough that people already spend time or money on it.',
+    'After five conversations, nobody has the problem badly or does anything about it today.',
+    'Ten real asks and nobody commits, even with a fair price and a clear offer.',
+    'Commitments don’t turn into payment once the product is real.',
+    'Customers don’t come back or revenue doesn’t repeat for three months.',
+    'Profit stays out of reach at any price customers accept.',
+    'Profit plateaus well under your take-home for six months.'
+  ];
   const SKILLS = [['web', 'Building websites'], ['sheets', 'Spreadsheets and templates'], ['code', 'Coding / apps'], ['design', 'Design'], ['writing', 'Writing'],
     ['video', 'Video and social media'], ['lang', 'Speaking two languages'], ['sales', 'Talking to people / selling'], ['hands', 'Physical work and fixing things'], ['coach', 'Teaching or coaching']];
   // Rules of thumb, not market data. cap/diff/scale: 1 low – 3 high; speed: weeks to a first payment, roughly.
@@ -173,7 +189,7 @@
     const job = C && C.typical ? Math.round(C.typical * 26 / 12) : null;
     const conv = (f.evidence || []).filter((e) => e.kind === 'conversation').length, com = (f.evidence || []).filter((e) => e.kind === 'commitment').length;
     const R = K().opportunity(Object.assign({}, E, {conversations: conv, commitments: com, savings: C ? C.savingsTotal : null, hoursFree: f.hours || null, mobile: f.mobile === true, jobMonthly: job}));
-    const sm = el('summary'); sm.append(el('span', 'lo-meta', 'Opportunity check'), el('b', 'fo-amt', R.score == null ? 'Not checked yet' : R.score + ' / 100'), el('span', 'lo-meta', R.next)); w.append(sm);
+    const sm = el('summary'); sm.append(el('span', 'lo-meta', 'Opportunity check'), el('b', 'fo-amt', R.score == null ? 'Not checked yet' : R.score + ' / 100 · your fit, not a chance of success'), el('span', 'lo-meta', R.next)); w.append(sm);
     const put = (k, v) => { const all = Object.assign({}, f.eval || {}); all[fn.id] = Object.assign({}, E, {[k]: v}); save({eval: all}); };
     const q = (label, k, opts) => { const r = el('div', 'fo-oq'); r.append(el('span', '', label)); const c = el('div', 'pw-chips'); opts.forEach(([v, l]) => { const b = btn(l, 'pw-chip', () => put(k, E[k] === v ? null : v)); b.setAttribute('aria-pressed', String(E[k] === v)); c.append(b); }); r.append(c); return r; };
     const n = (label, k, ph) => { const r = el('div', 'fo-oq'); r.append(el('span', '', label)); const i = el('input', 'vt-in fo-num'); i.type = 'number'; i.inputMode = 'decimal'; i.placeholder = ph; if (E[k] != null) i.value = E[k]; i.addEventListener('change', () => put(k, i.value === '' ? null : +i.value)); r.append(i); return r; };
@@ -207,6 +223,15 @@
     const ol = el('ol', 'fo-st');
     STAGES.forEach(([name], i) => { const li = el('li', i < s ? 'is-done' : i === s ? 'is-now' : ''); li.append(el('i', 'pw-dot'), el('span', '', (i + 1) + '. ' + name)); ol.append(li); });
     w.append(ol);
+    // v170: why this gate, what moves it on, when to drop the idea, and the 13-step map
+    const why = el('div', 'fo-why');
+    why.append(el('p', '', [el('b', '', 'To move on: '), STAGES[s][1]].reduce((a, x) => (a.append(x), a), el('span'))),
+      el('p', '', [el('b', '', 'Drop the idea if: '), DROP[s]].reduce((a, x) => (a.append(x), a), el('span'))));
+    const jd = el('details', 'fo-map'), js = el('summary'); js.append('The whole journey · 13 steps'); jd.append(js);
+    const jl = el('ol', 'fo-jl');
+    JOURNEY.forEach(([n, g]) => { const st = g < s ? 'is-done' : g === s ? 'is-now' : ''; const li = el('li', st); li.append(el('span', '', n), el('small', '', g < STAGES.length ? 'proved at gate ' + (g + 1) : 'after the first company')); jl.append(li); });
+    jd.append(jl, el('p', 'pw-sub', 'Steps are done only when their gate has real evidence: people, commitments or money. An idea, a plan or research never moves a gate.'));
+    why.append(jd); w.append(why);
     // Stalled: no evidence for two weeks at an early stage means more doing, not more planning
     const lastEv = (f.evidence || []).map((e) => e.date).sort().pop();
     if (s <= 2 && lastEv && (Date.now() - K().parse(lastEv)) / 864e5 >= 14) w.append(el('p', 'ex-check', 'Nothing new in two weeks. Skip the research: one conversation or one written-down problem this week is the whole job.'));

@@ -329,3 +329,9 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 
 - Two panels under the Money chart, illustrative only (never written to Goals; remembered in `hq_sim_co` on the device). **From a company to you:** revenue, net margin, ownership, payout share, value multiple, personal tax (estimate) and the share invested → profit, your share, paid to you (before tax), after tax, kept in the company, your stake's value (retained profit is inside it, not added again). "Put $X a month into the plan" sets the Money sim's business amount (capped at its $20,000 limit).
 - **Three kinds of freedom** against one yearly cost (default: Goals yearly upkeep + living, `L.yearly` + `buy[].yearly`; editable): operational (owner path at Systemize or later, from `settings.founder.stage`), income (the company's after-tax payout), capital (needs `life ÷ (rate × (1 − invTax))` from the Goals assumptions; says when the Money plan reaches it). Classes `gq-co-`, `gq-fr-`.
+
+## Founder journey map (v171)
+
+- `founder.js`: under the seven gates, "To move on" (the gate's evidence) and "Drop the idea if" (`DROP`, one per gate), and a folded map of the brief's 13 steps (`JOURNEY`), each tied to the gate that proves it. Nothing new is stored. The opportunity score reads "your fit, not a chance of success".
+- Five research directions were added to `notes` as ideas with status `new`, marked as hypotheses with no customer evidence.
+- The freedom panel's classes are `gq-fdm-` (`.gq-fr` is the Collection's cost list).

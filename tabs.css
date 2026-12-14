@@ -1152,7 +1152,7 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 .course-pace.is-ok b { color: var(--green); }
 
 /* Simulator: from a company to you, three kinds of freedom (v169) */
-.gq-co, .gq-fr { padding: 22px 24px; }
+.gq-co, .gq-fdm { padding: 22px 24px; }
 .gq-co-ins { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; margin: 14px 0 18px; }
 .gq-co-in { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .gq-co-in > span { font-size: 12px; color: var(--muted); }
@@ -1167,22 +1167,35 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 .gq-co-r.is-dim b { color: var(--muted); }
 .gq-co-r small { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
 .gq-co > .gq-sm-chips { margin-top: 14px; }
-.gq-fr .gq-co-in { max-width: 260px; margin: 14px 0 6px; }
-.gq-fr-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 10px; }
-.gq-fr-r { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; align-content: start; }
-.gq-fr-r p, .gq-fr-r small { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--fg); }
-.gq-fr-r small { margin-top: 6px; font-size: 12px; color: var(--muted); }
-.gq-fr-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; }
-.gq-fr-r.is-ok .gq-fr-dot { background: var(--green); opacity: 1; }
-.gq-fr-r b { font-size: 14px; font-weight: 600; }
-.gq-fr-st { font-size: 12px; color: var(--muted); }
-.gq-fr-r.is-ok .gq-fr-st { color: var(--green); }
+.gq-fdm .gq-co-in { max-width: 260px; margin: 14px 0 6px; }
+.gq-fdm-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 10px; }
+.gq-fdm-r { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; align-items: center; align-content: start; }
+.gq-fdm-r p, .gq-fdm-r small { grid-column: 1 / -1; margin: 8px 0 0; font-size: 13px; line-height: 1.45; color: var(--fg); }
+.gq-fdm-r small { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.gq-fdm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .5; }
+.gq-fdm-r.is-ok .gq-fdm-dot { background: var(--green); opacity: 1; }
+.gq-fdm-r b { font-size: 14px; font-weight: 600; }
+.gq-fdm-st { font-size: 12px; color: var(--muted); }
+.gq-fdm-r.is-ok .gq-fdm-st { color: var(--green); }
 @media (max-width: 899px) {
-  .gq-co, .gq-fr { padding: 18px 16px; }
+  .gq-co, .gq-fdm { padding: 18px 16px; }
   .gq-co-ins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gq-co-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gq-co-r b { font-size: 20px; }
-  .gq-fr-rows { grid-template-columns: minmax(0, 1fr); }
-  .gq-fr .gq-co-in { max-width: none; }
+  .gq-fdm-rows { grid-template-columns: minmax(0, 1fr); }
+  .gq-fdm .gq-co-in { max-width: none; }
 }
-@media (prefers-reduced-motion: reduce) { .gq-co *, .gq-fr * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .gq-co *, .gq-fdm * { transition: none !important; } }
+
+/* Founder: why, drop rule, 13-step map (v170) */
+.fo-why { margin: 12px 0 4px; display: grid; gap: 6px; }
+.fo-why > p { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.fo-why > p b { color: var(--fg); font-weight: 600; }
+.fo-map { margin-top: 6px; }
+.fo-map summary { cursor: pointer; font-size: 13px; color: var(--amber); padding: 6px 0; min-height: 32px; }
+.fo-jl { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; counter-reset: fj; }
+.fo-jl li { counter-increment: fj; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.fo-jl li span::before { content: counter(fj) '. '; color: var(--muted); }
+.fo-jl li small { font-size: 11px; color: var(--muted); }
+.fo-jl li.is-done { opacity: .6; }
+.fo-jl li.is-now { border-color: var(--amber); }

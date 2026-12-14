@@ -1295,7 +1295,7 @@
       const keepCo = () => { try { localStorage.setItem('hq_sim_co', JSON.stringify(co)); } catch (e) { /* private mode */ } };
       const goalLife = (L.yearly || []).reduce((a, g) => a + (+g.cost || 0), 0) + (L.buy || []).reduce((a, g) => a + (+g.yearly || 0), 0);
       const gRate = +L.rate || 0.035, gNet = 1 - (+L.invTax || 0);
-      const coP = el('div', 'panel gq-co'), freeP = el('div', 'panel gq-fr');
+      const coP = el('div', 'panel gq-co'), freeP = el('div', 'panel gq-fdm');
       const num = (label, key, fmt, parse, step, hint) => {
         const w = el('label', 'gq-co-in'), i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.value = fmt(co[key]);
         i.addEventListener('change', () => { const v = parse(i.value); if (isFinite(v)) { co[key] = v; keepCo(); } i.value = fmt(co[key]); drawOwn(); });
@@ -1309,11 +1309,11 @@
       coP.append(el('div', 'gq-sm-h', ''), coIns, coFlow, coUse);
       coP.firstChild.append(el('h3', 'gq-h3', 'From a company to you'), el('span', 'gq-sm-hr', 'Illustrative. Doesn’t change your goals.'));
       const lifeIn = num('Your life, a year', 'life', (v) => money(v || goalLife), mIn, 0, co.life ? 'Your own figure' : 'From your Goals: yearly upkeep and living costs');
-      const frRows = el('div', 'gq-fr-rows');
+      const frRows = el('div', 'gq-fdm-rows');
       freeP.append(el('div', 'gq-sm-h', ''), lifeIn, frRows, el('p', 'gq-sm-how', 'Freedom here means the money can carry your life, not that it is guaranteed to. Returns, taxes and costs change.'));
       freeP.firstChild.append(el('h3', 'gq-h3', 'Three kinds of freedom'), el('span', 'gq-sm-hr', 'Against one yearly cost'));
       const ownRow = (k, v, sub, cls) => { const r = el('div', 'gq-co-r' + (cls ? ' ' + cls : '')); r.append(el('span', '', k), el('b', '', v)); if (sub) r.append(el('small', '', sub)); return r; };
-      const frRow = (name, ok, line, sub) => { const r = el('div', 'gq-fr-r ' + (ok ? 'is-ok' : 'is-not')); r.append(el('i', 'gq-fr-dot'), el('b', '', name), el('span', 'gq-fr-st', ok ? 'Yes' : 'Not yet'), el('p', '', line)); if (sub) r.append(el('small', '', sub)); return r; };
+      const frRow = (name, ok, line, sub) => { const r = el('div', 'gq-fdm-r ' + (ok ? 'is-ok' : 'is-not')); r.append(el('i', 'gq-fdm-dot'), el('b', '', name), el('span', 'gq-fdm-st', ok ? 'Yes' : 'Not yet'), el('p', '', line)); if (sub) r.append(el('small', '', sub)); return r; };
       var drawOwn = () => {
         const b = calc.bizEcon({revenue: co.rev, margin: co.margin, own: co.own, dist: co.dist, multiple: co.mult});
         const after = b.toYou * (1 - co.tax), toInvest = after * co.inv;
