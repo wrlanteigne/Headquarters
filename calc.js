@@ -63,7 +63,7 @@
     const unpaidWorked = unpaid(worked(shifts), pay);
     const byMonth = {};
     unpaidWorked.forEach((s) => { const k = payPeriod(s.date).pay.slice(0, 7); (byMonth[k] = byMonth[k] || []).push(s); });
-    Object.entries(byMonth).forEach(([k, v]) => jobRows.push({month: k, source: 'Meadow Park (after tax)', amount_cad: Math.round(estNet(v, shifts, pay) * 100) / 100, passive: false}));
+    Object.entries(byMonth).forEach(([k, v]) => jobRows.push({month: k, source: 'Meadow Park (after tax)', amount_cad: Math.round(estNet(v, shifts, pay) * 100) / 100, passive: false, est: true}));
     const allIncome = D.income.map((r) => ({...r, amount_cad: +r.amount_cad})).concat(jobRows);
     const inM = (rows, key) => rows.filter((r) => String(r[key]).slice(0, 7) === m);
     const thisMonthIncome = sum(inM(allIncome, 'month'), (r) => r.amount_cad);
@@ -72,7 +72,7 @@
     allIncome.forEach((r) => { const s = sources[r.source] = sources[r.source] || {source: r.source, this_month: 0, all_time: 0}; s.all_time += r.amount_cad; if (r.month === m) s.this_month += r.amount_cad; });
     const incomeBySource = Object.values(sources).sort((a, b) => b.this_month - a.this_month || b.all_time - a.all_time);
     const monthly = {};
-    allIncome.forEach((r) => { const o = monthly[r.month] = monthly[r.month] || {month: r.month, total: 0, passive: 0}; o.total += r.amount_cad; if (r.passive) o.passive += r.amount_cad; });
+    allIncome.forEach((r) => { const o = monthly[r.month] = monthly[r.month] || {month: r.month, total: 0, passive: 0, est: 0}; o.total += r.amount_cad; if (r.passive) o.passive += r.amount_cad; if (r.est) o.est += r.amount_cad; });
 
     // Business
     const businessMonth = sum(inM(D.income, 'month'), (r) => r.amount_cad);

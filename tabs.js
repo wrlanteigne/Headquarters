@@ -291,11 +291,11 @@
     const outFor = (m) => (D.expenses || []).filter((e) => e.type === 'recurring' || String(e.paid_on || e.month || '').slice(0, 7) === m).reduce((a, e) => a + (+e.amount_cad || 0), 0)
       + C.bizCosts.filter((c) => !c.once_month || c.once_month === m).reduce((a, c) => a + (+c.monthly || 0), 0);
     const io = [...new Set([...C.incomeMonthly.map((r) => r.month), ym])].filter((m) => m <= ym).sort().slice(-6)
-      .map((m) => { const inn = (C.incomeMonthly.find((r) => r.month === m) || {}).total || 0, out = outFor(m); return {m, inn, out, kept: inn - out}; });
+      .map((m) => { const im = C.incomeMonthly.find((r) => r.month === m) || {}, inn = im.total || 0, out = outFor(m); return {m, inn, out, kept: inn - out, est: im.est || 0}; });
     const cur = io[io.length - 1];
     const iop = el('div', 'panel lg tappable'); const ih = el('div', 'panel-h'); ih.append(el('h2', '', 'In vs out'), el('span', 'muted small', 'what you kept · tap for purchases')); iop.append(ih);
     const ik = el('div', 'io-now');
-    [['In this month', cur.inn, ''], ['Out', cur.out, ''], ['Kept', cur.kept, cur.kept < 0 ? 'neg' : 'pos']].forEach(([k, v, c]) => { const d = el('div', c); d.append(el('span', 'spot-k', k), el('b', 'spot-v', money(v))); ik.append(d); });
+    [['In this month', cur.inn, '', cur.est ? 'includes about ' + money(cur.est) + ' not paid yet (estimate)' : ''], ['Out', cur.out, '', ''], ['Kept', cur.kept, cur.kept < 0 ? 'neg' : 'pos', cur.est ? 'if the estimate holds' : '']].forEach(([k, v, c, sub]) => { const d = el('div', c); d.append(el('span', 'spot-k', k), el('b', 'spot-v', money(v))); if (sub) d.append(el('small', 'io-est', sub)); ik.append(d); });
     const iomax = Math.max(1, ...io.map((r) => Math.max(r.inn, r.out)));
     const iob = el('div', 'io-bars');
     io.forEach((r) => {
@@ -340,11 +340,27 @@
     const fun = el('div', 'panel lg'); const fh = el('div', 'panel-h'); fh.append(el('h2', '', 'Where this is going'), el('span', 'muted small', 'your numbers, played forward')); fun.append(fh);
     const fg = el('div', 'spots');
     tile('Your money’s pay', money(worth * DRAW / 365, 2), 'a day, if it were invested', openDay, '', fg);
-    tile('TFSA in 30 years', big(grow(30)), 'adding ' + money(tfsaAdd) + ' a payday', openGrow, '', fg);
+    tile('TFSA in 30 years', big(grow(30)), 'adding ' + money(tfsaAdd) + ' a payday · 7%, future dollars', openGrow, '', fg);
     tile('One shift', shift ? money(shift) : '—', cost(/911 Turbo S/) && shift ? 'her 911 is ' + Math.round(cost(/911 Turbo S/) / shift).toLocaleString('en-CA') + ' shifts' : 'take-home', openShift, '', fg);
-    tile('Doublings to ' + big(target), doubles.toFixed(1), 'money doubles about every 10 years at 7%', openDbl, '', fg);
+    tile('Doublings to ' + big(target), doubles.toFixed(1), 'at 7% a year before inflation, an assumption', openDbl, '', fg);
     fun.append(fg);
-    box.replaceChildren(p, iop, fun);
+    // ---------- Buckets (v172): the six jobs his money does. Balances only where a real account holds them; the rest say what's missing ----------
+    const bk = el('div', 'panel lg mb'); const bh = el('div', 'panel-h'); bh.append(el('h2', '', 'Buckets'), el('span', 'muted small', 'what each dollar is for')); bk.append(bh);
+    const g0 = (C.goals || [])[0], chk = acc.filter((a) => a.type === 'checking').reduce((a, x) => a + (+x.balance_cad || 0), 0);
+    const mvLeft = g0 ? g0.left : 0, mvMonths = g0 ? Math.max(1, Math.round((window.HQ_CALC.parse(g0.by) - new Date()) / 2629.8e6)) : 0, mvPlan = g0 ? g0.perPay * 26 / 12 : 0, mvNeed = mvMonths ? mvLeft / mvMonths : 0;
+    const spend = ((C.paySplit || []).find((r) => /^Spending/.test(r.bucket)) || {});
+    const B = [
+      ['Essentials', money(chk), 'Chequing, kept under the ' + money((window.HQ_CALC.G && window.HQ_CALC.G.CHECKING_CAP) || 750) + ' cap', ''],
+      ['Emergency reserve', 'Not set', 'No amount or account chosen yet. Decide how many months of costs it should hold.', 'is-gap'],
+      ['Business risk capital', 'Up to $500', 'Your figure. Not a separate account yet, and not part of your savings below.', 'is-gap'],
+      g0 && ['September 2027 move', money(g0.saved), money(g0.saved) + ' of ' + money(g0.target) + ' by ' + day(g0.by) + ' · needs about ' + money(Math.round(mvNeed / 10) * 10) + ' a month; your 60% share is about ' + money(Math.round(mvPlan / 10) * 10) + (mvPlan >= mvNeed ? ': on pace' : ': short'), mvPlan >= mvNeed ? 'is-ok' : 'is-short'],
+      ['Long-term investing', money(tfsa), 'TFSA · ' + ((window.HQ_CALC.G && window.HQ_CALC.G.SPLIT && window.HQ_CALC.G.SPLIT.tfsa) || 15) + '% of each cheque', ''],
+      ['Spending and experiences', spend.next || spend.last ? money(spend.next || spend.last) : '—', 'What’s left of the next cheque after the rest', '']
+    ].filter(Boolean);
+    const bg = el('div', 'bk-grid');
+    B.forEach(([k, v, sub, cls]) => { const d = el('div', 'bk ' + cls); d.append(el('span', 'spot-k', k), el('b', 'spot-v', v), el('small', '', sub)); bg.append(d); });
+    bk.append(bg);
+    box.replaceChildren(p, bk, iop, fun);
     if (window.HQ_DECK && window.HQ_DECK.countUp && !document.body.classList.contains('no-motion') && !box.dataset.counted) { box.dataset.counted = '1'; window.HQ_DECK.countUp(bigN, worth, money, 1100); }
 
     // ---------- Next payday: where the cheque goes, always visible ----------
