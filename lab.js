@@ -203,21 +203,30 @@
       placePins(withE);
     };
     // Pins: a photo (or a label) on the line at its year. Drag sideways to move, drop on the bin to remove, tap for its cost in time.
+    // (v175) Pins are kept and moved, not rebuilt: rebuilding removed the pin under the finger mid-drag, which ended the drag after one year.
     const placePins = (withE) => {
-      pins.replaceChildren(...st.drag.map((d) => {
-        const p = el('button', 'dr-pin' + (d.img ? ' has-img' : '')); p.type = 'button'; p.dataset.id = d.id;
-        if (d.img) { const im = el('img'); im.src = d.img; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.draggable = false; p.append(im); }
-        p.append(el('span', 'dr-pl', d.name + ' · ' + d.year));
+      const have = new Map([...pins.children].map((p) => [p.dataset.id, p]));
+      st.drag.forEach((d) => {
+        let p = have.get(d.id);
+        if (p && p._d !== d) { p.remove(); p = null; }
+        if (!p) {
+          p = el('button', 'dr-pin' + (d.img ? ' has-img' : '')); p.type = 'button'; p.dataset.id = d.id; p._d = d;
+          if (d.img) { const im = el('img'); im.src = d.img; im.alt = ''; im.referrerPolicy = 'no-referrer'; im.draggable = false; p.append(im); }
+          p.append(el('span', 'dr-pl'));
+          p.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); d.year = Math.max(X.Y0, Math.min(X.Y0 + YEARS, d.year + (e.key === 'ArrowRight' ? 1 : -1))); keep(); draw(); }
+            else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); st.drag = st.drag.filter((x) => x !== d); keep(); draw(); }
+          });
+          drag(p, d, false);
+          pins.append(p);
+        }
+        have.delete(d.id);
+        p.querySelector('.dr-pl').textContent = d.name + ' · ' + d.year;
         const k = X.toYear(d.year), pt = withE.reduce((a, x) => (Math.abs(x[0] - k) < Math.abs(a[0] - k) ? x : a), withE[0]);
         p.style.left = (G.Xp(k) / G.W * 100) + '%'; p.style.top = (G.Yp(pt[1]) / G.H * 100) + '%'; p.dataset.x = G.Xp(k) / G.W;
         p.setAttribute('aria-label', d.name + ' in ' + d.year + '. Drag or use the arrow keys to move it; Delete removes it');
-        p.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); d.year = Math.max(X.Y0, Math.min(X.Y0 + YEARS, d.year + (e.key === 'ArrowRight' ? 1 : -1))); keep(); draw(); const f = pins.querySelector('[data-id="' + d.id + '"]'); if (f) f.focus(); }
-          else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); st.drag = st.drag.filter((x) => x !== d); keep(); draw(); }
-        });
-        drag(p, d, false);
-        return p;
-      }));
+      });
+      have.forEach((p) => p.remove());
       // Pins close together climb in levels so none hides another (about 90px apart on screen)
       const w = stage.getBoundingClientRect().width || 900, lv = [];
       [...pins.children].sort((a, b) => a.dataset.x - b.dataset.x).forEach((p) => {
@@ -245,7 +254,7 @@
           }
         };
         const up = (ev) => {
-          node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up);
+          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
           panel.classList.remove('is-dragging'); if (ghost) ghost.remove(); bin.classList.remove('is-over');
           if (!moved) {
             if (isNew) { if (st.drag.length < 12) { st.drag.push({id: uid(), name: item.name, cost: item.cost || 0, pause: item.pause || 0, img: item.img || null, year: X.Y0 + 5}); keep(); draw(); } }
@@ -256,7 +265,7 @@
           if (!isNew && ev.clientY >= br.top - 10) st.drag = st.drag.filter((x) => x !== item);
           keep(); draw();
         };
-        node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
+        window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
       });
     };
     // Tap a pin: what it costs in time, and a remove button

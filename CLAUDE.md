@@ -354,3 +354,8 @@ Replaces the v165 Lab (Company, Life, Compare, Crash: he didn't like them; their
 
 - Restore point before the pass: v168, commit `eada424` (`git revert` the v169–v174 commits, newest first, then the normal release steps). Data added during the pass is additive only: profile fact `born`, five `notes` ideas, and the new `settings` keys `french`, `chapter` (created only when he uses them). Older versions ignore them.
 - Not verifiable from Claude's side: Mail and Calendar need his Google sign-in in the browser (pop-up), so their flows weren't exercised; push notifications on the iPhone.
+
+## Drag your future fix (v175)
+
+- Dragging a pin only moved it one year, then the drag died and the panel stayed in drag mode: every redraw rebuilt the pins, removing the pin under the finger. `placePins` now keeps pins by id and only moves/relabels them; drag move/up listen on `window`. Checked with mouse and touch (tray → line, pin sideways, pin → bin).
+- Subscriptions: ChatGPT Plus added to `costs` (`s2`, shared, C$31/mo estimated from US$20, same rate as Claude Pro was; confirm with card statement).
