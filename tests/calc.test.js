@@ -779,7 +779,7 @@ test('v184: sleep boss, gain pounds, walks, chests', () => {
   const E = C.xpEvents({today: '2026-03-10', days, quick: [{d: '2026-03-07', kind: 'walk', min: 30}]});
   assert.ok(E.some((e) => /Sleep boss/.test(e.text) && e.xp === 150));
   const g = E.find((e) => /lb on the scale/.test(e.text)); assert.equal(g.xp, 4 * 25, '136.7 → 140.2 lb: 137, 138, 139, 140');
-  assert.ok(E.some((e) => e.text === 'Walk 30 min'));
+  assert.ok(E.some((e) => e.text === 'Walk 30 min outside'));
   let chests = 0; for (let i = 0; i < 200; i++) if (C.chestFor({kind: 'body', date: '2026-01-01', text: 'x' + i})) chests++; assert.ok(chests > 20 && chests < 70, 'about one in five: ' + chests);
   assert.equal(C.parseQuick('walked 40 minutes')[0].kind, 'walk');
 });
@@ -802,6 +802,14 @@ test('private goal: +15 a kept day, a slip is the biggest loss (-30), a level is
   const E = C.xpEvents({today: '2026-03-08', privateDays: ['2026-03-02', '2026-03-02', '2026-03-03'], privateSlips: ['2026-03-03']});
   assert.equal(E.filter((e) => e.text === 'Private goal kept').length, 1); assert.equal(E.find((e) => /slipped/.test(e.text)).xp, -30);
   assert.equal(C.coins(E, []).earned - C.coins(E, []).loot, 1, 'a slip takes no coins');
+});
+test('outside and the quest jackpot', () => {
+  assert.equal(C.parseQuick('skied 3 hours')[0].kind, 'outdoor'); assert.equal(C.parseQuick('skied 3 hours')[0].min, 180);
+  assert.equal(C.coinFor({xp: 10, kind: 'outside', text: 'Walk 20 min outside'}), 2);
+  const days = []; for (let i = 2; i <= 8; i++) days.push('2026-03-0' + i);
+  const o = {today: '2026-03-10', days: days.map((d) => ({date: d, debrief_at: 'x'})), quick: days.map((d) => ({d, kind: 'walk'})), french: days.map((d) => ({d, m: 10}))};
+  const E = C.xpEvents(o); assert.ok(E.some((e) => /^Quest jackpot/.test(e.text) && e.date === '2026-03-08'));
+  assert.equal(C.coinFor(E.find((e) => /^Quest jackpot/.test(e.text))), 15);
 });
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

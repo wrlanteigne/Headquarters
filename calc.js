@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {privateDay: 15, privateSlip: -30, sauna: 5, hottub: 2, cold: 5, readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
+  const XP = {outdoor: 20, jackpot: 50, privateDay: 15, privateSlip: -30, sauna: 5, hottub: 2, cold: 5, readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1301,6 +1301,7 @@
       if (/\bsauna\b/.test(t)) { out.push({kind: 'sauna', min: minOf(t)}); if (!/hot ?tub|cold/.test(t)) return; }
       if (/\bhot ?tub\b/.test(t)) { out.push({kind: 'hottub', min: minOf(t)}); if (!/cold/.test(t)) return; }
       if (/\b(cold plunge|ice bath|cold shower)\b/.test(t)) { out.push({kind: 'cold', min: minOf(t)}); return; }
+      if (/\b(ski|skied|skiing|snowboard\w*|hike|hiked|hiking|snowshoe\w*)\b/.test(t)) { out.push({kind: 'outdoor', what: /ski/.test(t) ? 'Ski day' : /snowboard/.test(t) ? 'Snowboarding' : /snowshoe/.test(t) ? 'Snowshoeing' : 'Hike', min: minOf(t)}); return; }
       if (/\b(walk|walked|hike|hiked)\b/.test(t)) { out.push({kind: 'walk', min: minOf(t) || 20}); return; }
       if (/\b(skipp\w*|jump ?rope|rope)\b/.test(t)) { out.push({kind: 'rope', min: minOf(t) || 10}); return; }
       if (/\b(stretch\w*|mobility|yoga)\b/.test(t)) { out.push({kind: 'mobility', min: minOf(t)}); return; }
@@ -1319,7 +1320,7 @@
     });
     const rec = {}; (o.quick || []).filter((q) => ['sauna', 'hottub', 'cold'].includes(q.kind)).forEach((q) => { (rec[q.d] = rec[q.d] || new Set()).add(q.kind); });
     Object.keys(rec).forEach((d) => rec[d].forEach((k) => add(d, XP[k], k === 'sauna' ? 'Sauna' : k === 'hottub' ? 'Hot tub' : 'Cold plunge', 'health', 'health')));
-    (o.quick || []).forEach((q) => { if (q.kind === 'walk') add(q.d, XP.walk, 'Walk ' + (q.min || 20) + ' min', 'body', 'endurance'); });
+    (o.quick || []).forEach((q) => { if (q.kind === 'walk') add(q.d, XP.walk, 'Walk ' + (q.min || 20) + ' min outside', 'outside', 'endurance'); if (q.kind === 'outdoor') add(q.d, XP.outdoor, (q.what || 'Day outside') + (q.min ? ' ' + q.min + ' min' : ''), 'outside', 'endurance'); });
     (o.quick || []).forEach((q) => { if (q.kind === 'rope') add(q.d, Math.min(40, (q.min || 10) * 2), 'Skipping rope ' + (q.min || 10) + ' min', 'body', 'endurance'); });
     const sk = {}; (o.skin || []).forEach((r) => { sk[r.d] = (sk[r.d] || 0) + 1; }); Object.keys(sk).forEach((d) => add(d, Math.min(2, sk[d]) * XP.skin, 'Skincare' + (sk[d] > 1 ? ' (morning and night)' : ''), 'health', 'health'));
     (o.quick || []).forEach((q) => { if (q.kind === 'gym') add(q.d, XP.quickGym, 'Gym session' + (q.min ? ' ' + q.min + ' min' : '') + ' (quick log)', 'body', 'strength'); else if (q.kind === 'mobility') add(q.d, XP.mobility, 'Mobility (quick log)', 'body', 'endurance'); });
@@ -1419,7 +1420,9 @@
   function coinFor(e) {
     if (!(e.xp > 0) || e.kind === 'rest') return 0;
     if (e.kind === 'boss' || e.kind === 'goal' || /^Weekly (challenge|bounty)|^Co-op|^Daily quests|^Hard mode/.test(e.text)) return 3;
+    if (/^Quest jackpot/.test(e.text)) return 15;
     if (e.kind === 'body' && /^Lifted|^Ran|^Boxed|^Gym session/.test(e.text)) return 2;
+    if (e.kind === 'outside') return 2;
     if (e.kind === 'bonus') return 0; // combos, comebacks, double XP: XP only
     return 1;
   }
@@ -1517,6 +1520,7 @@
     weeks.forEach((wk) => {
       const c = weekCounts2(E, wk), B = bountyFor(o, wk), end = ymd(new Date(parse(wk).getTime() + 6 * 864e5));
       const lastDay = E.filter((e) => weekOf(e.date) === wk).map((e) => e.date).sort().pop();
+      const qd = new Set(E.filter((e) => e.text === 'Daily quests cleared' && weekOf(e.date) === wk).map((e) => e.date)); if (qd.size >= 7) add(end, XP.jackpot, 'Quest jackpot: all 7 days cleared', 'bonus', 'discipline');
       if (B.test(c)) add(lastDay, XP.bounty, 'Weekly bounty: ' + B.text, 'bonus', B.stat === 'brains' ? 'smarts' : B.stat);
       if ((o.coop || []).includes(wk)) add(end < (o.today || end) ? end : (o.today || end), XP.coop, 'Co-op quest done', 'bonus', 'social');
       if ((o.hard || []).includes(wk)) { const P = weeklyProgress(E, wk, 2); P.filter((p) => p.done).forEach(() => add(lastDay, XP.hard, 'Hard mode challenge', 'bonus', 'discipline')); }
@@ -1538,7 +1542,7 @@
     const has = (f) => (dayEvents || []).some(f);
     return [
       {id: 'check', label: 'Check in tonight', done: has((e) => e.text === 'Checked in')},
-      {id: 'body', label: 'Move your body: lift, run, box or mobility', done: has((e) => e.kind === 'body')},
+      {id: 'body', label: 'Move your body: lift, run, box, mobility or get outside', done: has((e) => e.kind === 'body' || e.kind === 'outside')},
       {id: 'brain', label: 'Train your brain: Economics or French', done: has((e) => e.kind === 'brain')}
     ];
   }
