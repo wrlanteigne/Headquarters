@@ -464,3 +464,13 @@ He finds HQ crowded when the same thing is said more than once. Rule from now on
 - **Goals › Next chapter.** Days left and the decisions only; the move fund (Money), Economics (School), French (French) and the company gate (Ideas) are no longer copied in.
 - **Life overview.** The date only; the shift and next session aren't restated above the cards.
 - **Level Up › Log.** No Whoop line (recovery is on the profile card).
+
+## Life game 4: fair, with ways out (v199)
+
+He felt "always in debt, a little rigged". Checked first from his real start (400–1,000 seeds): sensible play never went into debt; random picks did about half the time, because a few moves (kids, university, quitting for a weak business, buying a company, upgrading your life) wrecked monthly money without saying so, and there was no way back.
+
+- **Previews.** `calc.monthlyKept(st)` = pay + business after tax − loan − costs − student loan payment. Cards whose effect is certain (`PREVIEW`) carry `kept: [now, after]`, shown as "Each month: $A → $B" (red when it goes negative). The stats show "Each month" (today's numbers).
+- **Ways out.** `rescue` cards: Consolidate the debt (6% instead of 10%, needs a job; `st.debtRate`), Move back home, Sell things you don't use. When money is going backwards (`cash < 0` or monthly < 0), one card in the hand is always a way out (or Cut costs / Extra shifts).
+- **Realism fixes.** Tuition and a school-year shortfall (up to $10k/yr) go on a 0% student loan (`st.sloan`, Canada and BC student loans are interest-free), repaid over ~10 years after graduating. Kids +$800/mo after the Canada Child Benefit (estimate). His real savings start as the safety net (`X.bank`, savings accounts).
+- **Depth.** New moves: Find a mentor (skill +2, businesses close less often), Weekend gig work (+$7,200 that year), Rent out a room (own home, −$900/mo). Each year shows its money: pay, business, student loan in, living, student loan payments, setbacks and big costs, debt interest, and the year's total (`entry.flow`, `entry.interest`, `entry.loan`).
+- Balance (1,000 seeds, his real start, $1.5M target): an attentive player (random, but skips cards that go negative and takes a way out in debt) ends in debt 6% of runs, reaches freedom 34%; sensible play 0% debt, ~84% freedom.

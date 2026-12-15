@@ -56,7 +56,7 @@
     const st = load(), C = K(), tg = X.target();
     const age0 = X.born ? X.Y0 - X.born : 20, ageGuess = !X.born, pace = Math.max(100, X.paceNow || 300);
     const pay0 = Math.round(X.jobMonthly || pace + 1200), costs0 = Math.round(Math.max(300, pay0 * (1 - (X.saveShare || 0.5))));
-    const fresh = (seed) => C.gameStart(C.gameNew({seed, age: age0, cash: X.start, pay: pay0, costs: costs0, job: pace, target: tg.amount, mean: C.simRate(X.plan()), buys: X.buys}));
+    const fresh = (seed) => C.gameStart(C.gameNew({seed, age: age0, cash: X.start, reserve: X.bank || 0, pay: pay0, costs: costs0, job: pace, target: tg.amount, mean: C.simRate(X.plan()), buys: X.buys}));
     const wrap = el('div', 'lg-wrap'); host.append(wrap);
     const pctTo = (g) => Math.max(0, Math.min(100, (g.cash + g.reserve) / g.target * 100));
     const newSeed = () => (Math.floor(Math.random() * 4294967295) >>> 0) || 1;
@@ -96,7 +96,7 @@
       const p = el('div', 'panel lg-intro');
       p.append(el('p', 'gq-sm-eye', 'Life game'), el('h2', 'lg-h', 'Play your next 30 years.'),
         el('p', 'lg-p', 'Each round is a year. Pick one of four moves (or keep things as they are): trades, school, a business, buying a company, moving, a home, a family. Then life happens: layoffs, recessions, rent hikes, cars dying, clients who don’t pay, businesses that close, burnout, breakups, and sometimes a lucky break. Reach ' + tg.name + ' (' + big(tg.amount) + ') as young as you can.'),
-        el('p', 'lg-fine', 'You start where you are: age ' + age0 + (ageGuess ? ' (a guess: add your birth year in Settings › About you)' : '') + ', ' + money(X.start) + ' invested, about ' + money(pay0) + ' a month take-home and ' + money(costs0) + ' living costs. Today’s dollars. Markets average about ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year with recessions about once a decade. Setbacks hit your safety net first; debt costs 10% a year.'),
+        el('p', 'lg-fine', 'You start where you are: age ' + age0 + (ageGuess ? ' (a guess: add your birth year in Settings › About you)' : '') + ', ' + money(X.start) + ' invested, ' + money(X.bank || 0) + ' in savings as your safety net, about ' + money(pay0) + ' a month take-home and ' + money(costs0) + ' living costs. Today’s dollars. Markets average about ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year with recessions about once a decade. Setbacks hit your safety net first. Debt costs about 10% a year (6% if you consolidate); student loans are 0%, as in BC. Cards show what they do to your monthly money before you pick, and when money is going backwards one card is always a way out.'),
         el('p', 'lg-fine', 'Real numbers: business survival (StatCan/ISED: 63% of new firms last 5 years; the smallest lose 1 in 4 in year one), company prices (BizBuySell 2025: about 2.5–2.7× a year of cash flow), layoffs (StatCan: about 6% of workers a year, double in recessions), trade pay (WorkBC 2025: HVAC/refrigeration median $40/h). Everything else is an estimate. A game, not a forecast.'));
       p.append(btn('Start', 'btn primary lg-go', () => { st.game = fresh(newSeed()); keep(); draw(); }));
       if (st.best.length) {
@@ -125,10 +125,10 @@
       const fr = el('div', 'lg-stat lg-free'), bar = el('div', 'lg-bar'), fill = el('i'); fill.style.width = pctTo(g).toFixed(1) + '%'; bar.append(fill);
       fr.append(el('small', '', 'Toward ' + tg.name), bar, el('span', 'lg-pct', Math.round(pctTo(g)) + '%'));
       const last = g.log[g.log.length - 1], net = last ? last.net : null, b = g.biz;
-      s.append(cellS('Age', String(g.age), 'lg-age'), cellS(g.cash < 0 ? 'In debt' : 'Invested', big(g.cash), g.cash < 0 ? 'dn' : ''), cellS('Safety net', g.reserve ? money(g.reserve) : 'None', g.reserve ? '' : 'lg-dim'),
+      s.append(cellS('Age', String(g.age), 'lg-age'), cellS(g.cash < 0 ? 'In debt' : 'Invested', big(g.cash), g.cash < 0 ? 'dn' : '', g.cash < 0 ? 'costs ' + Math.round(g.debtRate * 100) + '% a year' + (g.sloan > 0 ? ' · student loan ' + big(g.sloan) + ' at 0%' : '') : g.sloan > 0 ? 'student loan ' + big(g.sloan) + ' at 0%' : ''), cellS('Safety net', g.reserve ? money(g.reserve) : 'None', g.reserve ? '' : 'lg-dim'),
         cellS('Work', g.pay ? money(g.pay) + '/mo' : '—', g.pay ? '' : 'lg-dim', C.careerLabel(g)), fr,
         cellS('Living costs', money(g.costs) + '/mo', '', {family: 'Living at home', rent: 'Renting', own: 'Own a place'}[g.home] + (g.kids.length ? ' · ' + g.kids.length + (g.kids.length === 1 ? ' kid' : ' kids') : '')),
-        cellS('Last year', net == null ? '—' : (net >= 0 ? '+' : '−') + big(Math.abs(net)), net != null && net < 0 ? 'dn' : net != null ? 'up' : 'lg-dim', 'kept after costs'),
+        (() => { const m = C.monthlyKept(g); return cellS('Each month', (m >= 0 ? '+' : '−') + money(Math.abs(m)), m < 0 ? 'dn' : 'up', m < 0 ? 'going backwards: pick a way out' : 'kept at today’s numbers'); })(),
         cellS('Business', b ? money(b.profit) + '/mo' : 'None', b ? '' : 'lg-dim', b ? ({service: 'Service', online: 'Online', software: 'Software', bought: 'Bought company'}[b.type] + (b.staff ? ' · ' + b.staff + ' staff' : '') + (b.loan ? ' · loan ' + money(b.loan) + '/mo' : '')) : ''),
         meter('Energy', g.energy, 100, 30), meter('People', g.people, 100, 30), meter('Skill', g.skill, 10, 0),
         cellS('Life', g.partner ? (g.married ? 'Married' : 'With partner') : 'Single', '', g.memories + (g.memories === 1 ? ' memory' : ' memories') + ' · ' + g.setbacks + ' setbacks'));
@@ -174,7 +174,10 @@
         line(last.card + (last.note ? ': ' + last.note : ''));
         (last.events || []).forEach((e) => line(e.t, e.bad ? 'dn lg-hit' : 'up'));
         if (!(last.events || []).length) line('A quiet year', 'lg-ev');
-        line((last.ret >= 0 ? 'Markets up ' : 'Markets down ') + Math.abs(Math.round(last.ret * 100)) + '%' + ' · you kept ' + (last.net >= 0 ? money(last.net) : '−' + money(-last.net)) + ' after living costs', last.ret >= 0 ? 'up' : 'dn');
+        line((last.ret >= 0 ? 'Markets up ' : 'Markets down ') + Math.abs(Math.round(last.ret * 100)) + '%', last.ret >= 0 ? 'up' : 'dn');
+        if (last.flow) { const f = last.flow, parts = [['Pay', f.pay], ['Business', f.biz], ['Student loan in', last.loan || 0], ['Living', -f.living], ['Student loan payments', -f.sloan], ['Setbacks and big costs', -f.hits], ['Debt interest', -(last.interest || 0)]].filter((x) => Math.round(x[1]));
+          const fl = el('div', 'lg-flow'); parts.forEach(([k, v]) => { const r = el('div', 'lg-fr' + (v < 0 ? ' dn' : '')); r.append(el('span', '', k), el('b', '', (v < 0 ? '−' : '+') + money(Math.abs(v)))); fl.append(r); });
+          const tot = parts.reduce((a, x) => a + x[1], 0), tr = el('div', 'lg-fr lg-ft' + (tot < 0 ? ' dn' : '')); tr.append(el('span', '', 'The year'), el('b', '', (tot < 0 ? '−' : '+') + money(Math.abs(tot)))); fl.append(tr); lines.append(fl); }
         r.append(lines); box.append(r);
       }
       if (!g.done) {
@@ -185,6 +188,8 @@
         g.hand.forEach((c, i) => {
           const b = el('button', 'lg-card' + (c.id === 'steady' ? ' lg-steady' : '')); b.type = 'button'; b.style.setProperty('--i', i);
           b.append(el('span', 'lg-ct', c.t), el('span', 'lg-cd', c.d));
+          if (c.kept) { const [a0, b0] = c.kept; b.append(el('span', 'lg-kept' + (b0 < 0 ? ' dn' : b0 < a0 ? ' lo' : ' up'), 'Each month: ' + (a0 < 0 ? '−' : '') + money(Math.abs(a0)) + ' → ' + (b0 < 0 ? '−' : '') + money(Math.abs(b0)))); }
+          if (c.rescue) b.classList.add('lg-rescue');
           b.addEventListener('click', () => { if (hand.classList.contains('is-busy')) return; hand.classList.add('is-busy'); b.classList.add('is-picked'); setTimeout(() => { st.game = C.gameStep(g, c.id); if (st.game.done) saveRun(st.game); keep(); draw(); }, still() ? 0 : 240); });
           hand.append(b);
         });

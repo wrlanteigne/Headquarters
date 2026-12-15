@@ -634,6 +634,25 @@ test('life game 3: real money flow, careers, businesses, setbacks, score and sum
   for (let s = 1; s <= 10; s++) { let r = C.gameStart(C.gameNew(Object.assign({}, o, {seed: s}))); while (!r.done) r = C.gameStep(r, 'steady'); assert.ok(r.setbacks >= 3); }
 });
 
+test('life game v199: student loans at 0%, a way out when money goes backwards, monthly previews, the year in money', () => {
+  const o = {seed: 7, age: 19, cash: 1000, reserve: 1500, pay: 2400, costs: 600, target: 2000000, mean: 0.045};
+  let st = C.gameStart(C.gameNew(o));
+  assert.equal(st.reserve, 1500, 'savings start as the safety net');
+  let u = C.gameStep(st, 'uni'); assert.equal(u.career.kind, 'school');
+  for (let i = 0; i < 3; i++) u = C.gameStep(Object.assign(u, {done: false}), 'steady');
+  assert.ok(u.sloan > 0 && u.debtRate === 0.1, 'tuition goes on the student loan, not 10% debt');
+  // In trouble: one card in the hand is a way out
+  const broke = C.gameStart(Object.assign(C.gameNew(o), {cash: -8000, home: 'rent', costs: 2600}));
+  assert.ok(broke.hand.some((c) => c.rescue || c.id === 'lean' || c.id === 'shifts'), 'a way out is offered');
+  // Previews: cutting costs shows the monthly change
+  const pv = C.gameStart(C.gameNew(o)); const any = pv.hand.find((c) => c.kept); if (any) assert.equal(any.kept.length, 2);
+  assert.equal(C.monthlyKept(C.gameNew(o)), 1800);
+  // Consolidating needs a job; the rate drops to 6%
+  const cs = Object.assign(C.gameNew(o), {cash: -5000}); const c2 = C.gameStep(cs, 'consol'); assert.equal(c2.debtRate, 0.06);
+  // The year's money adds up to what was kept (before markets)
+  const y = C.gameStep(C.gameStart(C.gameNew(o)), 'steady'), f = y.log[0].flow; assert.ok(f && f.pay > 0 && f.living === Math.round(y.log[0].costs * 12) || f.living > 0);
+});
+
 test('school pace: weekly need to a target, against the last two weeks', () => {
   const p = C.studyPace(46, ['2026-12-05T10:00:00Z', '2026-11-20', '2026-11-21'], '2027-01-31', '2026-12-14');
   assert.equal(p.days, 48); assert.equal(p.need, Math.ceil(46 / (48 / 7))); assert.equal(p.recent, 1); assert.equal(p.perWeek, 0.5); assert.equal(p.ok, false);

@@ -1377,7 +1377,7 @@
         const prof = ((ctx.D.settings || []).find((x) => x.key === 'profile') || {}).value || [];
         const bornF = Array.isArray(prof) ? prof.find((f) => /born|birth|age/i.test(f.k || '')) : null, bv = bornF ? String(bornF.v || '') : '';
         const by = (bv.match(/(19|20)\d\d/) || [])[0], ag = (bv.match(/^\s*(\d{1,2})\b/) || [])[1];
-        const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, saveShare: (SP.save + SP.tfsa) / 100, born: ageNow != null ? Y0 - ageNow : by ? +by : ag ? Y0 - +ag : 0,
+        const X = {Y0, M0, toYear, yearAt, monthAt, span, jobMonthly: perMo, saveShare: (SP.save + SP.tfsa) / 100, bank: (ctx.D.accounts || []).filter((a) => a.type === 'savings').reduce((a, x) => a + (+x.balance_cad || 0), 0), born: ageNow != null ? Y0 - ageNow : by ? +by : ag ? Y0 - +ag : 0,
           buys: (L.buy || []).filter((b) => b.cost > 0).map((b) => { const ph = buyPhoto(b); return {name: b.name || b.what, cost: b.cost, img: ph ? imgSrc(ph, 400) : null}; }).sort((a, b) => !!b.img - !!a.img), start, paceNow,
           shiftNet: C.job && C.job.nph ? Math.round(9 * C.job.nph / 5) * 5 : 0,
           plan: (o) => plan(o), target: () => T(), simState: () => simS,

@@ -1482,3 +1482,11 @@ b.is-win { color: var(--green); }
 @keyframes gm-spin { to { transform: rotate(360deg); } }
 @media (max-width: 899px) { .gm-av2 { width: 112px; height: 112px; } .gm-lvb { min-width: 30px; height: 30px; font-size: 15px; } .gm-qrings { width: 92px; height: 92px; } }
 @media (prefers-reduced-motion: reduce) { .gm-fig-body, .gm-fig-gl, .gm-fig-gr, .gm-fig-eye, .gm-fig-tail, .gm-fig-spark, .gm-rays, .gm > *, .gm-col > *, .gm-bar i, .gm-xp i { animation: none !important; } .gm-ring-p { transition: none; } }
+/* Life game v199: monthly previews, ways out, the year's money */
+.lg-kept { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--green); margin-top: auto; padding-top: 6px; }
+.lg-kept.lo { color: var(--amber); } .lg-kept.dn { color: var(--red); }
+.lg-card.lg-rescue { border-color: rgba(125, 184, 154, .55); }
+.lg-card.lg-rescue::before { content: 'Way out'; align-self: flex-start; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--green); }
+.lg-flow { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 18px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lg-fr { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; } .lg-fr span { color: var(--muted); } .lg-fr b { font-variant-numeric: tabular-nums; color: var(--green); font-weight: 600; } .lg-fr.dn b { color: var(--red); }
+.lg-fr.lg-ft { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 6px; } .lg-fr.lg-ft span { color: var(--fg); font-weight: 600; }
