@@ -601,16 +601,6 @@
     if (!still) { const f = el('div', 'gm-float', '+' + n(gain) + ' XP'); document.body.append(f); setTimeout(() => f.remove(), 1400); }
   }
 
-  // ---------- First open: a 3-step intro ----------
-  function intro(lv) {
-    const steps = [['Welcome to Level Up', 'Level ' + lv.level, 'This is you. Real things you do earn XP, and XP levels you up.'], ['Log in seconds', '🎙', 'Tap Log, say what you did or ate, and it’s counted.'], ['Every day', '3 quests', 'Check in, move your body, train your brain. Clear all three for bonus XP.'], ['No punishment', 'Never lose a level', 'A bad day can cost a little XP, never a level. Ready?']];
-    let i = 0; const o = el('div', 'gm-up gm-wrap'), box = el('div', 'gm-wrap-box'), dots = el('div', 'gm-wrap-dots');
-    const close = () => { o.remove(); store.set('hq_game_intro', 1); };
-    const show = () => { box.textContent = ''; const S = steps[i]; box.append(el('p', 'gm-up-k', S[0]), el('div', 'gm-wrap-big', S[1]), el('p', 'gm-up-s', S[2])); if (i === steps.length - 1) box.append(btn('Let’s play', 'btn primary', close)); dots.textContent = ''; steps.forEach((_, j) => dots.append(el('i', j === i ? 'on' : null))); };
-    o.addEventListener('click', (e) => { if (e.target.closest('.btn')) return; if (i < steps.length - 1) { i++; show(); } });
-    o.append(dots, box); document.body.append(o); show();
-  }
-
   // ---------- Player card: an image of your season to share ----------
   async function playerCard(run, events) {
     const st = state(), lv = run.lv, S = K().seasons(events, today()).current, sk = K().skillLevels(events).sort((a, b) => b.xp - a.xp).slice(0, 3);
@@ -721,7 +711,7 @@
   function settingsCard() {
     const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Game settings'));
     const t = (label, key, on) => { const b = btn(label + ': ' + (on ? 'on' : 'off'), 'gm-chip', () => save({[key]: !on})); b.setAttribute('aria-pressed', String(on)); return b; };
-    const r = el('div', 'gm-chips'); r.append(t('Sound', 'sound', st.sound !== false), t('Show on Today', 'onToday', st.onToday !== false), btn('Replay the intro', 'gm-chip', () => intro(K().levelOf(0))));
+    const r = el('div', 'gm-chips'); r.append(t('Sound', 'sound', st.sound !== false), t('Show on Today', 'onToday', st.onToday !== false));
     c.append(r); return c;
   }
   function draw() {
@@ -771,7 +761,6 @@
     }
     root.append(nav, grid);
     const seen = store.get('hq_game_seen');
-    if (vis && !store.get('hq_game_intro')) intro(lv);
     if (seen == null) store.set('hq_game_seen', lv.level);
     else if (lv.level > seen && vis) { store.set('hq_game_seen', lv.level); celebrate(lv); }
   }

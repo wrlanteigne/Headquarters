@@ -425,7 +425,7 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 
 - **Sections** (`.gm-nav`, remembered in `hq_game_view`): Home (profile, Log, today's quests, season, you vs last week, closest win), Quests (weekly challenges, missions, goals), Progress (skills, ranks, bosses, bests and badges, current form, gain tracker, boxing), Shop (shop, rewards, titles), Story (wraps, player card, game settings, your story, how XP works). Card headings are small uppercase labels.
 - **Game feel**: when total XP goes up while the tab is open, a short Web Audio chime, a vibration where supported, and a floating "+N XP" (`feel`). Sound can be turned off (`settings.game.sound`); reduced motion hides the float.
-- **Intro**: 4 slides on first open (`hq_game_intro`), replayable from Story › Game settings.
+- **Intro**: removed in v201 (he asked: open straight into the game, no welcome slides).
 - **Player card**: a 1080×1350 PNG drawn on a canvas (season rank, total XP, top lift ranks, run pace, top skills), shared through the share sheet or downloaded.
 - **Gain tracker**: weight in lb as an SVG line with his weight goal as a dashed line. +25 XP per new whole pound above his first weigh-in (`XP.pound`).
 - **Sleep boss**: a week with 5+ logged nights averaging 8 h = boss (+150 and loot). **Chests**: about one in five body entries pays 10–30 coins (`chestFor`). **Walks**: "walked 30 min" = +10.
