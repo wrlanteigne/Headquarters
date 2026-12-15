@@ -63,7 +63,7 @@
     const still = document.body.classList.contains('no-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const o = el('div', 'gm-up'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Level up');
     const box = el('div', 'gm-up-box');
-    box.append(el('p', 'gm-up-k', 'Level up'), el('div', 'gm-up-n', String(lv.level)), el('p', 'gm-up-r', lv.rank), el('p', 'gm-up-s', n(lv.need) + ' XP to level ' + (lv.level + 1)));
+    box.append(el('p', 'gm-up-k', 'Level up'), el('div', 'gm-up-n', String(lv.level)), el('p', 'gm-up-r', lv.rank), el('p', 'gm-up-s', 'Next: ' + n(lv.need) + ' XP and a new trial'));
     const unlocked = state().rewards.filter((r) => !r.got && +r.level <= lv.level);
     if (unlocked.length) box.append(el('p', 'gm-up-s', 'Unlocked: ' + unlocked.map((r) => r.what).join(', ')));
     const close = () => o.remove();
@@ -73,6 +73,17 @@
     o.addEventListener('click', (e) => { if (e.target === o) close(); });
     document.addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc); } });
     document.body.append(o);
+  }
+
+
+  // The level trial: what's left to unlock the next level
+  function trialBox(lv) {
+    const b = el('div', 'gm-trial' + (lv.ready ? ' is-ready' : ''));
+    b.append(el('span', 'gm-trial-k', 'Level ' + (lv.level + 1) + ' trial'));
+    const g = el('div', 'gm-trial-g');
+    lv.trial.forEach((r) => { const x = el('span', 'gm-trial-i' + (r.done ? ' is-done' : '')); x.append(el('b', null, (r.done ? '✓ ' : '') + Math.min(r.have, r.need) + '/' + r.need), document.createTextNode(' ' + r.label)); g.append(x); });
+    b.append(g);
+    return b;
   }
 
   // ---------- Sections ----------
@@ -100,7 +111,8 @@
     h.append(sr);
     const bar = el('div', 'gm-xp'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(lv.need)); bar.setAttribute('aria-valuenow', String(lv.into)); bar.setAttribute('aria-label', 'XP to the next level');
     const fill = el('i'); fill.style.width = Math.round(lv.pct * 100) + '%'; bar.append(fill);
-    h.append(bar, el('p', 'gm-meta', n(lv.into) + ' / ' + n(lv.need) + ' XP · ' + n(lv.to - run.total) + ' to level ' + (lv.level + 1)));
+    h.append(bar, el('p', 'gm-meta', lv.ready ? 'XP full: finish the trial to reach level ' + (lv.level + 1) + (lv.banked ? ' (' + n(lv.banked) + ' XP banked)' : '') : n(lv.into) + ' / ' + n(lv.need) + ' XP · ' + n(lv.to - run.total) + ' to level ' + (lv.level + 1)));
+    h.append(trialBox(lv));
     // Boss fight
     const boss = st.boss, bx = el('div', 'gm-boss');
     if (boss && boss.date) {
@@ -504,7 +516,7 @@
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
     rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Private goal kept', X.privateDay], ['Private goal slipped (never costs a level or coins)', X.privateSlip], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Phone away, per full hour (1 coin; up to ' + X.phoneCap + ' a day)', X.phoneHour], ['Walk outside (2 coins)', X.walk], ['Ski day, hike or snowshoe (2 coins)', X.outdoor], ['All 7 daily quests in a week (15 coins)', X.jackpot], ['Sauna or cold plunge (once a day each)', X.sauna], ['Hot tub', X.hottub], ['4 saunas in a week', 30], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
-    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
+    d.append(el('p', 'gm-small', 'Levels need more than XP: each one has a trial (some lifts, cardio, mind work and check-ins since your last level-up), so one thing can’t be farmed. Extra XP banks until the trial is done. Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
     return d;
   }
 
@@ -584,6 +596,7 @@
     const top = el('div', 'gm-mini-t'); top.append(el('b', null, 'Lv ' + lv.level), el('span', null, lv.rank), el('span', 'gm-mini-x' + (tx < 0 ? ' is-neg' : ''), (tx >= 0 ? '+' : '') + tx + ' XP today'));
     const bar = el('div', 'gm-xp'); const f = el('i'); f.style.width = Math.round(lv.pct * 100) + '%'; bar.append(f);
     const q = el('div', 'gm-mini-q'); Q.forEach((x) => q.append(el('span', x.done ? 'is-done' : null, (x.done ? '✓ ' : '○ ') + x.label.split(':')[0])));
+    if (lv.ready) { const left = lv.trial.filter((r) => !r.done).map((r) => (r.need - r.have) + ' ' + r.label.toLowerCase()); q.prepend(el('span', 'gm-mini-tr', 'Trial left: ' + left.join(', '))); }
     c.append(top, bar, q); c.addEventListener('click', () => { const b = document.querySelector('.tab[data-tab="game"]'); if (b) b.click(); });
     host.append(c);
   }

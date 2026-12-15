@@ -1435,3 +1435,10 @@ b.is-win { color: var(--green); }
 .gm-ev > span:nth-child(2) { flex: 1; } .gm-ev-c { flex: none; color: var(--amber); font-size: 12px; font-weight: 700; }
 .gm-owned { color: var(--green); font-weight: 700; font-size: 13px; } .gm-shop-r.is-owned .gm-rw-w { color: var(--muted); } .gm-once { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 .gm-phone-t { font: 600 34px/1.1 ui-serif, Georgia, serif; color: var(--amber); margin: 8px 0 2px; } .gm-phone .btn { margin-top: 10px; margin-right: 8px; }
+.gm-trial { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 12px; }
+.gm-trial.is-ready { border-color: var(--amber); }
+.gm-trial-k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--muted); }
+.gm-trial.is-ready .gm-trial-k { color: var(--amber); }
+.gm-trial-g { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.gm-trial-i b { color: var(--fg); } .gm-trial-i.is-done, .gm-trial-i.is-done b { color: var(--green); }
+.gm-mini-tr { color: var(--amber); width: 100%; }

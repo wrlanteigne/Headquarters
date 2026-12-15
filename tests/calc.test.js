@@ -679,7 +679,8 @@ test('xpEvents: real things earn XP, misses and phone over limit cost a little',
   assert.ok(!E.some((e) => e.date > '2026-01-07'), 'nothing from the future');
 });
 test('xpRun: never drops below the highest level reached', () => {
-  const ev = [{date: '2026-01-01', xp: 160}, {date: '2026-01-02', xp: -50}, {date: '2026-01-03', xp: 20}];
+  const g = (d) => [{date: d, xp: 0, kind: 'body', skill: 'strength', text: 'Lifted'}, {date: d, xp: 0, kind: 'body', text: 'Ran 20 min'}, {date: d, xp: 0, kind: 'brain', text: 'French'}, {date: d, xp: 0, text: 'Checked in'}];
+  const ev = [...g('2025-12-30'), ...g('2025-12-31'), {date: '2026-01-01', xp: 160}, {date: '2026-01-02', xp: -50}, {date: '2026-01-03', xp: 20}];
   const r = C.xpRun(ev);
   assert.equal(r.lv.level, 2); assert.equal(r.total, 170, 'the -50 day stops at the level 2 floor (150), then +20');
   assert.deepEqual(r.ups, [{date: '2026-01-01', level: 2}]);
@@ -727,7 +728,7 @@ test('wrap: a month in numbers, levels gained, best day', () => {
   const ev = [{date: '2026-11-30', xp: 100, text: 'Lifted'}, {date: '2026-12-02', xp: 50, text: 'Lifted: Upper A', skill: 'strength', kind: 'body'}, {date: '2026-12-02', xp: 20, text: 'French 20 min', skill: 'french', kind: 'brain'}, {date: '2026-12-05', xp: 150, text: 'Boss defeated: Bench record', skill: 'strength', kind: 'boss'}, {date: '2027-01-01', xp: 10, text: 'Checked in'}];
   const w = C.wrap(ev, '2026-12-01', '2027-01-01', {});
   assert.equal(w.xp, 220); assert.equal(w.lifts, 1); assert.equal(w.frenchMin, 20); assert.deepEqual(w.bosses, ['Bench record']);
-  assert.equal(w.levelFrom, 1); assert.equal(w.levelTo, 2); assert.equal(w.bestDay.date, '2026-12-05'); assert.equal(w.topSkill, 'Strength'); assert.equal(w.activeDays, 2);
+  assert.equal(w.levelFrom, 1); assert.equal(w.levelTo, 1, 'XP alone does not pass a level trial'); assert.equal(w.bestDay.date, '2026-12-05'); assert.equal(w.topSkill, 'Strength'); assert.equal(w.activeDays, 2);
 });
 test('personal goals: pace, lift, weight; reached only on or after the day set; +200 XP', () => {
   const o = {today: '2026-02-01', workouts: [{date: '2026-01-02', kind: 'cardio', minutes: 30, km: 5}, {date: '2026-01-10', kind: 'cardio', minutes: 26, km: 5.2},
@@ -816,6 +817,13 @@ test('phone-free hours: 5 XP and 1 coin a full hour, up to 6 a day', () => {
   const E = C.xpEvents({today: '2026-03-10', phonefree: [{d: '2026-03-02', min: 90}, {d: '2026-03-02', min: 50}, {d: '2026-03-03', min: 600}]});
   const a = E.find((e) => e.date === '2026-03-02' && e.kind === 'phone'), b = E.find((e) => e.date === '2026-03-03' && e.kind === 'phone');
   assert.equal(a.xp, 10); assert.equal(C.coinFor(a), 2); assert.equal(b.xp, 30); assert.equal(C.coinFor(b), 6);
+});
+test('level trials: XP alone cannot level up; the trial unlocks it and extra XP banks', () => {
+  const sauna = []; for (let i = 1; i <= 28; i++) sauna.push({date: '2026-02-' + String(i).padStart(2, '0'), xp: 50, kind: 'health', text: 'Sauna'});
+  const r = C.xpRun(sauna); assert.equal(r.lv.level, 1, 'only saunas: stuck at level 1'); assert.ok(r.lv.ready); assert.equal(r.lv.banked, 1400 - 150);
+  const mix = sauna.concat([{date: '2026-03-01', xp: 0, kind: 'body', skill: 'strength', text: 'Lifted'}, {date: '2026-03-02', xp: 0, kind: 'body', skill: 'strength', text: 'Lifted'}, {date: '2026-03-02', xp: 0, kind: 'body', text: 'Boxed 20 min'}, {date: '2026-03-03', xp: 0, kind: 'brain', text: 'French 10 min'}, {date: '2026-03-04', xp: 0, kind: 'brain', text: 'Read 10 min'}, {date: '2026-03-04', xp: 0, text: 'Checked in'}, {date: '2026-03-05', xp: 0, text: 'Checked in'}]);
+  const m = C.xpRun(mix); assert.equal(m.lv.level, 2, 'one level per finished trial'); assert.equal(m.ups[0].date, '2026-03-05');
+  assert.equal(C.trialFor(5).find((x) => x.id === 'lift').need, 3);
 });
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

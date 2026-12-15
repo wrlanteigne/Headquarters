@@ -1547,7 +1547,7 @@
     return [
       {id: 'check', label: 'Check in tonight', done: has((e) => e.text === 'Checked in')},
       {id: 'body', label: 'Move your body: lift, run, box, mobility or get outside', done: has((e) => e.kind === 'body' || e.kind === 'outside')},
-      {id: 'brain', label: 'Train your brain: Economics or French', done: has((e) => e.kind === 'brain')}
+      {id: 'brain', label: 'Train your brain: French, reading or Economics', done: has((e) => e.kind === 'brain')}
     ];
   }
   function weeklyProgress(events, week, mult) {
@@ -1560,17 +1560,26 @@
     return SKILLS.map(([id, label]) => Object.assign({id, label}, skillOf(Math.max(0, t[id] || 0))));
   }
   // Runs the events day by day: total, the floor (start of the highest level reached), XP per day and per week
+  // Level trials (v196, his rule): XP alone can't level him up. To go from level L to L+1 he also needs, since his
+  // last level-up, enough of each kind of real work: lifts, cardio (run, boxing, rope), mind (French, reading,
+  // Economics, meditation) and check-ins. Targets grow every few levels. Extra XP banks until the trial is done.
+  const TRIAL = [['lift', 'Lifts', 2, 4, (e) => e.skill === 'strength' && e.kind === 'body'], ['cardio', 'Runs, boxing or rope', 1, 6, (e) => /^Ran|^Boxed|^Skipping rope/.test(e.text)], ['mind', 'French, reading or Economics', 2, 4, (e) => e.kind === 'brain'], ['check', 'Check-ins', 2, 4, (e) => e.text === 'Checked in']];
+  function trialFor(L) { return TRIAL.map(([id, label, base, every]) => ({id, label, need: base + Math.floor((L - 1) / every)})); }
   function xpRun(events) {
-    let total = 0, best = 0; const byDay = {}, byWeek = {}, ups = [];
+    let total = 0, best = 0, level = 1, cnt = {}; const byDay = {}, byWeek = {}, ups = [];
     const days = [...new Set(events.map((e) => e.date))].sort();
+    const met = () => trialFor(level).every((r) => (cnt[r.id] || 0) >= r.need);
     days.forEach((d) => {
-      const dayXp = events.filter((e) => e.date === d).reduce((t, e) => t + e.xp, 0);
-      const before = levelOf(total).level, floor = lvStart(levelOf(best).level);
-      total = Math.max(floor, total + dayXp); best = Math.max(best, total);
+      const E = events.filter((e) => e.date === d), dayXp = E.reduce((t, e) => t + e.xp, 0);
+      E.forEach((e) => TRIAL.forEach(([id, , , , f]) => { if (f(e)) cnt[id] = (cnt[id] || 0) + 1; }));
+      total = Math.max(lvStart(level), total + dayXp); best = Math.max(best, total);
       byDay[d] = dayXp; const w = weekOf(d); byWeek[w] = (byWeek[w] || 0) + dayXp;
-      const after = levelOf(total).level; if (after > before) ups.push({date: d, level: after});
+      while (total >= lvStart(level + 1) && met()) { level++; ups.push({date: d, level}); cnt = {}; }
     });
-    return {total, byDay, byWeek, ups, lv: levelOf(total)};
+    const from = lvStart(level), to = lvStart(level + 1), rank = RANKS.filter((r) => r[0] <= level).pop()[1];
+    const trial = trialFor(level).map((r) => Object.assign(r, {have: cnt[r.id] || 0, done: (cnt[r.id] || 0) >= r.need}));
+    const lv = {level, rank, from, to, into: Math.min(total, to) - from, need: to - from, pct: Math.min(1, (total - from) / (to - from)), ready: total >= to, banked: Math.max(0, total - to), trial};
+    return {total, byDay, byWeek, ups, lv};
   }
   // BitLife-style bars, 0–100, from the last 14 days
   function lifeStats(o) {
@@ -1634,5 +1643,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank, parseQuick, dayEvent, bountyFor, weekCounts2, streak, titles, lootFor, chestFor, coinFor, hash};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank, parseQuick, dayEvent, bountyFor, weekCounts2, streak, titles, lootFor, chestFor, coinFor, hash, TRIAL, trialFor};
 })();
