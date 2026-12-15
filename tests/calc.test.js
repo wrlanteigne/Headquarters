@@ -708,8 +708,8 @@ test('coins and day-off passes: a pass removes that day\'s losses', () => {
   const o = {today: '2026-01-07', target: 60, days: [{date: '2026-01-05', commitments: [{status: 'missed'}], screen_social_min: 200}]};
   assert.equal(C.xpEvents(o).filter((e) => e.xp < 0).length, 2);
   assert.equal(C.xpEvents(Object.assign({passes: ['2026-01-05']}, o)).filter((e) => e.xp < 0).length, 0);
-  const c = C.coins([{xp: 55}, {xp: -10}, {xp: 50}], [{coins: 3}]);
-  assert.equal(c.earned, 10); assert.equal(c.left, 7);
+  const c = C.coins([{xp: 55, kind: 'brain', text: 'French 20 min'}, {xp: -10, kind: 'loss', text: 'x'}, {xp: 50, kind: 'body', text: 'Lifted: Upper A', date: '2026-01-01'}, {xp: 30, kind: 'bonus', text: 'Daily quests cleared'}, {xp: 24, kind: 'bonus', text: 'Combo ×1.2'}], [{coins: 3}]);
+  assert.equal(c.earned - c.loot, 1 + 2 + 3, '1 a thing, 2 a session, 3 a big one, nothing for losses or combos'); assert.equal(c.left, c.earned - 3);
 });
 test('skills and boxing rank', () => {
   assert.equal(C.skillOf(49).level, 1); assert.equal(C.skillOf(50).level, 2);
@@ -772,7 +772,7 @@ test('v183 layers: combo, comeback, whoop sleep score, skin, rope, streak with s
 test('v183 events are fixed by the date, loot is 25 to 100', () => {
   assert.deepEqual(C.dayEvent('2026-05-05'), C.dayEvent('2026-05-05'));
   let n = 0; for (let i = 1; i <= 28; i++) if (C.dayEvent('2026-02-' + String(i).padStart(2, '0'))) n++; assert.ok(n >= 1 && n <= 10, 'about one day in seven: ' + n);
-  const l = C.lootFor({date: '2026-01-01', text: 'x'}); assert.ok(l >= 25 && l <= 100);
+  const l = C.lootFor({date: '2026-01-01', text: 'x'}); assert.ok(l >= 2 && l <= 5);
 });
 test('v184: sleep boss, gain pounds, walks, chests', () => {
   const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06'].map((d, i) => ({date: d, bed: '22:30', wake: '06:45', weight_kg: i === 0 ? 62 : i === 4 ? 63.6 : null}));

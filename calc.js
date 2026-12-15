@@ -1402,12 +1402,21 @@
     return B;
   }
   // Coins: 1 for every 10 XP earned (losses don't take coins), minus what he spent in the shop
-  function lootFor(e) { return 25 + hash('loot:' + e.date + e.text) % 76; }
-  // Chest after a workout, run, boxing or rope session: about one in five, 10–30 coins, fixed by the entry itself
-  function chestFor(e) { if (e.kind !== 'body') return 0; const h = hash('chest:' + e.date + e.text); return h % 5 === 0 ? 10 + (h >>> 4) % 21 : 0; }
+  function lootFor(e) { return 2 + hash('loot:' + e.date + e.text) % 4; } // 2–5 coins
+  // Chest after a workout, run, boxing or rope session: about one in five, 1–3 coins, fixed by the entry itself
+  function chestFor(e) { if (e.kind !== 'body') return 0; const h = hash('chest:' + e.date + e.text); return h % 5 === 0 ? 1 + (h >>> 4) % 3 : 0; }
+  // Coins (v186, his rule): 1 for every completed thing, 2 for a training session, 3 for a big one (boss, goal,
+  // weekly challenge, bounty, co-op, all daily quests). Losses never take coins. A normal good week ≈ 50 = a day off.
+  function coinFor(e) {
+    if (!(e.xp > 0) || e.kind === 'rest') return 0;
+    if (e.kind === 'boss' || e.kind === 'goal' || /^Weekly (challenge|bounty)|^Co-op|^Daily quests|^Hard mode/.test(e.text)) return 3;
+    if (e.kind === 'body' && /^Lifted|^Ran|^Boxed|^Gym session/.test(e.text)) return 2;
+    if (e.kind === 'bonus') return 0; // combos, comebacks, double XP: XP only
+    return 1;
+  }
   function coins(events, spent) {
     const loot = events.filter((e) => e.kind === 'boss').reduce((t, e) => t + lootFor(e), 0) + events.reduce((t, e) => t + chestFor(e), 0);
-    const earned = Math.floor(events.filter((e) => e.xp > 0).reduce((t, e) => t + e.xp, 0) / 10) + loot, used = (spent || []).reduce((t, x) => t + (+x.coins || 0), 0);
+    const earned = events.reduce((t, e) => t + coinFor(e), 0) + loot, used = (spent || []).reduce((t, x) => t + (+x.coins || 0), 0);
     return {earned, used, left: earned - used, loot};
   }
 
@@ -1430,7 +1439,7 @@
     const len = (S) => S.days || Math.max(30, Math.round((parse(S.to) - parse(S.n === 1 ? firstDay : S.from)) / 864e5));
     const sum = (S) => events.filter((e) => e.date >= S.from && e.date < S.to).reduce((t, e) => t + e.xp, 0);
     const past = [];
-    if (cur.n > 1) { let d = firstDay; const seen = {}; while (d < cur.from) { const S = seasonOf(d); if (!seen[S.n]) { seen[S.n] = 1; const xp = sum(S), T = seasonTier(xp, len(S)); past.push(Object.assign({name: S.name, xp, coins: T.tier >= 0 ? 50 * (T.tier + 1) : 0}, T)); } d = S.to; } }
+    if (cur.n > 1) { let d = firstDay; const seen = {}; while (d < cur.from) { const S = seasonOf(d); if (!seen[S.n]) { seen[S.n] = 1; const xp = sum(S), T = seasonTier(xp, len(S)); past.push(Object.assign({name: S.name, xp, coins: T.tier >= 0 ? 5 * (T.tier + 1) : 0}, T)); } d = S.to; } }
     const xp = sum(cur), T = seasonTier(xp, len(cur));
     return {current: Object.assign({name: cur.name, xp, daysLeft: daysUntil(cur.to, today), ends: cur.to}, T), past, coins: past.reduce((t, x) => t + x.coins, 0)};
   }
@@ -1608,5 +1617,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank, parseQuick, dayEvent, bountyFor, weekCounts2, streak, titles, lootFor, chestFor, hash};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank, parseQuick, dayEvent, bountyFor, weekCounts2, streak, titles, lootFor, chestFor, coinFor, hash};
 })();

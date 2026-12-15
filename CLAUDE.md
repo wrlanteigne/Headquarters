@@ -440,3 +440,8 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 - Home-screen shortcut (long-press the HQ icon): `manifest.webmanifest` `shortcuts` → `./?tab=game`.
 - The morning reminder reads "New day, new XP" and mentions the 3 quests (same timing and checks as before).
 - **Mind** (v185, he asked): a sixth section (Home · Quests · Body · Mind · Shop · Story; "Progress" is now "Body"). Reading (`settings.game.reads = [{d, min, pages, book}]`: 1 XP a minute or 2 a page, max 40 a day), meditation and journaling (`settings.game.mind`, +10 each), all in the new **Mind** skill; French (French skill) and Economics (Smarts) count toward "Mind this week". `parseQuick` reads "read 20 pages of …", "meditated 10 min", "journaled"; French reading stays French. Title Bookworm (300 min read); the brains bounty counts reading too.
+
+## Coins rebalanced (v186, his rule)
+
+- `calc.coinFor(e)`: 1 coin for each completed thing, 2 for a training session (lift, run, boxing, quick gym), 3 for a big one (boss, goal, weekly challenge, bounty, co-op, hard mode, all three daily quests). Combos, comebacks and event bonuses are XP only; losses never take coins. Boss loot 2–5, chests 1–3, ranked seasons 5–30.
+- Prices: day off pass 50 (about a normal good week), streak shield 20, starter shop 20–150. The feed shows the coins next to each line.

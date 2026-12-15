@@ -15,7 +15,7 @@
   let ctx = null;
   const set = (k) => { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === k); return (s && s.value) || null; };
   // Starter treats until he edits the shop (made-up prices in coins, his to change)
-  const STARTER = [{id: 'h1', what: 'Weighted skipping rope', coins: 600}, {id: 'h2', what: 'A new skincare product', coins: 400}, {id: 'h3', what: 'Massage or sauna session', coins: 500}, {id: 'h4', what: 'New lifting gloves or wraps', coins: 450}, {id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 300, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 200}, {id: 'd4', what: 'Sleep in, no alarm', coins: 120}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 100}];
+  const STARTER = [{id: 'h1', what: 'Weighted skipping rope', coins: 150}, {id: 'h2', what: 'A new skincare product', coins: 100}, {id: 'h3', what: 'Massage or sauna session', coins: 120}, {id: 'h4', what: 'New lifting gloves or wraps', coins: 110}, {id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 80, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 40}, {id: 'd4', what: 'Sleep in, no alarm', coins: 25}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 20}];
   const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null, sound: true, onToday: true, reads: [], mind: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
   const today = () => K().ymd(new Date());
   const fmtDay = (d) => K().parse(d).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
@@ -138,7 +138,7 @@
     const m = el('div', 'gm-lift-m'); m.append(el('b', null, n(cur.xp) + ' season XP'), el('span', 'gm-small', cur.next ? n(cur.next.xp - cur.xp) + ' XP to ' + cur.next.rank : 'Champion this season')); row.append(m); c.append(row);
     const prevNeed = cur.tier >= 0 ? (cur.next ? cur.next.xp : cur.xp) : (cur.next ? cur.next.xp : 1);
     const b = el('div', 'gm-bar is-mid'); const f = el('i'); f.style.width = Math.min(100, Math.round(cur.xp / prevNeed * 100)) + '%'; b.append(f); c.append(b);
-    c.append(el('p', 'gm-small', 'Finish ranked for 50–300 coins. Seasons reset; your level never does.'));
+    c.append(el('p', 'gm-small', 'Finish ranked for 5–30 coins. Seasons reset; your level never does.'));
     if (S.past.length) { c.append(el('p', 'gm-small gm-sub', 'Past seasons')); S.past.slice().reverse().forEach((p) => c.append(el('p', 'gm-won', p.name + ' · ' + p.rank + ' · ' + n(p.xp) + ' XP' + (p.coins ? ' · ◎ ' + p.coins : '')))); }
     return c;
   }
@@ -378,22 +378,22 @@
     const last = st.boxing.slice(-3).reverse(); last.forEach((r) => { const row = el('div', 'gm-rw'); row.append(el('span', 'gm-rw-l', fmtDay(r.d).split(',')[0]), el('span', 'gm-rw-w', r.min + ' min · ' + (r.kind || 'Boxing'))); const x = btn('×', 'gm-x', () => save({boxing: state().boxing.filter((y) => y !== r && !(y.d === r.d && y.min === r.min && y.kind === r.kind))}, 'Removed.')); x.setAttribute('aria-label', 'Remove this boxing entry'); row.append(x); c.append(row); });
     return c;
   }
-  const PASS = 150, SHIELD = 100;
+  const PASS = 50, SHIELD = 20;
   const UNLOCK = {shop: 2, wraps: 2, skills: 3, titles: 3, hard: 5};
   const locked = (name, at, lv, what) => { const c = el('div', 'gm-card gm-locked'); c.append(el('h3', 'gm-h', '🔒 ' + name), el('p', 'gm-meta', 'Unlocks at level ' + at + '. ' + what), el('p', 'gm-small', n(K().lvStart(at) - (lv.from + lv.into)) + ' XP to go')); return c; };
   const wallet = (events, spent) => { const c = K().coins(events, spent), sb = K().seasons(events, today()).coins; return {earned: c.earned + sb, used: c.used, left: c.left + sb, season: sb}; };
   function shopCard(run) {
     const st = state(), C = wallet(run.events, st.spent), t = today(), tmr = K().ymd(new Date(Date.now() + 864e5));
     const c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Shop'));
-    const bal = el('div', 'gm-bal'); bal.append(el('b', null, '◎ ' + n(C.left)), el('span', 'gm-small', '1 coin for every 10 XP you earn, plus season rewards' + (C.season ? ' (' + n(C.season) + ' so far)' : '') + '. Spent so far: ' + n(C.used))); c.append(bal);
+    const bal = el('div', 'gm-bal'); bal.append(el('b', null, '◎ ' + n(C.left)), el('span', 'gm-small', '1 coin for each thing done, 2 for a session, 3 for a big win. A good week ≈ a day off. Spent so far: ' + n(C.used))); c.append(bal);
     const buy = (what, cost, extra) => { if (C.left < cost) { ctx.toast('Not enough coins yet: ' + n(cost - C.left) + ' to go.'); return; } save(Object.assign({spent: state().spent.concat({id: 's' + Date.now().toString(36), what, coins: cost, date: t})}, extra || {}), 'Bought: ' + what + '.'); };
     const passRow = el('div', 'gm-shop-r'); const pm = el('div', 'gm-lift-m'); pm.append(el('b', null, 'Day off pass'), el('span', 'gm-small', 'A rest day: missed commitments and phone time cost no XP that day.')); passRow.append(pm, el('span', 'gm-price', '◎ ' + PASS));
     const pb = el('div', 'gm-chips');
     [[t, 'Today'], [tmr, 'Tomorrow']].forEach(([d, l]) => { const used = st.passes.includes(d); const b = btn(used ? l + ' ✓' : l, 'gm-chip', () => { if (!used) buy('Day off pass (' + l.toLowerCase() + ')', PASS, {passes: state().passes.concat(d)}); }); b.disabled = used; pb.append(b); });
     c.append(passRow, pb);
     st.shop.forEach((it) => { const r = el('div', 'gm-shop-r'); r.append(el('span', 'gm-rw-w', it.what), el('span', 'gm-price', '◎ ' + it.coins), btn('Buy', 'btn', () => buy(it.what, +it.coins, it.pass && !state().passes.includes(t) ? {passes: state().passes.concat(t)} : null))); const x = btn('×', 'gm-x', () => { if (confirm('Remove “' + it.what + '” from the shop?')) save({shop: state().shop.filter((y) => y.id !== it.id)}); }); x.setAttribute('aria-label', 'Remove ' + it.what); r.append(x); c.append(r); });
-    const f = el('div', 'gm-form'); const w = el('input'); w.placeholder = 'Add an item, e.g. a movie night'; w.setAttribute('aria-label', 'Shop item'); const co = el('input'); co.type = 'number'; co.min = '10'; co.value = '200'; co.setAttribute('aria-label', 'Price in coins');
-    f.append(w, co, btn('Add', 'btn', () => { const what = w.value.trim(); if (!what) return; save({shop: state().shop.concat({id: 'i' + Date.now().toString(36), what, coins: Math.max(10, Math.round(+co.value) || 200)})}, 'Added to the shop.'); }));
+    const f = el('div', 'gm-form'); const w = el('input'); w.placeholder = 'Add an item, e.g. a movie night'; w.setAttribute('aria-label', 'Shop item'); const co = el('input'); co.type = 'number'; co.min = '5'; co.value = '50'; co.setAttribute('aria-label', 'Price in coins');
+    f.append(w, co, btn('Add', 'btn', () => { const what = w.value.trim(); if (!what) return; save({shop: state().shop.concat({id: 'i' + Date.now().toString(36), what, coins: Math.max(5, Math.round(+co.value) || 50)})}, 'Added to the shop.'); }));
     c.append(f);
     const recent = st.spent.slice(-3).reverse(); if (recent.length) { c.append(el('p', 'gm-small gm-sub', 'Recently bought')); recent.forEach((x) => c.append(el('p', 'gm-won', x.date + ' · ' + x.what + ' · ◎ ' + x.coins))); }
     return c;
@@ -457,7 +457,7 @@
     days.forEach((d) => {
       const E = events.filter((e) => e.date === d), tot = E.reduce((t, e) => t + e.xp, 0);
       const g = el('div', 'gm-day'); const hd = el('div', 'gm-day-h'); hd.append(el('span', null, fmtDay(d)), el('b', tot < 0 ? 'is-neg' : null, (tot >= 0 ? '+' : '') + tot + ' XP')); g.append(hd);
-      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (e.kind === 'boss' ? ' · loot ◎ ' + K().lootFor(e) : K().chestFor(e) ? ' · chest ◎ ' + K().chestFor(e) : ''))); g.append(r); });
+      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); const co = K().coinFor(e) + (e.kind === 'boss' ? K().lootFor(e) : 0) + K().chestFor(e); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (K().chestFor(e) ? ' · chest!' : ''))); g.append(r); });
       c.append(g);
     });
     return c;
@@ -500,7 +500,7 @@
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
     rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
-    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for every 10 XP earned, plus loot from every boss.'));
+    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
     return d;
   }
 

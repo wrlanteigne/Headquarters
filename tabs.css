@@ -1432,3 +1432,4 @@ b.is-win { color: var(--green); }
 .gm-bd summary { cursor: pointer; margin-top: 6px; } .gm-recent { margin-top: 8px; } .gm-recent .gm-chip { font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gm-skull { background: rgba(224, 182, 127, .12); }
 .gm-mind { grid-template-columns: repeat(5, minmax(0, 1fr)); } @media (max-width: 899px) { .gm-mind { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gm-ev > span:nth-child(2) { flex: 1; } .gm-ev-c { flex: none; color: var(--amber); font-size: 12px; font-weight: 700; }
