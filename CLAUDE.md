@@ -445,3 +445,4 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 
 - `calc.coinFor(e)`: 1 coin for each completed thing, 2 for a training session (lift, run, boxing, quick gym), 3 for a big one (boss, goal, weekly challenge, bounty, co-op, hard mode, all three daily quests). Combos, comebacks and event bonuses are XP only; losses never take coins. Boss loot 2–5, chests 1–3, ranked seasons 5–30.
 - Prices: day off pass 50 (about a normal good week), streak shield 20, starter shop 20–150. The feed shows the coins next to each line.
+- (v188) Starter shop is his pick: weighted skipping rope, boxing gloves, weighted boxing gloves, a haircut, dinner out, treat day, cheat meal, guilt-free phone night, guilt-free gaming. Skincare is out of the shop (he needs it; using it still earns XP).
