@@ -378,3 +378,12 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 - **Life.** Move out (forced from 21–24), move in together, marry, kids (+$1,000/mo for 18 years), buy a place, gamble, trips, people, health. Events each have their own yearly chance (`EVENTS[].p`), several can land in one year. Consumer proposal when debt passes 18 months of costs (at most once every 7 years).
 - **Hand.** Four random moves + "Keep things as they are". Sources are named in the intro; everything else is labelled an estimate.
 - Balance (400 seeds, made-up start, $1.5M target, 30 years): trade path median $1.5M with 68% reaching it; founder/buyer median ~$0.7M, 28–30% reach it, ~20% end in debt; drifting median ~$0.4M.
+
+## Level Up (v179)
+
+- **What.** Its own tab (`data-tab="game"`, sidebar under Goals, star icon), `game.js` (HQ_GAME), classes `gm-`. He asked for his life as a game, BitLife-style, competing only against himself, with small losses. This deliberately relaxes the v163 "no streaks or scores" tone rule for this tab only: Life, Today and Review keep it.
+- **XP** (`calc.xpEvents`, `XP`): strength 50, run 30, mobility 15, Economics task 30, meal cooked 20, French 1/min (max 40 a day), experience 25, check-in 10, commitment done 10 / partly 5, a 7.5 h night 15, phone under his `discipline.target` 15. Losses: commitment missed −5, phone over target −10. Work clashes, moved and rest cost nothing. Only logged records count.
+- **Levels** (`levelOf`, `lvStart` = 75·(L−1)·L: level 2 at 150, 10 at 6,750) with ranks (`RANKS`). `xpRun` never drops below the start of the highest level reached.
+- **Screen.** Profile card (level ring, rank, age from the `born` fact, weight in lb from `day_log.weight_kg`, XP bar), boss fight (`settings.game.boss = {name, date}`, he sets it), You vs last week (against last week's pace up to the same weekday, and the whole week), Life stats (`lifeStats`, five 0–100 bars over 14 days), Lift ranks (`liftRanks`: estimated max ÷ bodyweight against rough tiers in `LIFT_STD`, Bronze → Champion; needs a weigh-in), Your story (last 7 days of XP lines), Personal bests and badges (`gameBests`), Rewards (`settings.game.rewards = [{id, what, level, got}]`, Claim once the level is reached), How XP works.
+- **Level-up moment.** Full-screen overlay with confetti when the level is higher than `hq_game_seen` (device) and the tab is on screen. Reduced motion respected.
+- All maths tested in `tests/calc.test.js` with made-up numbers.

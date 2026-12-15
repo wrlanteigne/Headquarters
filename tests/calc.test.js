@@ -659,5 +659,41 @@ test('worth: retained profit is not double-counted, liquid kept apart', () => {
   assert.equal(w.liquid, 210000); assert.equal(w.locked, 500000); assert.equal(w.total, 660000);
 });
 
+// ---------- Level Up (v179) ----------
+test('levels: thresholds, ranks and progress', () => {
+  assert.equal(C.levelOf(0).level, 1); assert.equal(C.levelOf(149).level, 1); assert.equal(C.levelOf(150).level, 2); assert.equal(C.levelOf(450).level, 3);
+  assert.equal(C.levelOf(0).rank, 'Rookie'); assert.equal(C.levelOf(C.lvStart(5)).rank, 'Contender');
+  near(C.levelOf(300).pct, 0.5);
+});
+test('xpEvents: real things earn XP, misses and phone over limit cost a little', () => {
+  const E = C.xpEvents({today: '2026-01-07', target: 60,
+    workouts: [{date: '2026-01-05', kind: 'strength', step: 'Upper A'}, {date: '2026-01-06', kind: 'cardio', minutes: 20}],
+    tasks: [{unit: 'Econ 12', done: true, done_at: '2026-01-05T10:00', title: 'Unit 1'}, {unit: 'Econ 12', done: false}],
+    cooked: [{date: '2026-01-05'}], french: [{d: '2026-01-05', m: 30}, {d: '2026-01-05', m: 30}],
+    days: [{date: '2026-01-05', debrief_at: 'x', commitments: [{status: 'done'}, {status: 'missed'}, {status: 'conflict'}], bed: '23:00', wake: '07:00', screen_social_min: 40},
+           {date: '2026-01-06', screen_social_min: 200}, {date: '2026-01-09', debrief_at: 'x'}]});
+  const sum = (d) => E.filter((e) => e.date === d).reduce((t, e) => t + e.xp, 0);
+  assert.equal(sum('2026-01-05'), 50 + 30 + 20 + 40 + 10 + 10 - 5 + 15 + 15, 'French capped at 40, conflict costs nothing');
+  assert.equal(sum('2026-01-06'), 30 - 10);
+  assert.ok(!E.some((e) => e.date > '2026-01-07'), 'nothing from the future');
+});
+test('xpRun: never drops below the highest level reached', () => {
+  const ev = [{date: '2026-01-01', xp: 160}, {date: '2026-01-02', xp: -50}, {date: '2026-01-03', xp: 20}];
+  const r = C.xpRun(ev);
+  assert.equal(r.lv.level, 2); assert.equal(r.total, 170, 'the -50 day stops at the level 2 floor (150), then +20');
+  assert.deepEqual(r.ups, [{date: '2026-01-01', level: 2}]);
+});
+test('lifeStats: five bars from 14 days, 0 to 100', () => {
+  const S = C.lifeStats({today: '2026-01-14', workouts: [{date: '2026-01-10', kind: 'strength'}, {date: '2025-12-01', kind: 'strength'}], days: [], tasks: [], french: [], cooked: [], explore: []});
+  assert.equal(S.length, 5); assert.equal(S[0].v, 12, 'old sessions do not count'); assert.ok(S.every((x) => x.v >= 0 && x.v <= 100));
+});
+test('liftRanks: tier from estimated max ÷ bodyweight, next tier in pounds', () => {
+  const logs = [{date: '2026-01-01', kind: 'strength', exercises: [{name: 'Smith machine bench press', sets: [{lb: 135, reps: 1}]}]}];
+  const R = C.liftRanks(logs, 150), b = R.find((x) => x.label === 'Bench');
+  assert.equal(b.rank, 'Silver'); assert.equal(b.next.rank, 'Gold'); assert.equal(b.next.lb, 150);
+  assert.equal(C.liftRanks(logs, null)[0].rank, 'Unranked');
+  assert.equal(R.find((x) => x.label === 'Squat').rank, 'Not lifted yet');
+});
+
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

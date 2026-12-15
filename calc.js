@@ -1216,8 +1216,118 @@
     const n = Math.round(parse(date).getTime() / 864e5); return L[((n % L.length) + L.length) % L.length];
   }
   // v163: the owner path. Founder stages 0–4 build the first company, 5–6 grow it to replace the job;
+
+  // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
+  // XP per real thing done; small losses for missed commitments and going over his own screen target.
+  // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
+  const XP = {strength: 50, cardio: 30, mobility: 15, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10};
+  const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
+  const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
+  function levelOf(xp) {
+    let L = 1; while (lvStart(L + 1) <= xp) L++;
+    const from = lvStart(L), to = lvStart(L + 1), rank = RANKS.filter((r) => r[0] <= L).pop()[1];
+    return {level: L, rank, from, to, into: xp - from, need: to - from, pct: (xp - from) / (to - from)};
+  }
+  function xpEvents(o) {
+    const E = [], add = (date, xp, text, kind) => { if (date && xp) E.push({date, xp, text, kind}); };
+    const upto = o.today || '9999';
+    (o.workouts || []).forEach((w) => {
+      if (w.kind === 'strength') add(w.date, XP.strength, 'Lifted' + (w.step ? ': ' + w.step : ''), 'body');
+      else if (w.kind === 'cardio') add(w.date, XP.cardio, 'Ran' + (w.minutes ? ' ' + w.minutes + ' min' : ''), 'body');
+      else if (w.kind === 'mobility') add(w.date, XP.mobility, 'Mobility', 'body');
+    });
+    (o.tasks || []).filter((t) => t.done && /^econ/i.test(t.unit || '')).forEach((t) => add(String(t.done_at || '').slice(0, 10), XP.econ, 'Economics: ' + (t.title || t.text || 'task done'), 'brain'));
+    (o.cooked || []).forEach((c) => add(c.date, XP.cooked, 'Cooked a meal', 'health'));
+    const fr = {}; (o.french || []).forEach((r) => { fr[r.d] = (fr[r.d] || 0) + (+r.m || 0); });
+    Object.keys(fr).forEach((d) => add(d, Math.min(XP.frenchCap, Math.round(fr[d] * XP.frenchMin)), 'French ' + fr[d] + ' min', 'brain'));
+    (o.explore || []).forEach((x) => add(x.date, XP.experience, (x.name || 'Something new'), 'social'));
+    (o.days || []).filter((d) => d.date <= upto).forEach((d) => {
+      const cs = (d.commitments || []).filter((c) => c.status);
+      if (d.debrief_at || cs.length) add(d.date, XP.checkin, 'Checked in', 'discipline');
+      const n = (st) => cs.filter((c) => c.status === st).length;
+      if (n('done')) add(d.date, n('done') * XP.done, n('done') + ' commitment' + (n('done') > 1 ? 's' : '') + ' done', 'discipline');
+      if (n('partly')) add(d.date, n('partly') * XP.partly, n('partly') + ' partly done', 'discipline');
+      if (n('missed')) add(d.date, n('missed') * XP.missed, n('missed') + ' missed', 'loss');
+      const h = sleepHours(d.bed, d.wake); if (h != null && h >= 7.5) add(d.date, XP.sleep, 'Slept ' + h + ' h', 'health');
+      const sc = d.screen_social_min != null ? +d.screen_social_min : d.screen_total_min != null ? +d.screen_total_min : null;
+      if (o.target && sc != null) add(d.date, sc <= o.target ? XP.screenOk : XP.screenOver, sc <= o.target ? 'Phone under your limit' : 'Phone over your limit', sc <= o.target ? 'discipline' : 'loss');
+    });
+    return E.filter((e) => e.date <= upto).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.xp - a.xp));
+  }
+  // Runs the events day by day: total, the floor (start of the highest level reached), XP per day and per week
+  function xpRun(events) {
+    let total = 0, best = 0; const byDay = {}, byWeek = {}, ups = [];
+    const days = [...new Set(events.map((e) => e.date))].sort();
+    days.forEach((d) => {
+      const dayXp = events.filter((e) => e.date === d).reduce((t, e) => t + e.xp, 0);
+      const before = levelOf(total).level, floor = lvStart(levelOf(best).level);
+      total = Math.max(floor, total + dayXp); best = Math.max(best, total);
+      byDay[d] = dayXp; const w = weekOf(d); byWeek[w] = (byWeek[w] || 0) + dayXp;
+      const after = levelOf(total).level; if (after > before) ups.push({date: d, level: after});
+    });
+    return {total, byDay, byWeek, ups, lv: levelOf(total)};
+  }
+  // BitLife-style bars, 0–100, from the last 14 days
+  function lifeStats(o) {
+    const pl = (k, w) => k + ' ' + w + (k === 1 ? '' : 's');
+    const from = addDaysIso(o.today, -13), inW = (d) => d && d >= from && d <= o.today, cl = (v) => Math.max(0, Math.min(100, Math.round(v)));
+    const W = (o.workouts || []).filter((w) => inW(w.date)), n = (k) => W.filter((w) => w.kind === k).length;
+    const econ = (o.tasks || []).filter((t) => t.done && /^econ/i.test(t.unit || '') && inW(String(t.done_at || '').slice(0, 10))).length;
+    const frMin = (o.french || []).filter((r) => inW(r.d)).reduce((t, r) => t + (+r.m || 0), 0);
+    const days = (o.days || []).filter((d) => inW(d.date));
+    const nights = days.map((d) => sleepHours(d.bed, d.wake)).filter((h) => h != null), avg = nights.length ? nights.reduce((t, h) => t + h, 0) / nights.length : null;
+    const cooked = (o.cooked || []).filter((c) => inW(c.date)).length;
+    const ck = days.filter((d) => d.debrief_at || (d.commitments || []).some((c) => c.status)).length;
+    const sc = days.map((d) => (d.screen_social_min != null ? +d.screen_social_min : d.screen_total_min != null ? +d.screen_total_min : null)).filter((v) => v != null);
+    const under = o.target ? sc.filter((v) => v <= o.target).length : 0;
+    const ex = (o.explore || []).filter((x) => inW(x.date)).length;
+    return [
+      {id: 'strength', label: 'Strength', v: cl(n('strength') * 12 + n('cardio') * 5 + n('mobility') * 2), how: pl(n('strength'), 'lift') + ', ' + pl(n('cardio'), 'run') + ' in 14 days'},
+      {id: 'brains', label: 'Smarts', v: cl(econ * 10 + frMin / 6), how: pl(econ, 'Economics task') + ', ' + frMin + ' min of French'},
+      {id: 'health', label: 'Health', v: cl((avg == null ? 0 : (avg - 5) / 3 * 70) + cooked * 5), how: (avg == null ? 'No sleep logged' : 'Sleep ' + Math.round(avg * 10) / 10 + ' h a night') + ', ' + pl(cooked, 'meal') + ' cooked'},
+      {id: 'discipline', label: 'Discipline', v: cl(ck / 14 * 60 + (o.target ? under / 14 * 40 : 0)), how: pl(ck, 'check-in') + (o.target ? ', ' + pl(under, 'day') + ' under your phone limit' : ', no phone limit set')},
+      {id: 'social', label: 'Social', v: cl(ex * 20), how: pl(ex, 'experience') + ' logged'}
+    ];
+  }
+  function addDaysIso(d, n) { const x = parse(d); x.setDate(x.getDate() + n); return ymd(x); }
+  // Personal records and badges, from the same events
+  function gameBests(run, events, o) {
+    const wkCount = {}; (o.workouts || []).filter((w) => w.kind === 'strength').forEach((w) => { const k = weekOf(w.date); wkCount[k] = (wkCount[k] || 0) + 1; });
+    const ckDays = new Set((o.days || []).filter((d) => d.debrief_at || (d.commitments || []).some((c) => c.status)).map((d) => d.date));
+    let runLen = 0, longest = 0; [...ckDays].sort().forEach((d, i, a) => { runLen = i && addDaysIso(a[i - 1], 1) === d ? runLen + 1 : 1; longest = Math.max(longest, runLen); });
+    const max = (obj) => Object.values(obj).reduce((m, v) => Math.max(m, v), 0);
+    const count = (k) => events.filter((e) => e.kind === k).length, has = (re) => events.some((e) => re.test(e.text));
+    const frTotal = (o.french || []).reduce((t, r) => t + (+r.m || 0), 0), econ = events.filter((e) => /^Economics/.test(e.text)).length;
+    const B = [
+      ['first-lift', 'First lift', has(/^Lifted/)], ['four-week', '4 lifts in one week', max(wkCount) >= 4], ['econ10', '10 Economics tasks', econ >= 10],
+      ['fr100', '100 min of French', frTotal >= 100], ['ck7', '7 check-ins in a row', longest >= 7], ['cook', 'First meal cooked', has(/^Cooked/)],
+      ['explore', 'Tried something new', count('social') > 0], ['sleep', 'A 7.5 h night', has(/^Slept/)], ['lv5', 'Reached level 5', run.lv.level >= 5], ['lv10', 'Reached level 10', run.lv.level >= 10]
+    ].map(([id, label, got]) => ({id, label, got}));
+    return {bestDay: max(run.byDay), bestWeek: max(run.byWeek), mostLifts: max(wkCount), longestCheckins: longest, badges: B};
+  }
+
+  // Lift ranks (v179): estimated one-rep max ÷ bodyweight against rough tiers from common free-weight strength
+  // standards for men. Rules of thumb, not a test: the Smith machine reads a little easier than a barbell.
+  const TIERS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Champion'];
+  const LIFT_STD = [
+    ['Smith machine bench press', 'Bench', [0.5, 0.75, 1, 1.25, 1.5, 2]],
+    ['Smith machine squat', 'Squat', [0.75, 1, 1.25, 1.5, 2, 2.5]],
+    ['Barbell overhead press', 'Overhead press', [0.35, 0.5, 0.65, 0.8, 1, 1.2]],
+    ['Barbell hip thrust', 'Hip thrust', [0.75, 1.25, 1.75, 2.25, 2.75, 3.25]],
+    ['Lat pulldown', 'Lat pulldown', [0.5, 0.7, 0.9, 1.1, 1.3, 1.5]]
+  ];
+  function liftRanks(logs, bwLb) {
+    const P = prs(logs);
+    return LIFT_STD.map(([name, label, mult]) => {
+      const p = P[name], e1 = p ? Math.round(p.e1) : 0;
+      if (!bwLb || !e1) return {name, label, e1, tier: -1, rank: e1 ? 'Unranked' : 'Not lifted yet', next: null};
+      const r = e1 / bwLb; let t = -1; mult.forEach((m, i) => { if (r >= m) t = i; });
+      const nx = t < mult.length - 1 ? {rank: TIERS[t + 1], lb: Math.ceil(mult[t + 1] * bwLb / 5) * 5} : null;
+      return {name, label, e1, ratio: Math.round(r * 100) / 100, tier: t, rank: t < 0 ? 'Rookie' : TIERS[t], next: nx};
+    });
+  }
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks};
 })();
