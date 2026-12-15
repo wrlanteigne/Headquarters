@@ -792,5 +792,11 @@ test('mind: reading, meditation, journaling', () => {
   assert.equal(E.find((e) => /^Read/.test(e.text)).xp, 40, 'capped at 40'); assert.ok(E.some((e) => e.text === 'Journaled' && e.skill === 'mind'));
   assert.equal(C.skillLevels(E).find((x) => x.id === 'mind').xp, 50);
 });
+test('sauna: +15 once a day, 4 a week is a weekly challenge', () => {
+  assert.deepEqual(C.parseQuick('sauna 20 min and hot tub').map((q) => q.kind), ['sauna', 'hottub']);
+  const q = ['2026-03-02', '2026-03-03', '2026-03-03', '2026-03-05', '2026-03-06'].map((d) => ({d, kind: 'sauna'}));
+  const E = C.xpEvents({today: '2026-03-08', quick: q});
+  assert.equal(E.filter((e) => e.text === 'Sauna').length, 4, 'one a day'); assert.ok(E.some((e) => e.text === 'Weekly challenge: 4 saunas' && e.date === '2026-03-06'));
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

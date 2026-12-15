@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
+  const XP = {sauna: 5, hottub: 2, cold: 5, readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1236,7 +1236,7 @@
   const BOX_RANKS = [[0, 'Rookie'], [60, 'Amateur'], [300, 'Golden Gloves'], [900, 'Contender'], [2000, 'Pro'], [4000, 'Champion']];
   function boxRank(min) { let i = 0; BOX_RANKS.forEach((r, k) => { if (min >= r[0]) i = k; }); const nx = BOX_RANKS[i + 1]; return {rank: BOX_RANKS[i][1], tier: i, min, next: nx ? {rank: nx[1], min: nx[0]} : null}; }
   // Weekly challenges: each one done in a Monday–Sunday week is +100, dated the day it was reached
-  const WEEKLY = [['lifts', '4 lifts', 4], ['cardio', '2 runs or boxing sessions', 2], ['checkins', '5 check-ins', 5], ['french', '60 min of French', 60]];
+  const WEEKLY = [['lifts', '4 lifts', 4], ['cardio', '2 runs or boxing sessions', 2], ['checkins', '5 check-ins', 5], ['french', '60 min of French', 60], ['sauna', '4 saunas', 4, 30]];
 
   // Personal goals (v181): his own targets. Reached = the first record on or after the day he set it; +200 XP.
   const paceTxt = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0') + ' /km';
@@ -1298,6 +1298,9 @@
       if (/\b(journal\w*|wrote in my journal)\b/.test(t)) { out.push({kind: 'journal'}); return; }
       if (/\b(gym|lift|lifted|lifting|workout|worked out|trained|upper|lower|chest|back day|leg day|legs)\b/.test(t)) { out.push({kind: 'gym', min: minOf(t)}); return; }
       if (/\b(skin\s?care|skincare|washed (my )?face|face wash|moisturi[sz]\w*|sunscreen|spf)\b/.test(t)) { out.push({kind: 'skin', am: /morning|\bam\b/.test(t), pm: /night|\bpm\b|evening/.test(t)}); return; }
+      if (/\bsauna\b/.test(t)) { out.push({kind: 'sauna', min: minOf(t)}); if (!/hot ?tub|cold/.test(t)) return; }
+      if (/\bhot ?tub\b/.test(t)) { out.push({kind: 'hottub', min: minOf(t)}); if (!/cold/.test(t)) return; }
+      if (/\b(cold plunge|ice bath|cold shower)\b/.test(t)) { out.push({kind: 'cold', min: minOf(t)}); return; }
       if (/\b(walk|walked|hike|hiked)\b/.test(t)) { out.push({kind: 'walk', min: minOf(t) || 20}); return; }
       if (/\b(skipp\w*|jump ?rope|rope)\b/.test(t)) { out.push({kind: 'rope', min: minOf(t) || 10}); return; }
       if (/\b(stretch\w*|mobility|yoga)\b/.test(t)) { out.push({kind: 'mobility', min: minOf(t)}); return; }
@@ -1314,6 +1317,8 @@
       else if (w.kind === 'cardio') add(w.date, XP.cardio, 'Ran' + (w.minutes ? ' ' + w.minutes + ' min' : ''), 'body', 'endurance');
       else if (w.kind === 'mobility') add(w.date, XP.mobility, 'Mobility', 'body', 'endurance');
     });
+    const rec = {}; (o.quick || []).filter((q) => ['sauna', 'hottub', 'cold'].includes(q.kind)).forEach((q) => { (rec[q.d] = rec[q.d] || new Set()).add(q.kind); });
+    Object.keys(rec).forEach((d) => rec[d].forEach((k) => add(d, XP[k], k === 'sauna' ? 'Sauna' : k === 'hottub' ? 'Hot tub' : 'Cold plunge', 'health', 'health')));
     (o.quick || []).forEach((q) => { if (q.kind === 'walk') add(q.d, XP.walk, 'Walk ' + (q.min || 20) + ' min', 'body', 'endurance'); });
     (o.quick || []).forEach((q) => { if (q.kind === 'rope') add(q.d, Math.min(40, (q.min || 10) * 2), 'Skipping rope ' + (q.min || 10) + ' min', 'body', 'endurance'); });
     const sk = {}; (o.skin || []).forEach((r) => { sk[r.d] = (sk[r.d] || 0) + 1; }); Object.keys(sk).forEach((d) => add(d, Math.min(2, sk[d]) * XP.skin, 'Skincare' + (sk[d] > 1 ? ' (morning and night)' : ''), 'health', 'health'));
@@ -1354,12 +1359,13 @@
     Object.keys(byD).forEach((d) => { const q = dailyQuests(byD[d]); if (q.every((x) => x.done)) add(d, XP.quests, 'Daily quests cleared', 'bonus', 'discipline'); });
     // Weekly challenges
     const wk = {}; E.slice().sort((x, y) => (x.date < y.date ? -1 : 1)).forEach((e) => {
-      const w = weekOf(e.date), c = wk[w] = wk[w] || {lifts: 0, cardio: 0, checkins: 0, french: 0, hit: {}};
+      const w = weekOf(e.date), c = wk[w] = wk[w] || {lifts: 0, cardio: 0, checkins: 0, french: 0, sauna: 0, hit: {}};
       if (e.skill === 'strength') c.lifts++;
       if (e.skill === 'boxing' || /^Ran/.test(e.text)) c.cardio++;
       if (e.text === 'Checked in') c.checkins++;
+      if (/^Sauna/.test(e.text)) c.sauna++;
       if (e.skill === 'french') c.french += +(/(\d+) min/.exec(e.text) || [0, 0])[1];
-      WEEKLY.forEach(([id, label, need]) => { if (!c.hit[id] && c[id] >= need) { c.hit[id] = e.date; add(e.date, XP.weekly, 'Weekly challenge: ' + label, 'bonus', id === 'lifts' ? 'strength' : id === 'cardio' ? 'endurance' : id === 'french' ? 'french' : 'discipline'); } });
+      WEEKLY.forEach(([id, label, need, wxp]) => { if (!c.hit[id] && c[id] >= need) { c.hit[id] = e.date; add(e.date, wxp || XP.weekly, 'Weekly challenge: ' + label, 'bonus', id === 'lifts' ? 'strength' : id === 'cardio' ? 'endurance' : id === 'french' ? 'french' : id === 'sauna' ? 'health' : 'discipline'); } });
     });
     // Sleep boss: a Monday–Sunday week with 5+ nights logged averaging 8 h or more
     const wkN = {}; (o.days || []).forEach((d) => { const h = sleepHours(d.bed, d.wake); if (h != null) { const w = weekOf(d.date); (wkN[w] = wkN[w] || []).push([d.date, h]); } });
@@ -1534,9 +1540,9 @@
     ];
   }
   function weeklyProgress(events, week, mult) {
-    const W = events.filter((e) => weekOf(e.date) === week), c = {lifts: 0, cardio: 0, checkins: 0, french: 0};
-    W.forEach((e) => { if (e.skill === 'strength' && e.kind === 'body') c.lifts++; if (e.skill === 'boxing' || /^Ran/.test(e.text)) c.cardio++; if (e.text === 'Checked in') c.checkins++; if (e.skill === 'french' && e.kind === 'brain') c.french += +(/(\d+) min/.exec(e.text) || [0, 0])[1]; });
-    const k = mult || 1; return WEEKLY.map(([id, label, need]) => ({id, label: k > 1 ? label.replace(/\d+/, (v) => String(v * k)) : label, need: need * k, have: c[id], done: c[id] >= need * k}));
+    const W = events.filter((e) => weekOf(e.date) === week), c = {lifts: 0, cardio: 0, checkins: 0, french: 0, sauna: 0};
+    W.forEach((e) => { if (/^Sauna/.test(e.text)) c.sauna++; if (e.skill === 'strength' && e.kind === 'body') c.lifts++; if (e.skill === 'boxing' || /^Ran/.test(e.text)) c.cardio++; if (e.text === 'Checked in') c.checkins++; if (e.skill === 'french' && e.kind === 'brain') c.french += +(/(\d+) min/.exec(e.text) || [0, 0])[1]; });
+    const k = mult || 1; return WEEKLY.map(([id, label, need, wxp]) => ({id, label: k > 1 ? label.replace(/\d+/, (v) => String(v * k)) : label, need: need * k, have: c[id], done: c[id] >= need * k, xp: wxp || XP.weekly}));
   }
   function skillLevels(events) {
     const t = {}; events.forEach((e) => { if (e.skill) t[e.skill] = (t[e.skill] || 0) + e.xp; });

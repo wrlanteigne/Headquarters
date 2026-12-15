@@ -229,8 +229,8 @@
 
 
   // ---------- Quick log: say it or type it, check it, save it ----------
-  const KIND = {read: 'Reading', meditate: 'Meditation', journal: 'Journal', walk: 'Walk', skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
-  const describe = (q) => q.kind === 'read' ? [q.min && q.min + ' min', q.pages && q.pages + ' pages', q.book].filter(Boolean).join(' · ') : q.kind === 'meditate' ? q.min + ' min' : q.kind === 'journal' ? 'done' : q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'rope' || q.kind === 'walk' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
+  const KIND = {sauna: 'Sauna', hottub: 'Hot tub', cold: 'Cold plunge', read: 'Reading', meditate: 'Meditation', journal: 'Journal', walk: 'Walk', skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
+  const describe = (q) => q.kind === 'read' ? [q.min && q.min + ' min', q.pages && q.pages + ' pages', q.book].filter(Boolean).join(' · ') : q.kind === 'meditate' ? q.min + ' min' : q.kind === 'journal' ? 'done' : q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'sauna' || q.kind === 'hottub' || q.kind === 'cold' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'rope' || q.kind === 'walk' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
   async function saveQuick(list) {
     const t = today(), st = state(), patch = {}, msgs = [];
     const fr = list.filter((q) => q.kind === 'french'), runs = list.filter((q) => q.kind === 'run'), wt = list.find((q) => q.kind === 'weight');
@@ -239,7 +239,7 @@
       if (q.kind === 'read') patch.reads = (patch.reads || st.reads).concat({d: t, min: q.min || null, pages: q.pages || null, book: q.book || null});
       if (q.kind === 'meditate' || q.kind === 'journal') patch.mind = (patch.mind || st.mind).concat({d: t, kind: q.kind, min: q.min || null});
       if (q.kind === 'skin') patch.skin = (patch.skin || st.skin).concat({d: t, am: !!q.am, pm: !!q.pm});
-      if (q.kind === 'gym' || q.kind === 'mobility' || q.kind === 'rope' || q.kind === 'walk') patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
+      if (['gym', 'mobility', 'rope', 'walk', 'sauna', 'hottub', 'cold'].includes(q.kind)) patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
       if (q.kind === 'meal') patch.meals = (patch.meals || st.meals).concat({d: t, what: q.what});
       if (q.kind === 'whoop') { const prev = (patch.whoop || st.whoop).find((x) => x.d === t) || {}; const m = Object.assign({}, prev, {d: t}); ['strain', 'recovery', 'sleep', 'rhr', 'hrv'].forEach((k) => { if (q[k] != null) m[k] = q[k]; }); patch.whoop = (patch.whoop || st.whoop).filter((x) => x.d !== t).concat(m); }
     });
@@ -291,7 +291,8 @@
     f.append(ta, btn('Read it', 'btn', read));
     c.append(f);
     if (recent.length) { const rc = el('div', 'gm-chips gm-recent'); recent.forEach((r) => { const b = btn('↺ ' + (r.length > 34 ? r.slice(0, 32) + '…' : r), 'gm-chip', () => { ta.value = r; read(); }); b.setAttribute('aria-label', 'Log again: ' + r); rc.append(b); }); c.append(rc); }
-    c.append(out);
+    const one = el('div', 'gm-chips'); [['🔥 Sauna', 'sauna'], ['♨ Hot tub', 'hottub'], ['🧴 Skincare', 'skin']].forEach(([l, k]) => one.append(btn(l, 'gm-chip', () => saveQuick([k === 'skin' ? {kind: 'skin'} : {kind: k}]))));
+    c.append(one, out);
     const t = today(), st = state(), meals = st.meals.filter((m) => m.d === t), wh = st.whoop.find((w) => w.d === t);
     const line = [meals.length ? meals.length + ' meal' + (meals.length > 1 ? 's' : '') + ' today' : '', wh ? 'Whoop: ' + describe(Object.assign({kind: 'whoop'}, wh)) : ''].filter(Boolean).join(' · ');
     if (line) c.append(el('p', 'gm-small', line));
@@ -342,8 +343,8 @@
     return c;
   }
   function weeklyCard(events) {
-    const hm = (state().hard || []).includes(K().weekOf(today())), P = K().weeklyProgress(events, K().weekOf(today()), hm ? 2 : 1), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Weekly challenges'), el('p', 'gm-meta', '+' + K().XP.weekly + ' XP each. They reset every Monday.'));
-    P.forEach((p) => { const r = el('div', 'gm-stat'); const t = el('div', 'gm-stat-t'); t.append(el('span', null, p.label), el('b', p.done ? 'is-win' : null, p.done ? 'Done' : Math.min(p.have, p.need) + ' / ' + p.need)); const b = el('div', 'gm-bar ' + (p.done ? 'is-hi' : 'is-mid')); const f = el('i'); f.style.width = Math.min(100, Math.round(p.have / p.need * 100)) + '%'; b.append(f); r.append(t, b); c.append(r); });
+    const hm = (state().hard || []).includes(K().weekOf(today())), P = K().weeklyProgress(events, K().weekOf(today()), hm ? 2 : 1), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Weekly challenges'), el('p', 'gm-meta', '+' + K().XP.weekly + ' XP each unless marked. They reset every Monday.'));
+    P.forEach((p) => { const r = el('div', 'gm-stat'); const t = el('div', 'gm-stat-t'); t.append(el('span', null, p.label + (p.xp !== K().XP.weekly ? ' (+' + p.xp + ')' : '')), el('b', p.done ? 'is-win' : null, p.done ? 'Done' : Math.min(p.have, p.need) + ' / ' + p.need)); const b = el('div', 'gm-bar ' + (p.done ? 'is-hi' : 'is-mid')); const f = el('i'); f.style.width = Math.min(100, Math.round(p.have / p.need * 100)) + '%'; b.append(f); r.append(t, b); c.append(r); });
     return c;
   }
   function skillsCard(events) {
@@ -500,7 +501,7 @@
   function howCard() {
     const X = K().XP, d = el('details', 'gm-card gm-how'); d.append(el('summary', null, 'How XP works'));
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
-    rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
+    rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Sauna or cold plunge (once a day each)', X.sauna], ['Hot tub', X.hottub], ['4 saunas in a week', 30], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
     d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
     return d;
