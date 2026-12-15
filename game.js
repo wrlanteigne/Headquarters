@@ -15,8 +15,8 @@
   let ctx = null;
   const set = (k) => { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === k); return (s && s.value) || null; };
   // Starter treats until he edits the shop (made-up prices in coins, his to change)
-  const STARTER = [{id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 300, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 200}, {id: 'd3', what: 'Movie night', coins: 150}, {id: 'd4', what: 'Sleep in, no alarm', coins: 120}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 100}, {id: 'd6', what: '$20 toward new gear', coins: 400}];
-  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
+  const STARTER = [{id: 'h1', what: 'Weighted skipping rope', coins: 600}, {id: 'h2', what: 'A new skincare product', coins: 400}, {id: 'h3', what: 'Massage or sauna session', coins: 500}, {id: 'h4', what: 'New lifting gloves or wraps', coins: 450}, {id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 300, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 200}, {id: 'd4', what: 'Sleep in, no alarm', coins: 120}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 100}];
+  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
   const today = () => K().ymd(new Date());
   const fmtDay = (d) => K().parse(d).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
   const n = (v) => Math.round(v).toLocaleString('en-CA');
@@ -38,7 +38,7 @@
       today: today(), days: D.days || [], workouts: D.workouts || [], tasks: D.tasks || [],
       cooked: (set('food') || {}).cooked || [], french: (set('french') || {}).log || [], explore: (set('explore') || {}).log || [],
       target: (set('discipline') || {}).target || null,
-      boxing: state().boxing, passes: state().passes, targets: state().targets, quick: state().quick, meals: state().meals, whoop: state().whoop, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
+      boxing: state().boxing, passes: state().passes, targets: state().targets, quick: state().quick, meals: state().meals, whoop: state().whoop, skin: state().skin, coop: state().coop, hard: state().hard, shields: state().shields, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
     };
   }
   const prof = () => { const p = set('profile'); return Array.isArray(p) ? p : []; };
@@ -85,13 +85,19 @@
     const nb = btn(st.name || (nm && nm.v) || 'Name your player', 'gm-name', nameEdit);
     nb.setAttribute('aria-label', 'Change player name');
     const tXp = run.byDay[today()] || 0;
-    who.append(nb, el('div', 'gm-rank', 'Level ' + lv.level + ' · ' + lv.rank), el('div', 'gm-today' + (tXp < 0 ? ' is-neg' : ''), (tXp > 0 ? '+' : '') + tXp + ' XP today'));
+    const ttl = st.title && (TITLE_LIST().find((t) => t.id === st.title && t.got) || null);
+    av.classList.add('tier' + (lv.level >= 20 ? 3 : lv.level >= 10 ? 2 : lv.level >= 5 ? 1 : 0));
+    const SK = K().streak(Object.assign({shields: st.shields}, inputs()));
+    who.append(nb, el('div', 'gm-rank', 'Level ' + lv.level + ' · ' + (ttl ? ttl.name : lv.rank)), el('div', 'gm-today' + (tXp < 0 ? ' is-neg' : ''), (tXp > 0 ? '+' : '') + tXp + ' XP today'));
     const facts = el('div', 'gm-facts');
     if (a != null) facts.append(el('span', 'gm-fact', 'Age ' + a));
     facts.append(el('span', 'gm-fact', w ? Math.round(w.lb * 10) / 10 + ' lb' + (w.change != null ? ' (' + (w.change >= 0 ? '+' : '') + w.change.toFixed(1) + ' in 30 days)' : '') : 'Weight —'));
     const wh = (st.whoop || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1)).pop(); if (wh && wh.recovery != null) facts.append(el('span', 'gm-fact', 'Recovery ' + wh.recovery + '%' + (wh.strain != null ? ' · strain ' + wh.strain : '')));
     facts.append(el('span', 'gm-fact', n(run.total) + ' XP total'), el('span', 'gm-fact gm-coin', '◎ ' + n(wallet(run.events, st.spent).left) + ' coins'));
     who.append(facts); top.append(av, who); h.append(top);
+    const sr = el('div', 'gm-streak'); sr.append(el('span', null, (SK.n ? '🔥 ' + SK.n + '-day check-in streak' : 'Start a check-in streak tonight')));
+    if (SK.shieldable) sr.append(btn('Use a shield for yesterday (◎ ' + SHIELD + ')', 'gm-link', () => { const W = wallet(run.events, st.spent); if (W.left < SHIELD) { ctx.toast(n(SHIELD - W.left) + ' more coins for a shield.'); return; } save({shields: state().shields.concat(SK.shieldable), spent: state().spent.concat({id: 'sh' + Date.now().toString(36), what: 'Streak shield', coins: SHIELD, date: today()})}, 'Streak saved.'); }));
+    h.append(sr);
     const bar = el('div', 'gm-xp'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(lv.need)); bar.setAttribute('aria-valuenow', String(lv.into)); bar.setAttribute('aria-label', 'XP to the next level');
     const fill = el('i'); fill.style.width = Math.round(lv.pct * 100) + '%'; bar.append(fill);
     h.append(bar, el('p', 'gm-meta', n(lv.into) + ' / ' + n(lv.need) + ' XP · ' + n(lv.to - run.total) + ' to level ' + (lv.level + 1)));
@@ -223,16 +229,17 @@
 
 
   // ---------- Quick log: say it or type it, check it, save it ----------
-  const KIND = {run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
-  const describe = (q) => q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%'].filter(Boolean).join(' · ');
+  const KIND = {skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
+  const describe = (q) => q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'rope' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
   async function saveQuick(list) {
     const t = today(), st = state(), patch = {}, msgs = [];
     const fr = list.filter((q) => q.kind === 'french'), runs = list.filter((q) => q.kind === 'run'), wt = list.find((q) => q.kind === 'weight');
     list.forEach((q) => {
       if (q.kind === 'boxing') patch.boxing = (patch.boxing || st.boxing).concat({d: t, min: q.min, kind: q.type});
-      if (q.kind === 'gym' || q.kind === 'mobility') patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
+      if (q.kind === 'skin') patch.skin = (patch.skin || st.skin).concat({d: t, am: !!q.am, pm: !!q.pm});
+      if (q.kind === 'gym' || q.kind === 'mobility' || q.kind === 'rope') patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
       if (q.kind === 'meal') patch.meals = (patch.meals || st.meals).concat({d: t, what: q.what});
-      if (q.kind === 'whoop') patch.whoop = (patch.whoop || st.whoop).filter((x) => x.d !== t).concat({d: t, strain: q.strain, recovery: q.recovery, sleep: q.sleep});
+      if (q.kind === 'whoop') { const prev = (patch.whoop || st.whoop).find((x) => x.d === t) || {}; const m = Object.assign({}, prev, {d: t}); ['strain', 'recovery', 'sleep', 'rhr', 'hrv'].forEach((k) => { if (q[k] != null) m[k] = q[k]; }); patch.whoop = (patch.whoop || st.whoop).filter((x) => x.d !== t).concat(m); }
     });
     let ok = true;
     if (Object.keys(patch).length) ok = await save(patch) && ok;
@@ -256,7 +263,7 @@
     if (ctx.rerender) ctx.rerender(); else draw();
   }
   function quickCard() {
-    const c = el('div', 'gm-card gm-quick'); c.append(el('h3', 'gm-h', 'Quick log'), el('p', 'gm-meta', 'Say or type it: “ran 5k in 28 min, boxed 20 min, had 3 eggs and a shake, weighed 141, whoop strain 12 recovery 66%”.'));
+    const c = el('div', 'gm-card gm-quick'); c.append(el('h3', 'gm-h', 'Quick log'), el('p', 'gm-meta', 'Say or type it: “ran 5k in 28 min, boxed 20 min, skipping rope 10 min, had 3 eggs and a shake, did skincare, weighed 141, whoop recovery 66% sleep score 85 rhr 52 hrv 80”.'));
     const f = el('div', 'gm-form'), ta = el('input'); ta.placeholder = 'What did you just do or eat?'; ta.setAttribute('aria-label', 'Quick log');
     const out = el('div', 'gm-q-out');
     const read = () => {
@@ -287,14 +294,50 @@
     return c;
   }
 
+
+  function TITLE_LIST() {
+    const I = inputs(), st = state(), E = K().xpEvents(I), lv = K().xpRun(E).lv;
+    const nights = (I.days || []).filter((d) => { const h = K().sleepHours(d.bed, d.wake); return h != null && h >= 7.5; }).length;
+    return K().titles({level: lv.level, sleep7: nights, streak: K().streak(Object.assign({shields: st.shields}, I)).n, boxMin: st.boxing.reduce((t, r) => t + (+r.min || 0), 0), lifts: E.filter((e) => /^Lifted|^Gym session/.test(e.text)).length,
+      econ: E.filter((e) => /^Economics/.test(e.text)).length, french: (I.french || []).reduce((t, r) => t + (+r.m || 0), 0), bosses: E.filter((e) => e.kind === 'boss').length, social: E.filter((e) => e.kind === 'social').length});
+  }
+  function titlesCard(lv) {
+    if (lv.level < UNLOCK.titles) return locked('Titles', UNLOCK.titles, lv, 'Earn names like Iron Will and Boss Slayer and wear one on your profile.');
+    const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Titles'), el('p', 'gm-meta', 'Tap one you’ve earned to wear it.'));
+    const g = el('div', 'gm-chips');
+    TITLE_LIST().forEach((t) => { const b = btn((t.got ? '' : '🔒 ') + t.name, 'gm-chip', () => { if (t.got) save({title: st.title === t.id ? null : t.id}, st.title === t.id ? 'Title off.' : 'Now wearing: ' + t.name + '.'); }); b.disabled = !t.got; b.setAttribute('aria-pressed', String(st.title === t.id)); g.append(b); });
+    c.append(g); return c;
+  }
+  function weekExtras(run, events, lv) {
+    const st = state(), wk = K().weekOf(today()), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'This week’s missions'));
+    const B = K().bountyFor(Object.assign({}, inputs()), wk), cnt = K().weekCounts2(events, wk), bDone = B.test(cnt);
+    const br = el('div', 'gm-goal' + (bDone ? ' is-done' : '')); const bt = el('div', 'gm-stat-t'); bt.append(el('b', null, '🎯 Bounty: ' + B.text), el('span', bDone ? 'is-win' : 'gm-price', bDone ? 'Done · +' + K().XP.bounty : '+' + K().XP.bounty)); br.append(bt, el('p', 'gm-small', 'Aimed at your lowest stat right now: ' + B.label + '.')); c.append(br);
+    const cp = (st.coop || []).includes(wk), cr = el('div', 'gm-goal' + (cp ? ' is-done' : '')); const ct = el('div', 'gm-stat-t'); ct.append(el('b', null, '🤝 Co-op: you and Léa both train 4 times this week'), el('span', cp ? 'is-win' : 'gm-price', cp ? 'Done · +' + K().XP.coop : '+' + K().XP.coop)); cr.append(ct);
+    if (!cp) cr.append(btn('We both did it', 'btn', () => save({coop: state().coop.concat(wk)}, '+' + K().XP.coop + ' XP. Team win.')));
+    c.append(cr);
+    if (lv.level >= UNLOCK.hard) {
+      const on = (st.hard || []).includes(wk), hr = el('div', 'gm-goal'); const ht = el('div', 'gm-stat-t'); ht.append(el('b', null, '💀 Hard mode'), el('span', on ? 'is-win' : 'gm-small', on ? 'On this week' : 'Off'));
+      hr.append(ht, el('p', 'gm-small', 'Double the weekly challenge targets; each one hit pays +' + K().XP.hard + ' more. Turn it on before you start the week.'));
+      if (!on) hr.append(btn('Turn on for this week', 'btn', () => save({hard: state().hard.concat(wk)}, 'Hard mode on. Good luck.')));
+      c.append(hr);
+    } else c.append(el('p', 'gm-small', '🔒 Hard mode weeks unlock at level ' + UNLOCK.hard + '.'));
+    return c;
+  }
   function questsCard(events) {
     const t = today(), Q = K().dailyQuests(events.filter((e) => e.date === t)), all = Q.every((q) => q.done);
     const c = el('div', 'gm-card gm-q' + (all ? ' is-clear' : '')); c.append(el('h3', 'gm-h', 'Today’s quests'), el('p', 'gm-meta', all ? 'All cleared: +' + K().XP.quests + ' bonus XP banked.' : 'Clear all three for +' + K().XP.quests + ' bonus XP.'));
     Q.forEach((q) => { const r = el('div', 'gm-qr' + (q.done ? ' is-done' : '')); r.append(el('i', null, q.done ? '✓' : ''), el('span', null, q.label)); c.append(r); });
+    const ev = K().dayEvent(t); if (ev) { const b = el('div', 'gm-event'); b.append(el('b', null, '⚡ ' + ev[1]), el('span', 'gm-small', ev[2])); c.prepend(b); }
+    const wh = state().whoop.find((w) => w.d === t);
+    if (wh && wh.recovery != null) {
+      const g = wh.recovery >= 67, rd = wh.recovery < 34, r = el('div', 'gm-qr ' + (g ? 'is-green' : rd ? 'is-red' : ''));
+      r.append(el('i', null, g ? '▲' : rd ? '▼' : '•'), el('span', null, g ? 'Green day (' + wh.recovery + '%): go beat a record for +' + K().XP.green + ' extra' : rd ? 'Red day (' + wh.recovery + '%): mobility or an easy run for +' + K().XP.red + ' and an early night' : 'Yellow day (' + wh.recovery + '%): a normal session, no need to max out'));
+      c.append(r);
+    }
     return c;
   }
   function weeklyCard(events) {
-    const P = K().weeklyProgress(events, K().weekOf(today())), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Weekly challenges'), el('p', 'gm-meta', '+' + K().XP.weekly + ' XP each. They reset every Monday.'));
+    const hm = (state().hard || []).includes(K().weekOf(today())), P = K().weeklyProgress(events, K().weekOf(today()), hm ? 2 : 1), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Weekly challenges'), el('p', 'gm-meta', '+' + K().XP.weekly + ' XP each. They reset every Monday.'));
     P.forEach((p) => { const r = el('div', 'gm-stat'); const t = el('div', 'gm-stat-t'); t.append(el('span', null, p.label), el('b', p.done ? 'is-win' : null, p.done ? 'Done' : Math.min(p.have, p.need) + ' / ' + p.need)); const b = el('div', 'gm-bar ' + (p.done ? 'is-hi' : 'is-mid')); const f = el('i'); f.style.width = Math.min(100, Math.round(p.have / p.need * 100)) + '%'; b.append(f); r.append(t, b); c.append(r); });
     return c;
   }
@@ -330,7 +373,9 @@
     const last = st.boxing.slice(-3).reverse(); last.forEach((r) => { const row = el('div', 'gm-rw'); row.append(el('span', 'gm-rw-l', fmtDay(r.d).split(',')[0]), el('span', 'gm-rw-w', r.min + ' min · ' + (r.kind || 'Boxing'))); const x = btn('×', 'gm-x', () => save({boxing: state().boxing.filter((y) => y !== r && !(y.d === r.d && y.min === r.min && y.kind === r.kind))}, 'Removed.')); x.setAttribute('aria-label', 'Remove this boxing entry'); row.append(x); c.append(row); });
     return c;
   }
-  const PASS = 150;
+  const PASS = 150, SHIELD = 100;
+  const UNLOCK = {shop: 2, wraps: 2, skills: 3, titles: 3, hard: 5};
+  const locked = (name, at, lv, what) => { const c = el('div', 'gm-card gm-locked'); c.append(el('h3', 'gm-h', '🔒 ' + name), el('p', 'gm-meta', 'Unlocks at level ' + at + '. ' + what), el('p', 'gm-small', n(K().lvStart(at) - (lv.from + lv.into)) + ' XP to go')); return c; };
   const wallet = (events, spent) => { const c = K().coins(events, spent), sb = K().seasons(events, today()).coins; return {earned: c.earned + sb, used: c.used, left: c.left + sb, season: sb}; };
   function shopCard(run) {
     const st = state(), C = wallet(run.events, st.spent), t = today(), tmr = K().ymd(new Date(Date.now() + 864e5));
@@ -370,6 +415,10 @@
     const side = (k, v, cls) => { const x = el('div', 'gm-vs-s ' + (cls || '')); x.append(el('span', 'gm-meta', k), el('b', null, n(v) + ' XP')); return x; };
     row.append(side('This week', a, a > b ? 'is-win' : ''), el('span', 'gm-vs-x', 'vs'), side('Last week', b));
     const dn = K().parse(today()).toLocaleDateString('en-CA', {weekday: 'long'});
+    const sumR = (a0, b0) => Object.keys(run.byDay).filter((d) => d > a0 && d <= b0).reduce((t, d) => t + run.byDay[d], 0);
+    const d7 = K().ymd(new Date(K().parse(today()).getTime() - 7 * 864e5)), d30 = K().ymd(new Date(K().parse(today()).getTime() - 30 * 864e5)), d37 = K().ymd(new Date(K().parse(today()).getTime() - 37 * 864e5));
+    const now7 = sumR(d7, today()), ghost = sumR(d37, d30);
+    c.append(el('p', 'gm-small', '👻 Last 7 days: ' + n(now7) + ' XP vs your ghost from a month ago: ' + n(ghost) + ' XP' + (now7 > ghost ? '. You’re beating him.' : ghost ? '. He’s ahead for now.' : '.')));
     c.append(row, el('p', 'gm-vs-line', a > bSoFar ? 'Ahead of last week’s pace by ' + n(a - bSoFar) + ' XP.' : a === bSoFar && a > 0 ? 'Level with last week’s pace. One more thing puts you ahead.' : n(bSoFar - a + 1) + ' XP to get ahead of last week’s pace.'),
       el('p', 'gm-small', 'By ' + dn + ' last week you had ' + n(bSoFar) + ' XP. ' + (a > b ? 'You’ve already beaten the whole week.' : n(b - a + 1) + ' XP beats the whole week.')));
     return c;
@@ -403,7 +452,7 @@
     days.forEach((d) => {
       const E = events.filter((e) => e.date === d), tot = E.reduce((t, e) => t + e.xp, 0);
       const g = el('div', 'gm-day'); const hd = el('div', 'gm-day-h'); hd.append(el('span', null, fmtDay(d)), el('b', tot < 0 ? 'is-neg' : null, (tot >= 0 ? '+' : '') + tot + ' XP')); g.append(hd);
-      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text)); g.append(r); });
+      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (e.kind === 'boss' ? ' · loot ◎ ' + K().lootFor(e) : ''))); g.append(r); });
       c.append(g);
     });
     return c;
@@ -443,23 +492,24 @@
   function howCard() {
     const X = K().XP, d = el('details', 'gm-card gm-how'); d.append(el('summary', null, 'How XP works'));
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
-    rows.unshift(['Reach one of your goals', X.goal]);
+    rows.unshift(['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
-    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Coins: 1 for every 10 XP earned.'));
+    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for every 10 XP earned, plus loot from every boss.'));
     return d;
   }
 
   function draw() {
     const root = document.getElementById('game-root'); if (!root || !ctx || !K().xpEvents) return;
-    const I = inputs(), events = K().xpEvents(I), run = K().xpRun(events), st = state();
+    const I = inputs(), st = state(), events = K().xpEvents(I), run = K().xpRun(events);
     run.events = events;
     root.textContent = '';
     const grid = el('div', 'gm');
     run.events = events;
     const L = el('div', 'gm-col'), R = el('div', 'gm-col');
-    L.append(weekCard(run), wrapCard(events), bossCard(events, I), liftsCard(), boxingCard(), bestsCard(K().gameBests(run, events, I)));
-    R.append(statsCard(I), shopCard(run), rewardsCard(run.lv), feedCard(events), howCard());
-    grid.append(hero(run, st), quickCard(), seasonCard(events), questsCard(events), weeklyCard(events), goalsCard(), skillsCard(events), L, R);
+    const lv = run.lv;
+    L.append(weekCard(run), weekExtras(run, events, lv), lv.level >= UNLOCK.wraps ? wrapCard(events) : locked('Wraps', UNLOCK.wraps, lv, 'Your month and your year as story slides.'), bossCard(events, I), liftsCard(), boxingCard(), bestsCard(K().gameBests(run, events, I)));
+    R.append(statsCard(I), lv.level >= UNLOCK.shop ? shopCard(run) : locked('Shop', UNLOCK.shop, lv, 'Spend coins on day off passes, gear and treats.'), titlesCard(lv), rewardsCard(lv), feedCard(events), howCard());
+    grid.append(hero(run, st), quickCard(), seasonCard(events), questsCard(events), weeklyCard(events), goalsCard(), lv.level >= UNLOCK.skills ? skillsCard(events) : Object.assign(locked('Skills', UNLOCK.skills, lv, 'Nine skills that each level up on their own.'), {className: 'gm-card gm-locked gm-wide'}), L, R);
     root.append(grid);
     const seen = store.get('hq_game_seen');
     const view = document.getElementById('game');

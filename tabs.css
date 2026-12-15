@@ -1358,6 +1358,13 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 @keyframes gm-fall { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .gm-up-box, .gm-cf { animation: none; } .gm-xp i, .gm-bar i { transition: none; } }
 .gm-wide { grid-column: 1 / -1; }
+.gm-locked { opacity: .7; border-style: dashed; }
+.gm-streak { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; font-weight: 600; }
+.gm-av { position: relative; } .gm-av.tier1 { background: conic-gradient(var(--amber) var(--p, 0deg), #3a3227 0); }
+.gm-av.tier2 { background: conic-gradient(var(--green) var(--p, 0deg), #24332b 0); } .gm-av.tier3 { background: conic-gradient(#A9C4F2 var(--p, 0deg), #232a36 0); outline: 2px solid var(--amber); outline-offset: 3px; }
+.gm-event { display: grid; gap: 2px; padding: 10px 12px; margin: 8px 0; border-radius: 12px; border: 1px solid var(--amber); }
+.gm-event b { color: var(--amber); }
+.gm-qr.is-green i { color: var(--green); border-color: var(--green); } .gm-qr.is-red i { color: var(--red); border-color: var(--red); }
 .gm-quick { grid-column: 1 / -1; }
 .gm-mic { flex: none; } .gm-mic.is-on { border-color: var(--red); color: var(--red); }
 .gm-q-out { display: grid; gap: 6px; margin-top: 10px; } .gm-q-out .btn { justify-self: start; margin-top: 4px; }
@@ -1368,7 +1375,7 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 .gm-goal-a { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
 .gm-goal.is-done b { color: var(--green); }
 .gm-form select { flex: 0 1 160px; background: var(--input); color: var(--fg); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; font: inherit; }
-.gm-goal-f { margin-top: 8px; }
+.gm-goal-f { margin-top: 8px; } .gm-goal-f input { flex: 1 1 140px; min-width: 120px; }
 .gm-wrap { cursor: pointer; }
 .gm-wrap-box { text-align: center; padding: 24px; max-width: 520px; animation: gm-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
 .gm-wrap-big { font: 600 clamp(40px, 11vw, 84px)/1.05 ui-serif, Georgia, serif; color: var(--fg); margin: 12px 0; }

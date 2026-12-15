@@ -754,5 +754,25 @@ test('quick log: one sentence into entries', () => {
   assert.equal(C.parseQuick('went to the gym for an hour')[0].min, 60);
   assert.equal(C.parseQuick('hello there').length, 0);
 });
+test('v183 layers: combo, comeback, whoop sleep score, skin, rope, streak with shield', () => {
+  const day = (d) => ({date: d, kind: 'strength', step: 'Upper A'});
+  const o = {today: '2026-03-10', workouts: [day('2026-03-01'), day('2026-03-02'), day('2026-03-06')], days: ['2026-03-01', '2026-03-02', '2026-03-06'].map((d) => ({date: d, debrief_at: 'x', commitments: [{status: 'done'}, {status: 'done'}, {status: 'done'}, {status: 'done'}]})),
+    whoop: [{d: '2026-03-06', sleep: 85, recovery: 70}], skin: [{d: '2026-03-06'}, {d: '2026-03-06'}], quick: [{d: '2026-03-06', kind: 'rope', min: 15}]};
+  const E = C.xpEvents(o), has = (re, d) => E.some((e) => re.test(e.text) && (!d || e.date === d));
+  assert.ok(has(/^Combo ×1\.1/, '2026-03-02')); assert.ok(has(/^Comeback/, '2026-03-06')); assert.ok(has(/sleep score 85/)); assert.ok(has(/Skincare \(morning and night\)/));
+  assert.ok(E.find((e) => /^Skipping rope/.test(e.text)).xp === 30);
+  const st = C.streak({today: '2026-03-04', days: [{date: '2026-03-02', debrief_at: 'x'}, {date: '2026-03-04', debrief_at: 'x'}]});
+  assert.equal(st.n, 1); assert.equal(st.shieldable, '2026-03-03', 'a shield can bridge yesterday');
+  const st2 = C.streak({today: '2026-03-04', days: [{date: '2026-03-02', debrief_at: 'x'}]}); assert.equal(st2.shieldable, '2026-03-03');
+  assert.equal(C.streak({today: '2026-03-04', days: [{date: '2026-03-02', debrief_at: 'x'}], shields: ['2026-03-03']}).n, 2);
+  assert.deepEqual(C.parseQuick('did skincare tonight, skipping rope 15 min')[0].kind, 'skin');
+  assert.equal(C.parseQuick('skipping rope 15 min')[0].min, 15);
+  assert.equal(C.parseQuick('rhr 52, hrv 80, sleep score 88')[0].rhr, 52);
+});
+test('v183 events are fixed by the date, loot is 25 to 100', () => {
+  assert.deepEqual(C.dayEvent('2026-05-05'), C.dayEvent('2026-05-05'));
+  let n = 0; for (let i = 1; i <= 28; i++) if (C.dayEvent('2026-02-' + String(i).padStart(2, '0'))) n++; assert.ok(n >= 1 && n <= 10, 'about one day in seven: ' + n);
+  const l = C.lootFor({date: '2026-01-01', text: 'x'}); assert.ok(l >= 25 && l <= 100);
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

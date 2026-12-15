@@ -410,3 +410,13 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 
 - Top of Level Up: a 🎙 Talk button (the browser's own speech recognition, `webkitSpeechRecognition`, en-CA; only shown where it exists) and a text box. `calc.parseQuick` (tested, plain rules, no AI, no server) turns one sentence into entries; he sees them with checkboxes before "Save all".
 - Saved where they already live: runs → `workouts` (kind cardio, minutes, km); French → `settings.french.log`; weight (lb → kg) → `day_log.weight_kg`; boxing → `settings.game.boxing`; gym/mobility → `settings.game.quick` (XP only: no sets, so it never touches the training program); meals → `settings.game.meals` (+10 XP each, up to 50 a day); Whoop strain/recovery/sleep % → `settings.game.whoop` (one row a day, +10 XP, shown on the profile card).
+
+## Level Up 4 (v183)
+
+- **Layers** (`calc.layers`, run inside `xpEvents`): combo (each 100+ XP day in a row adds 10% of that day's positive XP, max +50%; a quiet day resets), comeback (+50 on the first 100+ day after 2+ quiet days), day events (`dayEvent`: about one day in seven from a hash of the date; double XP, boss rush, get out there), Whoop recovery (green 67%+ with a boss beaten +50; red under 34% with mobility or a run +20, less than a normal training day so bad sleep never pays), weekly bounty from his lowest form stat (`bountyFor`, +150), co-op quest he ticks (`settings.game.coop`, weeks), hard mode weeks (`settings.game.hard`: doubled challenge targets, +50 each hit).
+- **Whoop**: strain, recovery, sleep score, resting HR, HRV through Quick log (`parseQuick`); sleep score 80%+ = +20.
+- **Health extras**: skincare (+10, up to twice a day, `settings.game.skin`), skipping rope (2 XP/min, max 40, in `settings.game.quick`). Shop starter items are health-first (weighted rope, skincare, sauna/massage, gloves/wraps) — he doesn't want the game focused on money.
+- **Streak and shields** (`calc.streak`): check-in streak on the profile; a shield (100 coins) fills yesterday when the day before was checked in (`settings.game.shields`).
+- **Titles** (`calc.titles`), wear one (`settings.game.title`). **Loot**: every boss pays 25–100 coins (`lootFor`). **Rival ghost**: last 7 days vs the same 7 days a month ago. **Avatar ring** changes at levels 5, 10, 20.
+- **Unlocks**: Shop and Wraps at level 2, Skills and Titles at 3, Hard mode at 5; locked cards say what they do.
+- **No prestige**: he turned it down ("I'm not resetting my actual body").
