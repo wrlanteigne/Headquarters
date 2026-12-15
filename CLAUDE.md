@@ -431,3 +431,12 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 - **Sleep boss**: a week with 5+ logged nights averaging 8 h = boss (+150 and loot). **Chests**: about one in five body entries pays 10–30 coins (`chestFor`). **Walks**: "walked 30 min" = +10.
 - **Today**: a small Level Up bar with today's quests above the briefing (`#gm-mini`); tap opens the tab; can be hidden (`settings.game.onToday`).
 - His player name is set in his `settings.game` row (not in code).
+
+## Level Up review pass (v185)
+
+- Profile card shows fewer numbers (no total XP chip). Boss icon is 🏆 (the ⚔ rendered like a close button). Badges fold under a "Badges · N of M" line, earned first.
+- Log remembers his last sentences (`hq_game_recent`, this device) as one-tap "↺" chips.
+- Removing a shop item asks first.
+- Home-screen shortcut (long-press the HQ icon): `manifest.webmanifest` `shortcuts` → `./?tab=game`.
+- The morning reminder reads "New day, new XP" and mentions the 3 quests (same timing and checks as before).
+- **Mind** (v185, he asked): a sixth section (Home · Quests · Body · Mind · Shop · Story; "Progress" is now "Body"). Reading (`settings.game.reads = [{d, min, pages, book}]`: 1 XP a minute or 2 a page, max 40 a day), meditation and journaling (`settings.game.mind`, +10 each), all in the new **Mind** skill; French (French skill) and Economics (Smarts) count toward "Mind this week". `parseQuick` reads "read 20 pages of …", "meditated 10 min", "journaled"; French reading stays French. Title Bookworm (300 min read); the brains bounty counts reading too.

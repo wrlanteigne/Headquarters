@@ -656,7 +656,7 @@
       return out;
     }
     const rows = o.rows || [], wake = rows.find((r) => r.key === 'wake');
-    if (!day.approved_at && wake) add('morning', 'three', clockMin(wake.time) != null ? clockMin(wake.time) + 10 : null, 'Set today’s three', (o.label || 'Today') + '. One tap to approve, or change them.', {check: 'approved'});
+    if (!day.approved_at && wake) add('morning', 'three', clockMin(wake.time) != null ? clockMin(wake.time) + 10 : null, 'New day, new XP', (o.label || 'Today') + '. Set today’s three in one tap, then clear your 3 quests.', {check: 'approved'});
     if (!closed('econ')) rows.filter((r) => r.type === 'study').slice(0, 2).forEach((r) => add('study', r.key, clockMin(r.time) != null ? clockMin(r.time) - 10 : null, 'Economics in 10 minutes', o.task ? String(o.task).replace(/^Late: /, '') : 'The next lesson', {check: 'area', area: 'econ'}));
     const body = three.find((x) => x.area === 'body'), mv = rows.find((r) => r.type === 'move');
     const bmin = body && clockMin(body.at) != null ? clockMin(body.at) : mv ? clockMin(mv.time) : null;
@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
+  const XP = {readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1229,7 +1229,7 @@
     return {level: L, rank, from, to, into: xp - from, need: to - from, pct: (xp - from) / (to - from)};
   }
   // Nine skills, each levelled on its own (a third of the main curve: skill level 2 at 50 XP)
-  const SKILLS = [['strength', 'Strength'], ['endurance', 'Endurance'], ['boxing', 'Boxing'], ['smarts', 'Smarts'], ['french', 'French'], ['health', 'Health'], ['discipline', 'Discipline'], ['social', 'Social'], ['hustle', 'Hustle']];
+  const SKILLS = [['strength', 'Strength'], ['endurance', 'Endurance'], ['boxing', 'Boxing'], ['smarts', 'Smarts'], ['mind', 'Mind'], ['french', 'French'], ['health', 'Health'], ['discipline', 'Discipline'], ['social', 'Social'], ['hustle', 'Hustle']];
   const skStart = (L) => 25 * (L - 1) * L;
   function skillOf(xp) { let L = 1; while (skStart(L + 1) <= xp) L++; const from = skStart(L), to = skStart(L + 1); return {level: L, xp, pct: (xp - from) / (to - from), to}; }
   // Boxing rank by total minutes boxed
@@ -1293,6 +1293,9 @@
       if (/\b(box|boxed|boxing|shadowbox\w*|bag|pads|sparr\w*|jab club)\b/.test(t)) { const m = minOf(t) || (num(/(\d+)\s*rounds?/, t) ? num(/(\d+)\s*rounds?/, t) * 3 : null); if (m) out.push({kind: 'boxing', min: m, type: /jab club/.test(t) ? 'Jab Club' : /bag/.test(t) ? 'Bag' : /pads/.test(t) ? 'Pads' : /sparr/.test(t) ? 'Sparring' : 'Shadowboxing'}); return; }
       if (/\b(ran|run|running|jog\w*)\b/.test(t)) { const km = num(/(\d+(?:\.\d+)?)\s*km/, t), m = minOf(t); if (m || km) out.push({kind: 'run', km, min: m}); return; }
       if (/\bfrench\b/.test(t)) { const m = minOf(t); if (m) out.push({kind: 'french', min: m, skill: /speak|talk|convers|call/.test(t) ? 'speak' : /read/.test(t) ? 'read' : /listen/.test(t) ? 'listen' : /writ/.test(t) ? 'write' : 'gram'}); return; }
+      if (/\b(read|reading)\b/.test(t)) { const pages = num(/(\d+)\s*pages?/, t), m = minOf(t), bk = /\b(?:of|from)\s+(.+?)(?:\s+for\b|\s+\d|$)/.exec(t); if (pages || m) { out.push({kind: 'read', min: m, pages, book: bk ? bk[1].trim().slice(0, 60) : null}); return; } }
+      if (/\b(meditat\w*|breathwork)\b/.test(t)) { out.push({kind: 'meditate', min: minOf(t) || 10}); return; }
+      if (/\b(journal\w*|wrote in my journal)\b/.test(t)) { out.push({kind: 'journal'}); return; }
       if (/\b(gym|lift|lifted|lifting|workout|worked out|trained|upper|lower|chest|back day|leg day|legs)\b/.test(t)) { out.push({kind: 'gym', min: minOf(t)}); return; }
       if (/\b(skin\s?care|skincare|washed (my )?face|face wash|moisturi[sz]\w*|sunscreen|spf)\b/.test(t)) { out.push({kind: 'skin', am: /morning|\bam\b/.test(t), pm: /night|\bpm\b|evening/.test(t)}); return; }
       if (/\b(walk|walked|hike|hiked)\b/.test(t)) { out.push({kind: 'walk', min: minOf(t) || 20}); return; }
@@ -1315,6 +1318,9 @@
     (o.quick || []).forEach((q) => { if (q.kind === 'rope') add(q.d, Math.min(40, (q.min || 10) * 2), 'Skipping rope ' + (q.min || 10) + ' min', 'body', 'endurance'); });
     const sk = {}; (o.skin || []).forEach((r) => { sk[r.d] = (sk[r.d] || 0) + 1; }); Object.keys(sk).forEach((d) => add(d, Math.min(2, sk[d]) * XP.skin, 'Skincare' + (sk[d] > 1 ? ' (morning and night)' : ''), 'health', 'health'));
     (o.quick || []).forEach((q) => { if (q.kind === 'gym') add(q.d, XP.quickGym, 'Gym session' + (q.min ? ' ' + q.min + ' min' : '') + ' (quick log)', 'body', 'strength'); else if (q.kind === 'mobility') add(q.d, XP.mobility, 'Mobility (quick log)', 'body', 'endurance'); });
+    const rd = {}; (o.reads || []).forEach((r) => { const x = rd[r.d] = rd[r.d] || {xp: 0, min: 0, pages: 0, books: []}; x.xp += r.min ? r.min * XP.readMin : (r.pages || 0) * XP.readPage; x.min += +r.min || 0; x.pages += +r.pages || 0; if (r.book && !x.books.includes(r.book)) x.books.push(r.book); });
+    Object.keys(rd).forEach((d) => { const x = rd[d]; add(d, Math.min(XP.readCap, Math.round(x.xp)), 'Read ' + [x.min && x.min + ' min', x.pages && x.pages + ' pages'].filter(Boolean).join(', ') + (x.books.length ? ' · ' + x.books.join(', ') : ''), 'brain', 'mind'); });
+    (o.mind || []).forEach((m) => add(m.d, m.kind === 'journal' ? XP.journal : XP.meditate, m.kind === 'journal' ? 'Journaled' : 'Meditated ' + (m.min || 10) + ' min', 'brain', 'mind'));
     const ml = {}; (o.meals || []).forEach((m) => { (ml[m.d] = ml[m.d] || []).push(m.what); });
     Object.keys(ml).forEach((d) => add(d, Math.min(XP.mealCap, ml[d].length * XP.meal), 'Ate ' + ml[d].length + ' logged meal' + (ml[d].length > 1 ? 's' : ''), 'health', 'health'));
     (o.whoop || []).forEach((w) => { add(w.d, XP.whoop, 'Whoop numbers in' + (w.recovery != null ? ' (recovery ' + w.recovery + '%)' : ''), 'discipline', 'health'); if (w.sleep != null && w.sleep >= 80) add(w.d, XP.sleepScore, 'Whoop sleep score ' + w.sleep + '%', 'health', 'health'); });
@@ -1459,12 +1465,12 @@
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   const EVENTS_DAY = [['double', 'Double XP day', 'Everything you do today is worth twice the XP.'], ['bossrush', 'Boss rush', 'Beat a record today for double the boss XP.'], ['social', 'Get out there', 'Something new or social today is worth triple.']];
   function dayEvent(d) { const h = hash('hq:' + d); return h % 7 === 3 ? EVENTS_DAY[(h >>> 8) % EVENTS_DAY.length] : null; }
-  const BOUNTY = {strength: ['3 lifts this week', (c) => c.lifts >= 3], brains: ['60 min of French or 3 Economics tasks', (c) => c.french >= 60 || c.econ >= 3], health: ['4 nights of 7.5 h or 4 cooked or logged meals in a day', (c) => c.sleep >= 4 || c.mealDay], discipline: ['6 check-ins', (c) => c.checkins >= 6], social: ['2 new or social things', (c) => c.social >= 2]};
+  const BOUNTY = {strength: ['3 lifts this week', (c) => c.lifts >= 3], brains: ['60 min of French or reading, or 3 Economics tasks', (c) => c.french + c.read >= 60 || c.econ >= 3], health: ['4 nights of 7.5 h or 4 cooked or logged meals in a day', (c) => c.sleep >= 4 || c.mealDay], discipline: ['6 check-ins', (c) => c.checkins >= 6], social: ['2 new or social things', (c) => c.social >= 2]};
   function bountyFor(o, week) { const prev = ymd(new Date(parse(week).getTime() - 864e5)); const S = lifeStats(Object.assign({}, o, {today: prev})); const low = S.slice().sort((a, b) => a.v - b.v)[0]; return Object.assign({stat: low.id, label: low.label}, {text: BOUNTY[low.id][0], test: BOUNTY[low.id][1]}); }
   function weekCounts2(E, week) {
     const W = E.filter((e) => weekOf(e.date) === week), meals = {};
     W.filter((e) => /^Ate \d+/.test(e.text)).forEach((e) => { meals[e.date] = +(/^Ate (\d+)/.exec(e.text)[1]); });
-    return {lifts: W.filter((e) => e.skill === 'strength' && e.kind === 'body').length, french: W.filter((e) => e.skill === 'french' && e.kind === 'brain').reduce((t, e) => t + +((/(\d+) min/.exec(e.text) || [0, 0])[1]), 0), econ: W.filter((e) => /^Economics/.test(e.text)).length,
+    return {lifts: W.filter((e) => e.skill === 'strength' && e.kind === 'body').length, french: W.filter((e) => e.skill === 'french' && e.kind === 'brain').reduce((t, e) => t + +((/(\d+) min/.exec(e.text) || [0, 0])[1]), 0), econ: W.filter((e) => /^Economics/.test(e.text)).length, read: W.filter((e) => e.skill === 'mind' && /^Read/.test(e.text)).reduce((t, e) => t + +((/(\d+) min/.exec(e.text) || [0, 0])[1]), 0),
       sleep: W.filter((e) => /^Slept/.test(e.text)).length, mealDay: Object.values(meals).some((n) => n >= 4) || W.filter((e) => /^Cooked/.test(e.text)).length >= 4, checkins: W.filter((e) => e.text === 'Checked in').length, social: W.filter((e) => e.kind === 'social').length};
   }
   function layers(E, o, add) {
@@ -1508,7 +1514,7 @@
     return {n, shieldable: !ck.has(y) && ck.has(y2) ? y : null};
   }
   const TITLES = [['rookie', 'Rookie', () => true], ['early', 'Early Riser', (x) => x.sleep7 >= 7], ['iron', 'Iron Will', (x) => x.streak >= 14], ['grinder', 'The Grinder', (x) => x.level >= 5], ['boxer', 'Southpaw Soul', (x) => x.boxMin >= 300], ['beast', 'Gym Rat', (x) => x.lifts >= 20],
-    ['scholar', 'Scholar', (x) => x.econ >= 10], ['parleur', 'Le Parleur', (x) => x.french >= 300], ['slayer', 'Boss Slayer', (x) => x.bosses >= 5], ['explorer', 'Explorer', (x) => x.social >= 5], ['captain', 'Captain', (x) => x.level >= 20]];
+    ['scholar', 'Scholar', (x) => x.econ >= 10], ['parleur', 'Le Parleur', (x) => x.french >= 300], ['slayer', 'Boss Slayer', (x) => x.bosses >= 5], ['explorer', 'Explorer', (x) => x.social >= 5], ['bookworm', 'Bookworm', (x) => x.readMin >= 300], ['captain', 'Captain', (x) => x.level >= 20]];
   function titles(x) { return TITLES.map(([id, name, f]) => ({id, name, got: !!f(x)})); }
   function dailyQuests(dayEvents) {
     const has = (f) => (dayEvents || []).some(f);
@@ -1574,7 +1580,7 @@
     const B = [
       ['first-lift', 'First lift', has(/^Lifted/)], ['four-week', '4 lifts in one week', max(wkCount) >= 4], ['econ10', '10 Economics tasks', econ >= 10],
       ['fr100', '100 min of French', frTotal >= 100], ['ck7', '7 check-ins in a row', longest >= 7], ['cook', 'First meal cooked', has(/^Cooked/)],
-      ['explore', 'Tried something new', count('social') > 0], ['skin7', 'Skincare 7 days in a row', (() => { const D = [...new Set((o.skin || []).map((r) => r.d))].sort(); let r = 0, m = 0; D.forEach((d, i) => { r = i && addDaysIso(D[i - 1], 1) === d ? r + 1 : 1; m = Math.max(m, r); }); return m >= 7; })()], ['rope', 'Picked up the rope', has(/^Skipping rope/)], ['sleep', 'A 7.5 h night', has(/^Slept/)], ['box1', 'First boxing session', count('body') && events.some((e) => e.skill === 'boxing')], ['box300', 'Golden Gloves (300 min boxed)', (o.boxing || []).reduce((t, r) => t + (+r.min || 0), 0) >= 300], ['quests', 'Cleared the daily quests', has(/^Daily quests/)], ['weekly', 'Beat a weekly challenge', has(/^Weekly challenge/)], ['allweekly', 'All 4 weekly challenges in one week', Object.values(events.filter((e) => /^Weekly challenge/.test(e.text)).reduce((m, e) => { const w = weekOf(e.date); m[w] = (m[w] || 0) + 1; return m; }, {})).some((v) => v >= 4)], ['lv5', 'Reached level 5', run.lv.level >= 5], ['lv10', 'Reached level 10', run.lv.level >= 10], ['lv20', 'Captain (level 20)', run.lv.level >= 20]
+      ['explore', 'Tried something new', count('social') > 0], ['skin7', 'Skincare 7 days in a row', (() => { const D = [...new Set((o.skin || []).map((r) => r.d))].sort(); let r = 0, m = 0; D.forEach((d, i) => { r = i && addDaysIso(D[i - 1], 1) === d ? r + 1 : 1; m = Math.max(m, r); }); return m >= 7; })()], ['rope', 'Picked up the rope', has(/^Skipping rope/)], ['read1', 'Opened a book', has(/^Read /)], ['mind5', 'Five mind sessions', events.filter((e) => e.skill === 'mind').length >= 5], ['sleep', 'A 7.5 h night', has(/^Slept/)], ['box1', 'First boxing session', count('body') && events.some((e) => e.skill === 'boxing')], ['box300', 'Golden Gloves (300 min boxed)', (o.boxing || []).reduce((t, r) => t + (+r.min || 0), 0) >= 300], ['quests', 'Cleared the daily quests', has(/^Daily quests/)], ['weekly', 'Beat a weekly challenge', has(/^Weekly challenge/)], ['allweekly', 'All 4 weekly challenges in one week', Object.values(events.filter((e) => /^Weekly challenge/.test(e.text)).reduce((m, e) => { const w = weekOf(e.date); m[w] = (m[w] || 0) + 1; return m; }, {})).some((v) => v >= 4)], ['lv5', 'Reached level 5', run.lv.level >= 5], ['lv10', 'Reached level 10', run.lv.level >= 10], ['lv20', 'Captain (level 20)', run.lv.level >= 20]
     ].map(([id, label, got]) => ({id, label, got}));
     return {bestDay: max(run.byDay), bestWeek: max(run.byWeek), mostLifts: max(wkCount), longestCheckins: longest, badges: B};
   }

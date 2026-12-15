@@ -16,7 +16,7 @@
   const set = (k) => { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === k); return (s && s.value) || null; };
   // Starter treats until he edits the shop (made-up prices in coins, his to change)
   const STARTER = [{id: 'h1', what: 'Weighted skipping rope', coins: 600}, {id: 'h2', what: 'A new skincare product', coins: 400}, {id: 'h3', what: 'Massage or sauna session', coins: 500}, {id: 'h4', what: 'New lifting gloves or wraps', coins: 450}, {id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 300, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 200}, {id: 'd4', what: 'Sleep in, no alarm', coins: 120}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 100}];
-  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null, sound: true, onToday: true}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
+  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null, sound: true, onToday: true, reads: [], mind: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
   const today = () => K().ymd(new Date());
   const fmtDay = (d) => K().parse(d).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
   const n = (v) => Math.round(v).toLocaleString('en-CA');
@@ -38,7 +38,7 @@
       today: today(), days: D.days || [], workouts: D.workouts || [], tasks: D.tasks || [],
       cooked: (set('food') || {}).cooked || [], french: (set('french') || {}).log || [], explore: (set('explore') || {}).log || [],
       target: (set('discipline') || {}).target || null,
-      boxing: state().boxing, passes: state().passes, targets: state().targets, quick: state().quick, meals: state().meals, whoop: state().whoop, skin: state().skin, coop: state().coop, hard: state().hard, shields: state().shields, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
+      boxing: state().boxing, passes: state().passes, targets: state().targets, quick: state().quick, meals: state().meals, whoop: state().whoop, skin: state().skin, reads: state().reads, mind: state().mind, coop: state().coop, hard: state().hard, shields: state().shields, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
     };
   }
   const prof = () => { const p = set('profile'); return Array.isArray(p) ? p : []; };
@@ -93,7 +93,7 @@
     if (a != null) facts.append(el('span', 'gm-fact', 'Age ' + a));
     facts.append(el('span', 'gm-fact', w ? Math.round(w.lb * 10) / 10 + ' lb' + (w.change != null ? ' (' + (w.change >= 0 ? '+' : '') + w.change.toFixed(1) + ' in 30 days)' : '') : 'Weight —'));
     const wh = (st.whoop || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1)).pop(); if (wh && wh.recovery != null) facts.append(el('span', 'gm-fact', 'Recovery ' + wh.recovery + '%' + (wh.strain != null ? ' · strain ' + wh.strain : '')));
-    facts.append(el('span', 'gm-fact', n(run.total) + ' XP total'), el('span', 'gm-fact gm-coin', '◎ ' + n(wallet(run.events, st.spent).left) + ' coins'));
+    facts.append(el('span', 'gm-fact gm-coin', '◎ ' + n(wallet(run.events, st.spent).left) + ' coins'));
     who.append(facts); top.append(av, who); h.append(top);
     const sr = el('div', 'gm-streak'); sr.append(el('span', null, (SK.n ? '🔥 ' + SK.n + '-day check-in streak' : 'Start a check-in streak tonight')));
     if (SK.shieldable) sr.append(btn('Use a shield for yesterday (◎ ' + SHIELD + ')', 'gm-link', () => { const W = wallet(run.events, st.spent); if (W.left < SHIELD) { ctx.toast(n(SHIELD - W.left) + ' more coins for a shield.'); return; } save({shields: state().shields.concat(SK.shieldable), spent: state().spent.concat({id: 'sh' + Date.now().toString(36), what: 'Streak shield', coins: SHIELD, date: today()})}, 'Streak saved.'); }));
@@ -229,13 +229,15 @@
 
 
   // ---------- Quick log: say it or type it, check it, save it ----------
-  const KIND = {walk: 'Walk', skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
-  const describe = (q) => q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'rope' || q.kind === 'walk' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
+  const KIND = {read: 'Reading', meditate: 'Meditation', journal: 'Journal', walk: 'Walk', skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
+  const describe = (q) => q.kind === 'read' ? [q.min && q.min + ' min', q.pages && q.pages + ' pages', q.book].filter(Boolean).join(' · ') : q.kind === 'meditate' ? q.min + ' min' : q.kind === 'journal' ? 'done' : q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'rope' || q.kind === 'walk' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
   async function saveQuick(list) {
     const t = today(), st = state(), patch = {}, msgs = [];
     const fr = list.filter((q) => q.kind === 'french'), runs = list.filter((q) => q.kind === 'run'), wt = list.find((q) => q.kind === 'weight');
     list.forEach((q) => {
       if (q.kind === 'boxing') patch.boxing = (patch.boxing || st.boxing).concat({d: t, min: q.min, kind: q.type});
+      if (q.kind === 'read') patch.reads = (patch.reads || st.reads).concat({d: t, min: q.min || null, pages: q.pages || null, book: q.book || null});
+      if (q.kind === 'meditate' || q.kind === 'journal') patch.mind = (patch.mind || st.mind).concat({d: t, kind: q.kind, min: q.min || null});
       if (q.kind === 'skin') patch.skin = (patch.skin || st.skin).concat({d: t, am: !!q.am, pm: !!q.pm});
       if (q.kind === 'gym' || q.kind === 'mobility' || q.kind === 'rope' || q.kind === 'walk') patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
       if (q.kind === 'meal') patch.meals = (patch.meals || st.meals).concat({d: t, what: q.what});
@@ -266,12 +268,13 @@
     const c = el('div', 'gm-card gm-quick'); c.append(el('h3', 'gm-h', 'Log'), el('p', 'gm-meta', 'Say it or type it, like “ran 5k in 28 min, had 3 eggs and a shake, whoop recovery 66%”.'));
     const f = el('div', 'gm-form'), ta = el('input'); ta.placeholder = 'What did you just do or eat?'; ta.setAttribute('aria-label', 'Quick log');
     const out = el('div', 'gm-q-out');
+    const recent = (store.get('hq_game_recent') || []).slice(0, 4);
     const read = () => {
       out.textContent = ''; const Q = K().parseQuick(ta.value);
       if (!Q.length) { out.append(el('p', 'gm-small', ta.value.trim() ? 'Couldn’t read that one. Try “ran 3 km in 18 min” or “ate chicken and rice”.' : '')); return; }
       const keep = Q.map(() => true);
       Q.forEach((q, i) => { const r = el('label', 'gm-q-row'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.addEventListener('change', () => { keep[i] = cb.checked; }); r.append(cb, el('b', null, KIND[q.kind]), el('span', null, describe(q))); out.append(r); });
-      out.append(btn('Save all', 'btn primary', () => { const L = Q.filter((_, i) => keep[i]); if (L.length) { ta.value = ''; out.textContent = ''; saveQuick(L); } }));
+      out.append(btn('Save all', 'btn primary', () => { const L = Q.filter((_, i) => keep[i]); if (L.length) { const said = ta.value.trim(); store.set('hq_game_recent', [said].concat((store.get('hq_game_recent') || []).filter((x) => x !== said)).slice(0, 6)); ta.value = ''; out.textContent = ''; saveQuick(L); } }));
     };
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ta.blur(); read(); } });
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -286,7 +289,9 @@
       }); mic.setAttribute('aria-label', 'Speak your log'); f.append(mic);
     }
     f.append(ta, btn('Read it', 'btn', read));
-    c.append(f, out);
+    c.append(f);
+    if (recent.length) { const rc = el('div', 'gm-chips gm-recent'); recent.forEach((r) => { const b = btn('↺ ' + (r.length > 34 ? r.slice(0, 32) + '…' : r), 'gm-chip', () => { ta.value = r; read(); }); b.setAttribute('aria-label', 'Log again: ' + r); rc.append(b); }); c.append(rc); }
+    c.append(out);
     const t = today(), st = state(), meals = st.meals.filter((m) => m.d === t), wh = st.whoop.find((w) => w.d === t);
     const line = [meals.length ? meals.length + ' meal' + (meals.length > 1 ? 's' : '') + ' today' : '', wh ? 'Whoop: ' + describe(Object.assign({kind: 'whoop'}, wh)) : ''].filter(Boolean).join(' · ');
     if (line) c.append(el('p', 'gm-small', line));
@@ -351,7 +356,7 @@
     const c = el('div', 'gm-card gm-bosses'); c.append(el('h3', 'gm-h', 'Boss fights'), el('p', 'gm-meta', 'Your own records. Beat one for +' + K().XP.boss + ' XP.'));
     const B = K().bosses(I);
     if (!B.length) c.append(el('p', 'gm-small', 'Your first boss shows up after your first lift, run or boxing session.'));
-    B.forEach((b) => { const r = el('div', 'gm-boss-r'); const m = el('div', 'gm-lift-m'); m.append(el('b', null, b.name), el('span', 'gm-small', 'To beat: ' + b.record), el('span', 'gm-small', b.beat)); r.append(el('span', 'gm-skull', '⚔'), m); c.append(r); });
+    B.forEach((b) => { const r = el('div', 'gm-boss-r'); const m = el('div', 'gm-lift-m'); m.append(el('b', null, b.name), el('span', 'gm-small', 'To beat: ' + b.record), el('span', 'gm-small', b.beat)); r.append(el('span', 'gm-skull', '🏆'), m); c.append(r); });
     const won = events.filter((e) => e.kind === 'boss').slice(-3).reverse();
     if (won.length) { c.append(el('p', 'gm-small gm-sub', 'Recently defeated')); won.forEach((e) => c.append(el('p', 'gm-won', fmtDay(e.date) + ' · ' + e.text.replace('Boss defeated: ', '')))); }
     return c;
@@ -386,7 +391,7 @@
     const pb = el('div', 'gm-chips');
     [[t, 'Today'], [tmr, 'Tomorrow']].forEach(([d, l]) => { const used = st.passes.includes(d); const b = btn(used ? l + ' ✓' : l, 'gm-chip', () => { if (!used) buy('Day off pass (' + l.toLowerCase() + ')', PASS, {passes: state().passes.concat(d)}); }); b.disabled = used; pb.append(b); });
     c.append(passRow, pb);
-    st.shop.forEach((it) => { const r = el('div', 'gm-shop-r'); r.append(el('span', 'gm-rw-w', it.what), el('span', 'gm-price', '◎ ' + it.coins), btn('Buy', 'btn', () => buy(it.what, +it.coins, it.pass && !state().passes.includes(t) ? {passes: state().passes.concat(t)} : null))); const x = btn('×', 'gm-x', () => save({shop: state().shop.filter((y) => y.id !== it.id)})); x.setAttribute('aria-label', 'Remove ' + it.what); r.append(x); c.append(r); });
+    st.shop.forEach((it) => { const r = el('div', 'gm-shop-r'); r.append(el('span', 'gm-rw-w', it.what), el('span', 'gm-price', '◎ ' + it.coins), btn('Buy', 'btn', () => buy(it.what, +it.coins, it.pass && !state().passes.includes(t) ? {passes: state().passes.concat(t)} : null))); const x = btn('×', 'gm-x', () => { if (confirm('Remove “' + it.what + '” from the shop?')) save({shop: state().shop.filter((y) => y.id !== it.id)}); }); x.setAttribute('aria-label', 'Remove ' + it.what); r.append(x); c.append(r); });
     const f = el('div', 'gm-form'); const w = el('input'); w.placeholder = 'Add an item, e.g. a movie night'; w.setAttribute('aria-label', 'Shop item'); const co = el('input'); co.type = 'number'; co.min = '10'; co.value = '200'; co.setAttribute('aria-label', 'Price in coins');
     f.append(w, co, btn('Add', 'btn', () => { const what = w.value.trim(); if (!what) return; save({shop: state().shop.concat({id: 'i' + Date.now().toString(36), what, coins: Math.max(10, Math.round(+co.value) || 200)})}, 'Added to the shop.'); }));
     c.append(f);
@@ -462,10 +467,11 @@
     const c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Personal bests'));
     const g = el('div', 'gm-bests');
     [['Best day', n(B.bestDay) + ' XP'], ['Best week', n(B.bestWeek) + ' XP'], ['Most lifts in a week', String(B.mostLifts)], ['Check-ins in a row', String(B.longestCheckins)]].forEach(([k, v]) => { const x = el('div', 'gm-best'); x.append(el('b', null, v), el('span', 'gm-small', k)); g.append(x); });
-    c.append(g, el('h3', 'gm-h', 'Badges · ' + B.badges.filter((b) => b.got).length + ' of ' + B.badges.length));
+    c.append(g);
+    const bd = el('details', 'gm-bd'); bd.append(el('summary', 'gm-h', 'Badges · ' + B.badges.filter((b) => b.got).length + ' of ' + B.badges.length)); c.append(bd);
     const bg = el('div', 'gm-badges');
-    B.badges.forEach((b) => { const x = el('div', 'gm-badge' + (b.got ? ' is-got' : '')); x.append(el('i', null, b.got ? '★' : '☆'), el('span', null, b.label)); bg.append(x); });
-    c.append(bg);
+    B.badges.slice().sort((a, b) => b.got - a.got).forEach((b) => { const x = el('div', 'gm-badge' + (b.got ? ' is-got' : '')); x.append(el('i', null, b.got ? '★' : '☆'), el('span', null, b.label)); bg.append(x); });
+    bd.append(bg);
     return c;
   }
 
@@ -492,7 +498,7 @@
   function howCard() {
     const X = K().XP, d = el('details', 'gm-card gm-how'); d.append(el('summary', null, 'How XP works'));
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
-    rows.unshift(['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
+    rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
     d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for every 10 XP earned, plus loot from every boss.'));
     return d;
@@ -578,8 +584,39 @@
     host.append(c);
   }
 
+
+  // ---------- Mind: reading, French, Economics, meditation and journaling ----------
+  function mindCard(events) {
+    const wk = K().weekOf(today()), W = events.filter((e) => K().weekOf(e.date) === wk);
+    const mins = (re) => W.filter((e) => re.test(e.text)).reduce((t, e) => t + +((/(\d+) min/.exec(e.text) || [0, 0])[1]), 0);
+    const read = mins(/^Read/), fr = mins(/^French/), econ = W.filter((e) => /^Economics/.test(e.text)).length, med = W.filter((e) => /^Meditated/.test(e.text)).length, jr = W.filter((e) => e.text === 'Journaled').length;
+    const xp = W.filter((e) => e.kind === 'brain').reduce((t, e) => t + e.xp, 0);
+    const c = el('div', 'gm-card gm-wide'); c.append(el('h3', 'gm-h', 'Mind this week'));
+    const g = el('div', 'gm-bests gm-mind');
+    [[read + ' min', 'Reading'], [fr + ' min', 'French'], [String(econ), 'Economics tasks'], [String(med + jr), 'Meditate or journal'], [n(xp) + ' XP', 'Mind XP this week']].forEach(([v, k]) => { const x = el('div', 'gm-best'); x.append(el('b', null, v), el('span', 'gm-small', k)); g.append(x); });
+    c.append(g);
+    const sk = K().skillLevels(events).filter((x) => ['mind', 'french', 'smarts'].includes(x.id)), row = el('div', 'gm-skills');
+    sk.forEach((x) => { const d = el('div', 'gm-sk'); const t = el('div', 'gm-sk-t'); t.append(el('span', null, x.label), el('b', null, 'Lv ' + x.level)); const b = el('div', 'gm-bar is-mid'); const f = el('i'); f.style.width = Math.round(x.pct * 100) + '%'; b.append(f); d.append(t, b); row.append(d); });
+    c.append(row);
+    return c;
+  }
+  function readingCard() {
+    const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Reading'), el('p', 'gm-meta', '1 XP a minute or 2 a page, up to ' + K().XP.readCap + ' a day. Say “read 20 pages of …” in Log.'));
+    const books = {}; st.reads.forEach((r) => { if (r.book) { const b = books[r.book] = books[r.book] || {pages: 0, min: 0, last: r.d}; b.pages += +r.pages || 0; b.min += +r.min || 0; b.last = r.d > b.last ? r.d : b.last; } });
+    const list = Object.keys(books).sort((a, b) => (books[a].last < books[b].last ? 1 : -1)).slice(0, 4);
+    list.forEach((k) => { const b = books[k], r = el('div', 'gm-rw'); r.append(el('span', 'gm-rw-w', k), el('span', 'gm-small', [b.pages && b.pages + ' pages', b.min && b.min + ' min'].filter(Boolean).join(' · '))); c.append(r); });
+    const f = el('div', 'gm-form'), bk = el('input'); bk.placeholder = 'Book (optional)'; bk.setAttribute('aria-label', 'Book'); bk.value = list[0] || '';
+    const pg = el('input'); pg.type = 'number'; pg.min = '1'; pg.placeholder = 'Pages'; pg.setAttribute('aria-label', 'Pages read');
+    const mi = el('input'); mi.type = 'number'; mi.min = '1'; mi.placeholder = 'Min'; mi.setAttribute('aria-label', 'Minutes read');
+    f.append(bk, pg, mi, btn('Log reading', 'btn primary', () => { const p = Math.round(+pg.value) || null, m = Math.round(+mi.value) || null; if (!p && !m) { ctx.toast('Add pages or minutes.'); return; } save({reads: state().reads.concat({d: today(), pages: p, min: m, book: bk.value.trim().slice(0, 60) || null})}, 'Reading logged.'); }));
+    c.append(f);
+    const q = el('div', 'gm-chips'); q.append(btn('Meditated 10 min', 'gm-chip', () => save({mind: state().mind.concat({d: today(), kind: 'meditate', min: 10})}, 'Logged.')), btn('Journaled', 'gm-chip', () => save({mind: state().mind.concat({d: today(), kind: 'journal'})}, 'Logged.')));
+    c.append(q);
+    return c;
+  }
+
   // ---------- Views ----------
-  const VIEWS = [['home', 'Home'], ['quests', 'Quests'], ['progress', 'Progress'], ['shop', 'Shop'], ['story', 'Story']];
+  const VIEWS = [['home', 'Home'], ['quests', 'Quests'], ['progress', 'Body'], ['mind', 'Mind'], ['shop', 'Shop'], ['story', 'Story']];
   let view = store.get('hq_game_view') || 'home';
   function settingsCard() {
     const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Game settings'));
@@ -610,6 +647,11 @@
       L.append(liftsCard(), bossCard(events, I), bestsCard(K().gameBests(run, events, I)));
       R.append(statsCard(I), gainCard(), boxingCard());
       grid.append(L, R);
+    } else if (view === 'mind') {
+      grid.append(mindCard(events));
+      const fr = el('div', 'gm-card'); fr.append(el('h3', 'gm-h', 'French and Economics'), el('p', 'gm-meta', 'French: 1 XP a minute (up to 40 a day). Economics: 30 XP a task.'));
+      const fb = el('div', 'gm-chips'); fb.append(btn('Open French', 'gm-chip', () => { const b = document.querySelector('.tab[data-tab="french"]'); if (b) b.click(); }), btn('Open School', 'gm-chip', () => { const b = document.querySelector('.tab[data-tab="school"]'); if (b) b.click(); })); fr.append(fb);
+      L.append(readingCard()); R.append(fr); grid.append(L, R);
     } else if (view === 'shop') {
       L.append(lv.level >= UNLOCK.shop ? shopCard(run) : locked('Shop', UNLOCK.shop, lv, 'Spend coins on day off passes, gear and treats.'));
       R.append(rewardsCard(lv), titlesCard(lv));
@@ -631,7 +673,7 @@
     const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Closest win'));
     const G = (st.targets || []).map((t) => Object.assign({t}, K().targetStatus(t, Object.assign({boxing: st.boxing}, I)))).filter((x) => !x.date).sort((a, b) => b.pct - a.pct)[0];
     if (G) { c.append(el('b', null, G.label)); const b = el('div', 'gm-bar is-mid'); const f = el('i'); f.style.width = Math.round(G.pct * 100) + '%'; b.append(f); c.append(b, el('p', 'gm-small', 'Now: ' + G.have + ' · +' + K().XP.goal + ' XP when you get there')); }
-    const B = K().bosses(I)[0]; if (B) c.append(el('p', 'gm-small gm-sub', 'Boss waiting'), el('b', null, '⚔ ' + B.name), el('p', 'gm-small', B.beat + ' · +' + K().XP.boss + ' XP and loot'));
+    const B = K().bosses(I)[0]; if (B) c.append(el('p', 'gm-small gm-sub', 'Boss waiting'), el('b', null, '🏆 ' + B.name), el('p', 'gm-small', B.beat + ' · +' + K().XP.boss + ' XP and loot'));
     if (!G && !B) { c.append(el('p', 'gm-small', 'Set a goal in Quests and it shows up here.')); }
     return c;
   }

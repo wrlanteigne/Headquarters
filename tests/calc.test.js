@@ -714,7 +714,7 @@ test('coins and day-off passes: a pass removes that day\'s losses', () => {
 test('skills and boxing rank', () => {
   assert.equal(C.skillOf(49).level, 1); assert.equal(C.skillOf(50).level, 2);
   assert.equal(C.boxRank(0).rank, 'Rookie'); assert.equal(C.boxRank(300).rank, 'Golden Gloves'); assert.equal(C.boxRank(300).next.rank, 'Contender');
-  const S = C.skillLevels([{skill: 'boxing', xp: 60}, {skill: 'boxing', xp: -100}]); assert.equal(S.length, 9); assert.equal(S.find((x) => x.id === 'boxing').xp, 0);
+  const S = C.skillLevels([{skill: 'boxing', xp: 60}, {skill: 'boxing', xp: -100}]); assert.equal(S.length, 10); assert.equal(S.find((x) => x.id === 'boxing').xp, 0);
 });
 test('seasons: Season 1 ends 1 February 2027, then one per month; finished seasons pay coins', () => {
   assert.equal(C.seasonOf('2026-12-20').n, 1); assert.equal(C.seasonOf('2027-01-31').to, '2027-02-01');
@@ -782,6 +782,15 @@ test('v184: sleep boss, gain pounds, walks, chests', () => {
   assert.ok(E.some((e) => e.text === 'Walk 30 min'));
   let chests = 0; for (let i = 0; i < 200; i++) if (C.chestFor({kind: 'body', date: '2026-01-01', text: 'x' + i})) chests++; assert.ok(chests > 20 && chests < 70, 'about one in five: ' + chests);
   assert.equal(C.parseQuick('walked 40 minutes')[0].kind, 'walk');
+});
+test('mind: reading, meditation, journaling', () => {
+  const Q = C.parseQuick('read 20 pages of atomic habits, meditated 10 min. journaled');
+  assert.deepEqual(Q[0], {kind: 'read', min: null, pages: 20, book: 'atomic habits'}); assert.equal(Q[1].kind, 'meditate'); assert.equal(Q[2].kind, 'journal');
+  assert.equal(C.parseQuick('read for 30 minutes')[0].min, 30);
+  assert.equal(C.parseQuick('did french reading 15 min')[0].kind, 'french', 'French reading stays French');
+  const E = C.xpEvents({today: '2026-01-05', reads: [{d: '2026-01-04', pages: 30, book: 'X'}], mind: [{d: '2026-01-04', kind: 'journal'}]});
+  assert.equal(E.find((e) => /^Read/.test(e.text)).xp, 40, 'capped at 40'); assert.ok(E.some((e) => e.text === 'Journaled' && e.skill === 'mind'));
+  assert.equal(C.skillLevels(E).find((x) => x.id === 'mind').xp, 50);
 });
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

@@ -24,5 +24,22 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Level Up",
+      "short_name": "Level Up",
+      "url": "./?tab=game",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Today",
+      "url": "./?tab=today"
+    }
   ]
 }
