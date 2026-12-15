@@ -405,3 +405,8 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 - **Goals** (`settings.game.targets = [{id, type, created, …}]`, `calc.targetStatus`): lift (est. max lb), run pace (sec per km over km), run distance, bodyweight (lb, with `startLb`), boxing minutes, custom (Mark done). Reached = the first qualifying record on or after `created`: +200 XP (`XP.goal`). Suggestions: next tier of ranked lifts, 5:00/km over 5 km, +5 lb, 300 boxing minutes.
 - **Ranks card**: lifts + run pace (`runRank`, `RUN_TIERS` in sec/km, best over runs of 1 km+) + boxing. New boss: fastest pace.
 - **Copy rule (he asked)**: no "log it to see it" nagging in this tab. Empty states are short and neutral ("Unranked for now", "—").
+
+## Quick log (v182)
+
+- Top of Level Up: a 🎙 Talk button (the browser's own speech recognition, `webkitSpeechRecognition`, en-CA; only shown where it exists) and a text box. `calc.parseQuick` (tested, plain rules, no AI, no server) turns one sentence into entries; he sees them with checkboxes before "Save all".
+- Saved where they already live: runs → `workouts` (kind cardio, minutes, km); French → `settings.french.log`; weight (lb → kg) → `day_log.weight_kg`; boxing → `settings.game.boxing`; gym/mobility → `settings.game.quick` (XP only: no sets, so it never touches the training program); meals → `settings.game.meals` (+10 XP each, up to 50 a day); Whoop strain/recovery/sleep % → `settings.game.whoop` (one row a day, +10 XP, shown on the profile card).

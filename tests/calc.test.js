@@ -744,5 +744,15 @@ test('run rank by best pace', () => {
   const r = C.runRank([{kind: 'cardio', minutes: 30, km: 5}, {kind: 'cardio', minutes: 10, km: 0.5}]);
   assert.equal(r.rank, 'Silver'); assert.equal(r.have, '6:00 /km'); assert.equal(r.next.rank, 'Gold');
 });
+test('quick log: one sentence into entries', () => {
+  const Q = C.parseQuick('I ran 5k in 28 minutes, boxed 20 min on the bag and I had 3 eggs and a shake. Weighed 141.5 lb. Whoop strain 12.4 recovery 66%');
+  const k = (x) => Q.find((q) => q.kind === x);
+  assert.deepEqual(k('run'), {kind: 'run', km: 5, min: 28}); assert.equal(k('boxing').min, 20); assert.equal(k('boxing').type, 'Bag');
+  assert.equal(k('meal').what, '3 eggs and a shake');
+  assert.equal(k('weight').lb, 141.5); assert.equal(k('whoop').strain, 12.4); assert.equal(k('whoop').recovery, 66);
+  assert.deepEqual(C.parseQuick('did french for 15 minutes speaking'), [{kind: 'french', min: 15, skill: 'speak'}]);
+  assert.equal(C.parseQuick('went to the gym for an hour')[0].min, 60);
+  assert.equal(C.parseQuick('hello there').length, 0);
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

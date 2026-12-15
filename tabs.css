@@ -1358,6 +1358,11 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 @keyframes gm-fall { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .gm-up-box, .gm-cf { animation: none; } .gm-xp i, .gm-bar i { transition: none; } }
 .gm-wide { grid-column: 1 / -1; }
+.gm-quick { grid-column: 1 / -1; }
+.gm-mic { flex: none; } .gm-mic.is-on { border-color: var(--red); color: var(--red); }
+.gm-q-out { display: grid; gap: 6px; margin-top: 10px; } .gm-q-out .btn { justify-self: start; margin-top: 4px; }
+.gm-q-row { display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 6px 0; border-top: 1px solid var(--line); } .gm-q-row b { color: var(--amber); min-width: 86px; }
+.gm-meals summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-top: 8px; }
 .gm-goals { grid-column: 1 / -1; }
 .gm-goal { padding: 10px 0; border-top: 1px solid var(--line); }
 .gm-goal-a { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
