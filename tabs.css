@@ -1490,3 +1490,7 @@ b.is-win { color: var(--green); }
 .lg-flow { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 18px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .lg-fr { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; } .lg-fr span { color: var(--muted); } .lg-fr b { font-variant-numeric: tabular-nums; color: var(--green); font-weight: 600; } .lg-fr.dn b { color: var(--red); }
 .lg-fr.lg-ft { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 6px; } .lg-fr.lg-ft span { color: var(--fg); font-weight: 600; }
+/* Life game v200: business moves stand out */
+.lg-card.lg-bizc { border-color: rgba(224, 182, 127, .45); }
+.lg-card.lg-bizc::before { content: 'Business'; align-self: flex-start; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--amber); }
+.lg-fr b { white-space: nowrap; }

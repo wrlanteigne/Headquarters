@@ -653,6 +653,30 @@ test('life game v199: student loans at 0%, a way out when money goes backwards, 
   const y = C.gameStep(C.gameStart(C.gameNew(o)), 'steady'), f = y.log[0].flow; assert.ok(f && f.pay > 0 && f.living === Math.round(y.log[0].costs * 12) || f.living > 0);
 });
 
+test('life game v200: entrepreneurship first, a portfolio, offers and exits, burnout rarer', () => {
+  const o = {seed: 11, age: 19, cash: 30000, reserve: 2000, pay: 3000, costs: 900, target: 1e12, mean: 0.045};
+  // Without a business, one way to start something is always offered
+  for (let s = 1; s <= 20; s++) { const h = C.gameStart(C.gameNew(Object.assign({}, o, {seed: s}))).hand; assert.ok(h.some((c) => ['validate', 'bizService', 'bizOnline', 'bizSoftware', 'buy'].includes(c.id))); }
+  // Validated businesses start stronger on average
+  let a = 0, b = 0; for (let s = 1; s <= 200; s++) { const base = C.gameNew(Object.assign({}, o, {seed: s})); const v = C.gameStep(Object.assign(JSON.parse(JSON.stringify(base)), {validated: true}), 'bizService'); const n = C.gameStep(base, 'bizService'); a += v.biz ? v.biz.profit : 0; b += n.biz ? n.biz.profit : 0; }
+  assert.ok(a > b, 'finding customers first helps');
+  // With a business, two of the four moves are business moves
+  const withBiz = C.gameStart(Object.assign(C.gameNew(o), {biz: {type: 'service', profit: 2500, age: 3, full: false, staff: 0, loan: 0, loanYrs: 0, share: 1}}));
+  assert.ok(withBiz.hand.filter((c) => c.biz).length >= 2);
+  // Hire a manager: the business becomes a company you own, and you can start the next one
+  const big = Object.assign(C.gameNew(o), {biz: {type: 'service', profit: 6000, age: 5, full: true, staff: 2, loan: 0, loanYrs: 0, share: 1, n: 1}, career: {kind: 'none'}, pay: 0});
+  const pf = C.gameStep(big, 'portfolio'); assert.equal(pf.biz == null || pf.biz.fresh === true, true); assert.ok(pf.holdings.length >= 0 && pf.path.some((p) => /manager/.test(p)));
+  // An offer to buy shows up as a move the next year, and selling counts as an exit
+  const off = C.gameStart(Object.assign(C.gameNew(o), {year: 4, offer: {price: 200000, at: 4}, biz: {type: 'service', profit: 4000, age: 4, full: false, staff: 1, loan: 0, loanYrs: 0, share: 1}}));
+  assert.ok(off.hand.some((c) => c.id === 'offer'), 'the offer is always shown');
+  const ex = C.gameStep(off, 'offer'); assert.equal(ex.exits, 1); assert.ok(ex.cash > 200000);
+  // Score and summary count companies and exits
+  const sc = C.gameScore(Object.assign(ex, {holdings: [{name: 'x', profit: 3000}]})); assert.ok(sc.parts.some((p) => /Companies/.test(p[0])) && sc.parts.some((p) => /sold/.test(p[0])));
+  // Burnout is a risk, not a constant: a steady life rarely burns out
+  let burn = 0; for (let s = 1; s <= 50; s++) { let r = C.gameStart(C.gameNew(Object.assign({}, o, {seed: s}))); while (!r.done) r = C.gameStep(r, 'steady'); burn += r.burnouts; }
+  assert.ok(burn / 50 < 0.5, 'quiet lives burn out less than once in two runs');
+});
+
 test('school pace: weekly need to a target, against the last two weeks', () => {
   const p = C.studyPace(46, ['2026-12-05T10:00:00Z', '2026-11-20', '2026-11-21'], '2027-01-31', '2026-12-14');
   assert.equal(p.days, 48); assert.equal(p.need, Math.ceil(46 / (48 / 7))); assert.equal(p.recent, 1); assert.equal(p.perWeek, 0.5); assert.equal(p.ok, false);

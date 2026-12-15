@@ -95,7 +95,7 @@
     const intro = () => {
       const p = el('div', 'panel lg-intro');
       p.append(el('p', 'gq-sm-eye', 'Life game'), el('h2', 'lg-h', 'Play your next 30 years.'),
-        el('p', 'lg-p', 'Each round is a year. Pick one of four moves (or keep things as they are): trades, school, a business, buying a company, moving, a home, a family. Then life happens: layoffs, recessions, rent hikes, cars dying, clients who don’t pay, businesses that close, burnout, breakups, and sometimes a lucky break. Reach ' + tg.name + ' (' + big(tg.amount) + ') as young as you can.'),
+        el('p', 'lg-p', 'Build companies. Each round is a year: find customers before you build, start something, price it right, test sales channels, take on a partner, borrow to grow, hire, put in a manager and start the next one, buy a company, or sell when someone makes an offer. Life still happens around it: recessions, clients who don’t pay, competitors, and sometimes a lucky break. Reach ' + tg.name + ' (' + big(tg.amount) + ') as young as you can, owning as many companies as you can.'),
         el('p', 'lg-fine', 'You start where you are: age ' + age0 + (ageGuess ? ' (a guess: add your birth year in Settings › About you)' : '') + ', ' + money(X.start) + ' invested, ' + money(X.bank || 0) + ' in savings as your safety net, about ' + money(pay0) + ' a month take-home and ' + money(costs0) + ' living costs. Today’s dollars. Markets average about ' + (Math.round(C.simRate(X.plan()) * 1000) / 10) + '% a year with recessions about once a decade. Setbacks hit your safety net first. Debt costs about 10% a year (6% if you consolidate); student loans are 0%, as in BC. Cards show what they do to your monthly money before you pick, and when money is going backwards one card is always a way out.'),
         el('p', 'lg-fine', 'Real numbers: business survival (StatCan/ISED: 63% of new firms last 5 years; the smallest lose 1 in 4 in year one), company prices (BizBuySell 2025: about 2.5–2.7× a year of cash flow), layoffs (StatCan: about 6% of workers a year, double in recessions), trade pay (WorkBC 2025: HVAC/refrigeration median $40/h). Everything else is an estimate. A game, not a forecast.'));
       p.append(btn('Start', 'btn primary lg-go', () => { st.game = fresh(newSeed()); keep(); draw(); }));
@@ -103,7 +103,7 @@
         const sb = el('div', 'lg-runs'); sb.append(el('p', 'gq-sm-gt', 'Your best runs'));
         st.best.forEach((r, i) => {
           const row = el('details', 'lg-best'), sm = el('summary');
-          sm.append(el('b', 'lg-rk', '#' + (i + 1)), el('b', 'lg-sc', String(r.total)), el('span', 'lg-res', result(r)), el('span', 'lb-when', (r.worth != null ? 'worth ' + big(r.worth) + ' · ' : '') + r.memories + (r.memories === 1 ? ' memory · ' : ' memories · ') + r.setbacks + ' setbacks · ' + luckTxt(r.luck)));
+          sm.append(el('b', 'lg-rk', '#' + (i + 1)), el('b', 'lg-sc', String(r.total)), el('span', 'lg-res', result(r)), el('span', 'lb-when', (r.worth != null ? 'worth ' + big(r.worth) + ' · ' : '') + (r.owned ? r.owned + (r.owned === 1 ? ' company · ' : ' companies · ') : '') + (r.exits ? r.exits + ' sold · ' : '') + r.memories + (r.memories === 1 ? ' memory · ' : ' memories · ') + r.setbacks + ' setbacks · ' + luckTxt(r.luck)));
           row.append(sm); row.addEventListener('toggle', () => { if (row.open && row.children.length === 1) row.append(runDetail(r)); });
           sb.append(row);
         });
@@ -129,7 +129,8 @@
         cellS('Work', g.pay ? money(g.pay) + '/mo' : '—', g.pay ? '' : 'lg-dim', C.careerLabel(g)), fr,
         cellS('Living costs', money(g.costs) + '/mo', '', {family: 'Living at home', rent: 'Renting', own: 'Own a place'}[g.home] + (g.kids.length ? ' · ' + g.kids.length + (g.kids.length === 1 ? ' kid' : ' kids') : '')),
         (() => { const m = C.monthlyKept(g); return cellS('Each month', (m >= 0 ? '+' : '−') + money(Math.abs(m)), m < 0 ? 'dn' : 'up', m < 0 ? 'going backwards: pick a way out' : 'kept at today’s numbers'); })(),
-        cellS('Business', b ? money(b.profit) + '/mo' : 'None', b ? '' : 'lg-dim', b ? ({service: 'Service', online: 'Online', software: 'Software', bought: 'Bought company'}[b.type] + (b.staff ? ' · ' + b.staff + ' staff' : '') + (b.loan ? ' · loan ' + money(b.loan) + '/mo' : '')) : ''),
+        cellS('Business', b ? money(b.profit) + '/mo' : 'None', b ? '' : 'lg-dim', b ? ({service: 'Service', online: 'Online', software: 'Software', bought: 'Bought company'}[b.type] + ' · ' + C.bizStage(b) + (b.share != null && b.share < 1 ? ' · you own ' + Math.round(b.share * 100) + '%' : '') + (b.staff ? ' · ' + b.staff + ' staff' : '') + (b.loan ? ' · loan ' + money(b.loan) + '/mo' : '')) : g.validated ? 'customers found: start one' : ''),
+        ...((g.holdings || []).length ? [cellS('Companies', money(g.holdings.reduce((a, h) => a + h.profit, 0)) + '/mo', 'up', g.holdings.length + (g.holdings.length === 1 ? ' run by a manager' : ' run by managers') + (g.exits ? ' · ' + g.exits + ' sold' : ''))] : g.exits ? [cellS('Companies', g.exits + ' sold', '', 'for ' + big(g.sold) + ' in total')] : []),
         meter('Energy', g.energy, 100, 30), meter('People', g.people, 100, 30), meter('Skill', g.skill, 10, 0),
         cellS('Life', g.partner ? (g.married ? 'Married' : 'With partner') : 'Single', '', g.memories + (g.memories === 1 ? ' memory' : ' memories') + ' · ' + g.setbacks + ' setbacks'));
       return s;
@@ -140,7 +141,7 @@
       const path = sm.moves.map(([id]) => id).filter((id) => id !== 'easy').slice(0, 2).map(moveName).join(', ') || 'steady';
       st.runs.unshift({total: sc.total, freeAt: g.freeAt, endAge: g.age, memories: g.memories, path: path.length > 60 ? path.slice(0, 57) + '…' : path});
       st.runs = st.runs.slice(0, 5);
-      const rec = {v: 3, worth: Math.round(sm.worth), seed: g.seed, total: sc.total, parts: sc.parts, freeAt: g.freeAt, endAge: g.age, pct: Math.round(pctTo(g)), years: g.year, memories: g.memories, setbacks: g.setbacks, burnouts: g.burnouts, luck: sm.luck, moves: sm.moves, story: sm.story, worst: sm.worst.slice(0, 6),
+      const rec = {v: 3, worth: Math.round(sm.worth), owned: sm.owned, exits: sm.exits, seed: g.seed, total: sc.total, parts: sc.parts, freeAt: g.freeAt, endAge: g.age, pct: Math.round(pctTo(g)), years: g.year, memories: g.memories, setbacks: g.setbacks, burnouts: g.burnouts, luck: sm.luck, moves: sm.moves, story: sm.story, worst: sm.worst.slice(0, 6),
         log: g.log.map((e) => [e.age, e.card + (e.note ? ': ' + e.note : ''), (e.events || []).map((x) => x.t).join(' · ')]), target: g.target};
       st.best.push(rec); st.best.sort((a, b) => b.total - a.total); st.best = st.best.slice(0, 10);
       g.rank = st.best.indexOf(rec) + 1; g.score = sc;
@@ -189,7 +190,7 @@
           const b = el('button', 'lg-card' + (c.id === 'steady' ? ' lg-steady' : '')); b.type = 'button'; b.style.setProperty('--i', i);
           b.append(el('span', 'lg-ct', c.t), el('span', 'lg-cd', c.d));
           if (c.kept) { const [a0, b0] = c.kept; b.append(el('span', 'lg-kept' + (b0 < 0 ? ' dn' : b0 < a0 ? ' lo' : ' up'), 'Each month: ' + (a0 < 0 ? '−' : '') + money(Math.abs(a0)) + ' → ' + (b0 < 0 ? '−' : '') + money(Math.abs(b0)))); }
-          if (c.rescue) b.classList.add('lg-rescue');
+          if (c.rescue) b.classList.add('lg-rescue'); else if (c.biz) b.classList.add('lg-bizc');
           b.addEventListener('click', () => { if (hand.classList.contains('is-busy')) return; hand.classList.add('is-busy'); b.classList.add('is-picked'); setTimeout(() => { st.game = C.gameStep(g, c.id); if (st.game.done) saveRun(st.game); keep(); draw(); }, still() ? 0 : 240); });
           hand.append(b);
         });
