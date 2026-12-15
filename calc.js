@@ -1568,16 +1568,19 @@
   function xpRun(events) {
     let total = 0, best = 0, level = 1, cnt = {}; const byDay = {}, byWeek = {}, ups = [];
     const days = [...new Set(events.map((e) => e.date))].sort();
-    const met = () => trialFor(level).every((r) => (cnt[r.id] || 0) >= r.need);
+    // Work weeks (he asked): every 3 shifts worked since the last level-up take 1 off each trial target, never below 1
+    const eased = (r) => Math.max(1, r.need - Math.floor((cnt.shift || 0) / 3));
+    const met = () => trialFor(level).every((r) => (cnt[r.id] || 0) >= eased(r));
     days.forEach((d) => {
       const E = events.filter((e) => e.date === d), dayXp = E.reduce((t, e) => t + e.xp, 0);
-      E.forEach((e) => TRIAL.forEach(([id, , , , f]) => { if (f(e)) cnt[id] = (cnt[id] || 0) + 1; }));
+      E.forEach((e) => { TRIAL.forEach(([id, , , , f]) => { if (f(e)) cnt[id] = (cnt[id] || 0) + 1; }); if (e.text === 'Worked a shift') cnt.shift = (cnt.shift || 0) + 1; });
       total = Math.max(lvStart(level), total + dayXp); best = Math.max(best, total);
       byDay[d] = dayXp; const w = weekOf(d); byWeek[w] = (byWeek[w] || 0) + dayXp;
       while (total >= lvStart(level + 1) && met()) { level++; ups.push({date: d, level}); cnt = {}; }
     });
     const from = lvStart(level), to = lvStart(level + 1), rank = RANKS.filter((r) => r[0] <= level).pop()[1];
-    const trial = trialFor(level).map((r) => Object.assign(r, {have: cnt[r.id] || 0, done: (cnt[r.id] || 0) >= r.need}));
+    const trial = trialFor(level).map((r) => { const need = eased(r); return Object.assign(r, {full: r.need, need, have: cnt[r.id] || 0, done: (cnt[r.id] || 0) >= need}); });
+    trial.shifts = cnt.shift || 0;
     const lv = {level, rank, from, to, into: Math.min(total, to) - from, need: to - from, pct: Math.min(1, (total - from) / (to - from)), ready: total >= to, banked: Math.max(0, total - to), trial};
     return {total, byDay, byWeek, ups, lv};
   }

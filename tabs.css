@@ -1442,3 +1442,39 @@ b.is-win { color: var(--green); }
 .gm-trial-g { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .gm-trial-i b { color: var(--fg); } .gm-trial-i.is-done, .gm-trial-i.is-done b { color: var(--green); }
 .gm-mini-tr { color: var(--amber); width: 100%; }
+
+/* ---------- Level Up look (v197): character, rings, motion ---------- */
+.gm-av2 { position: relative; flex: none; width: 132px; height: 132px; }
+.gm-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gm-ring-p { transition: stroke-dashoffset 1.2s cubic-bezier(.2, .8, .2, 1); }
+.gm-fig { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); border-radius: 50%; background: #1D1D1F; overflow: hidden; }
+.gm-fig-body { animation: gm-breathe 3.2s ease-in-out infinite; transform-origin: 60px 118px; }
+.gm-fig-gl { animation: gm-jab 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.gm-fig-gr { animation: gm-jab 5s ease-in-out 2.5s infinite; transform-box: fill-box; transform-origin: center; }
+.gm-fig-eye { animation: gm-blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+.gm-fig-tail { animation: gm-tail 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.gm-fig-spark { animation: gm-spark 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; } .gm-fig-spark.s2 { animation-delay: .8s; }
+.gm-lvb { position: absolute; right: 2px; bottom: 2px; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px; background: var(--amber); color: #0E0E0F; display: grid; place-items: center; font: 700 17px/1 ui-serif, Georgia, serif; border: 3px solid var(--panel); }
+@keyframes gm-breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1.5px) scale(1.012); } }
+@keyframes gm-jab { 0%, 86%, 100% { transform: translate(0, 0); } 90% { transform: translate(0, -9px) scale(1.12); } 94% { transform: translate(0, 0); } }
+@keyframes gm-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes gm-tail { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(14deg); } }
+@keyframes gm-spark { 0%, 100% { transform: scale(.6); opacity: .4; } 50% { transform: scale(1.2); opacity: 1; } }
+.gm-qwrap { display: flex; gap: 16px; align-items: center; margin-top: 6px; }
+.gm-qrings { flex: none; width: 108px; height: 108px; }
+.gm-qlist { flex: 1; min-width: 0; }
+.gm-qr.q-body.is-done i { background: #D98A7F; border-color: #D98A7F; } .gm-qr.q-brain.is-done i { background: #9AA6B8; border-color: #9AA6B8; }
+.gm-qr.q-body.is-done span { color: #D98A7F; } .gm-qr.q-brain.is-done span { color: #9AA6B8; }
+.gm > *, .gm-col > * { animation: gm-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+.gm > *:nth-child(2), .gm-col > *:nth-child(2) { animation-delay: .05s; } .gm > *:nth-child(3), .gm-col > *:nth-child(3) { animation-delay: .1s; } .gm > *:nth-child(4), .gm-col > *:nth-child(4) { animation-delay: .15s; } .gm > *:nth-child(5) { animation-delay: .2s; }
+@keyframes gm-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.gm-bar i, .gm-xp i { animation: gm-fill 1s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+@keyframes gm-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.gm .btn.primary, .gm-chip, .gm-ni, .gm-qr { transition: transform .12s ease, border-color .15s ease; }
+.gm .btn.primary:active, .gm-chip:active { transform: scale(.95); }
+.gm-up-fig { position: relative; width: 170px; height: 170px; margin: 0 auto 6px; }
+.gm-up-fig .gm-fig { inset: 15px; width: 140px; height: 140px; }
+.gm-rays { position: absolute; inset: -40px; border-radius: 50%; background: repeating-conic-gradient(rgba(224, 182, 127, .14) 0 10deg, transparent 10deg 20deg); animation: gm-spin 14s linear infinite; }
+@keyframes gm-spin { to { transform: rotate(360deg); } }
+@media (max-width: 899px) { .gm-av2 { width: 112px; height: 112px; } .gm-lvb { min-width: 30px; height: 30px; font-size: 15px; } .gm-qrings { width: 92px; height: 92px; } }
+@media (prefers-reduced-motion: reduce) { .gm-fig-body, .gm-fig-gl, .gm-fig-gr, .gm-fig-eye, .gm-fig-tail, .gm-fig-spark, .gm-rays, .gm > *, .gm-col > *, .gm-bar i, .gm-xp i { animation: none !important; } .gm-ring-p { transition: none; } }

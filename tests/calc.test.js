@@ -825,5 +825,11 @@ test('level trials: XP alone cannot level up; the trial unlocks it and extra XP 
   const m = C.xpRun(mix); assert.equal(m.lv.level, 2, 'one level per finished trial'); assert.equal(m.ups[0].date, '2026-03-05');
   assert.equal(C.trialFor(5).find((x) => x.id === 'lift').need, 3);
 });
+test('level trials ease on work weeks: 3 shifts take 1 off each target, never below 1', () => {
+  const ev = [{date: '2026-04-01', xp: 900, text: 'x'}];
+  for (let i = 1; i <= 6; i++) ev.push({date: '2026-04-0' + i, xp: 0, kind: 'work', text: 'Worked a shift'});
+  ev.push({date: '2026-04-07', xp: 0, kind: 'body', skill: 'strength', text: 'Lifted'}, {date: '2026-04-07', xp: 0, kind: 'body', text: 'Ran 20 min'}, {date: '2026-04-07', xp: 0, kind: 'brain', text: 'French 10 min'}, {date: '2026-04-07', xp: 0, text: 'Checked in'});
+  const r = C.xpRun(ev); assert.equal(r.lv.level, 2, 'a heavy work week: one of each is enough');
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

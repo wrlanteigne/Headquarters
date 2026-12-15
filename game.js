@@ -58,12 +58,76 @@
     return {lb: lb(last), date: last.date, change: first && first !== last ? lb(last) - lb(first) : null, since: first && first.date};
   }
 
+
+  // ---------- The character: an original fighter drawn in SVG that grows with him ----------
+  // Shoulders widen with Strength form, gloves appear with boxing, the headband changes colour by level tier,
+  // a belt appears at level 10, and he smiles when today's quests are clear. Idle breathing and a jab now and then.
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, at, parent) => { const e = document.createElementNS(NS, tag); Object.keys(at || {}).forEach((k) => e.setAttribute(k, at[k])); if (parent) parent.append(e); return e; };
+  function fighter(o) {
+    const str = Math.max(0, Math.min(100, o.strength || 0)), sh = 34 + str * 0.16, band = ['#9AA6B8', '#E0B67F', '#7DB89A', '#A9C4F2'][o.tier] || '#9AA6B8';
+    const svg = sv('svg', {viewBox: '0 0 120 120', class: 'gm-fig' + (o.happy ? ' is-happy' : '') + (o.boxer ? ' is-boxer' : ''), 'aria-hidden': 'true'});
+    const g = sv('g', {class: 'gm-fig-body'}, svg);
+    // torso and shoulders
+    sv('path', {d: 'M' + (60 - sh) + ' 118 C ' + (60 - sh) + ' 86, ' + (60 - sh * 0.7) + ' 74, 60 72 C ' + (60 + sh * 0.7) + ' 74, ' + (60 + sh) + ' 86, ' + (60 + sh) + ' 118 Z', fill: '#4A4038', stroke: '#E0B67F', 'stroke-opacity': '.55', 'stroke-width': '1.5'}, g);
+    sv('path', {d: 'M60 76 L60 118', stroke: '#F2EEE6', 'stroke-opacity': '.08', 'stroke-width': '2'}, g);
+    if (o.belt) sv('rect', {x: 60 - sh * 0.82, y: 108, width: sh * 1.64, height: 7, rx: 3, fill: '#E0B67F'}, g);
+    // neck and head
+    sv('rect', {x: 53, y: 60, width: 14, height: 14, rx: 5, fill: '#CFC6B8'}, g);
+    sv('circle', {cx: 60, cy: 44, r: 20, fill: '#E9E2D6'}, g); sv('path', {d: 'M41 38 Q44 22 60 22 Q76 22 79 38 Q70 30 60 31 Q50 30 41 38 Z', fill: '#2A2522'}, g);
+    sv('path', {d: 'M40 40 Q60 34 80 40 L80 46 Q60 40 40 46 Z', fill: band}, g);
+    sv('path', {d: 'M79 43 l9 -3 l-2 7 z', fill: band, class: 'gm-fig-tail'}, g);
+    // face
+    sv('rect', {x: 50, y: 48, width: 6, height: 3, rx: 1.5, fill: '#1A1717', class: 'gm-fig-eye'}, g);
+    sv('rect', {x: 64, y: 48, width: 6, height: 3, rx: 1.5, fill: '#1A1717', class: 'gm-fig-eye'}, g);
+    sv('path', {d: o.happy ? 'M53 55 Q60 61 67 55' : 'M54 57 L66 57', stroke: '#1A1717', 'stroke-width': '2.2', fill: 'none', 'stroke-linecap': 'round'}, g);
+    // arms in guard; gloves if he boxes, fists if not
+    const gl = o.boxer ? '#D98A7F' : '#CFC6B8', gr = o.boxer ? 9.5 : 7;
+    sv('path', {d: 'M' + (60 - sh * 0.8) + ' 88 Q' + (60 - sh * 0.9) + ' 70 42 64', stroke: '#4A4038', 'stroke-width': '9', fill: 'none', 'stroke-linecap': 'round'}, g);
+    sv('path', {d: 'M' + (60 + sh * 0.8) + ' 88 Q' + (60 + sh * 0.9) + ' 70 78 64', stroke: '#4A4038', 'stroke-width': '9', fill: 'none', 'stroke-linecap': 'round'}, g);
+    sv('circle', {cx: 42, cy: 62, r: gr, fill: gl, class: 'gm-fig-gl'}, g);
+    sv('circle', {cx: 78, cy: 62, r: gr, fill: gl, class: 'gm-fig-gr'}, g);
+    if (o.happy) { sv('path', {d: 'M92 22 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z', fill: '#E0B67F', class: 'gm-fig-spark'}, svg); sv('path', {d: 'M24 30 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5 -3.5 -3.5 -1.5 3.5 -1.5 z', fill: '#7DB89A', class: 'gm-fig-spark s2'}, svg); }
+    return svg;
+  }
+  // Level ring around the character
+  function ring(pct, size) {
+    const r = size / 2 - 5, C = 2 * Math.PI * r, svg = sv('svg', {viewBox: '0 0 ' + size + ' ' + size, class: 'gm-ring', 'aria-hidden': 'true'});
+    sv('circle', {cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#232325', 'stroke-width': '6'}, svg);
+    const p = sv('circle', {cx: size / 2, cy: size / 2, r, fill: 'none', stroke: '#E0B67F', 'stroke-width': '6', 'stroke-linecap': 'round', 'stroke-dasharray': C, 'stroke-dashoffset': C, transform: 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')', class: 'gm-ring-p'}, svg);
+    requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('stroke-dashoffset', String(C * (1 - Math.max(0, Math.min(1, pct)))))));
+    return svg;
+  }
+  // Apple-style quest rings: body, brain, check-in
+  function questRings(Q) {
+    const svg = sv('svg', {viewBox: '0 0 120 120', class: 'gm-qrings', role: 'img', 'aria-label': Q.filter((q) => q.done).length + ' of 3 quests done'});
+    const col = {body: '#D98A7F', brain: '#9AA6B8', check: '#7DB89A'};
+    [['body', 50], ['brain', 38], ['check', 26]].forEach(([id, r]) => {
+      const q = Q.find((x) => x.id === id) || {}, C = 2 * Math.PI * r;
+      sv('circle', {cx: 60, cy: 60, r, fill: 'none', stroke: col[id], 'stroke-opacity': '.16', 'stroke-width': '10'}, svg);
+      const p = sv('circle', {cx: 60, cy: 60, r, fill: 'none', stroke: col[id], 'stroke-width': '10', 'stroke-linecap': 'round', 'stroke-dasharray': C, 'stroke-dashoffset': C, transform: 'rotate(-90 60 60)', class: 'gm-ring-p'}, svg);
+      requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('stroke-dashoffset', q.done ? '0.01' : String(C))));
+    });
+    return svg;
+  }
+  // Numbers that count up from what he last saw
+  const seenNum = {};
+  function countUp(node, key, to) {
+    const from = seenNum[key] == null ? to : seenNum[key]; seenNum[key] = to;
+    const still = document.body.classList.contains('no-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || from === to) { node.textContent = n(to); return; }
+    const t0 = performance.now(), dur = 900;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); node.textContent = n(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
   // ---------- Level-up moment ----------
   function celebrate(lv) {
     const still = document.body.classList.contains('no-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const o = el('div', 'gm-up'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Level up');
     const box = el('div', 'gm-up-box');
-    box.append(el('p', 'gm-up-k', 'Level up'), el('div', 'gm-up-n', String(lv.level)), el('p', 'gm-up-r', lv.rank), el('p', 'gm-up-s', 'Next: ' + n(lv.need) + ' XP and a new trial'));
+    const fx = el('div', 'gm-up-fig'); fx.append(el('div', 'gm-rays'), fighter({strength: 60, tier: lv.level >= 20 ? 3 : lv.level >= 10 ? 2 : lv.level >= 5 ? 1 : 0, boxer: true, belt: lv.level >= 10, happy: true}));
+    box.append(fx, el('p', 'gm-up-k', 'Level up'), el('div', 'gm-up-n', String(lv.level)), el('p', 'gm-up-r', lv.rank), el('p', 'gm-up-s', 'Next: ' + n(lv.need) + ' XP and a new trial'));
     const unlocked = state().rewards.filter((r) => !r.got && +r.level <= lv.level);
     if (unlocked.length) box.append(el('p', 'gm-up-s', 'Unlocked: ' + unlocked.map((r) => r.what).join(', ')));
     const close = () => o.remove();
@@ -83,6 +147,7 @@
     const g = el('div', 'gm-trial-g');
     lv.trial.forEach((r) => { const x = el('span', 'gm-trial-i' + (r.done ? ' is-done' : '')); x.append(el('b', null, (r.done ? '✓ ' : '') + Math.min(r.have, r.need) + '/' + r.need), document.createTextNode(' ' + r.label)); g.append(x); });
     b.append(g);
+    if (lv.trial.shifts >= 3) b.append(el('p', 'gm-small', 'Eased for work: ' + lv.trial.shifts + ' shifts since your last level-up.'));
     return b;
   }
 
@@ -90,21 +155,22 @@
   function hero(run, st) {
     const lv = run.lv, h = el('div', 'gm-hero');
     const top = el('div', 'gm-id');
-    const av = el('div', 'gm-av'); av.style.setProperty('--p', Math.round(lv.pct * 360) + 'deg'); av.append(el('span', null, String(lv.level))); av.setAttribute('aria-hidden', 'true');
+    const I0 = inputs(), F = K().lifeStats(I0), t0 = today(), Q0 = K().dailyQuests((run.events || []).filter((e) => e.date === t0));
+    const av = el('div', 'gm-av2');
+    av.append(ring(lv.pct, 132), fighter({strength: (F.find((x) => x.id === 'strength') || {}).v, tier: lv.level >= 20 ? 3 : lv.level >= 10 ? 2 : lv.level >= 5 ? 1 : 0, boxer: st.boxing.reduce((a, r) => a + (+r.min || 0), 0) >= 60, belt: lv.level >= 10, happy: Q0.every((q) => q.done)}), el('span', 'gm-lvb', String(lv.level)));
     const who = el('div', 'gm-who');
     const nm = fact(/^name$|first.?name/i), a = age(), w = weight();
     const nb = btn(st.name || (nm && nm.v) || 'Name your player', 'gm-name', nameEdit);
     nb.setAttribute('aria-label', 'Change player name');
     const tXp = run.byDay[today()] || 0;
     const ttl = st.title && (TITLE_LIST().find((t) => t.id === st.title && t.got) || null);
-    av.classList.add('tier' + (lv.level >= 20 ? 3 : lv.level >= 10 ? 2 : lv.level >= 5 ? 1 : 0));
     const SK = K().streak(Object.assign({shields: st.shields}, inputs()));
-    who.append(nb, el('div', 'gm-rank', 'Level ' + lv.level + ' · ' + (ttl ? ttl.name : lv.rank)), el('div', 'gm-today' + (tXp < 0 ? ' is-neg' : ''), (tXp > 0 ? '+' : '') + tXp + ' XP today'));
+    who.append(nb, el('div', 'gm-rank', 'Level ' + lv.level + ' · ' + (ttl ? ttl.name : lv.rank)), (() => { const d = el('div', 'gm-today' + (tXp < 0 ? ' is-neg' : '')), v = el('span'); d.append(tXp > 0 ? '+' : '', v, ' XP today'); countUp(v, 'today', tXp); return d; })());
     const facts = el('div', 'gm-facts');
     if (a != null) facts.append(el('span', 'gm-fact', 'Age ' + a));
     facts.append(el('span', 'gm-fact', w ? Math.round(w.lb * 10) / 10 + ' lb' + (w.change != null ? ' (' + (w.change >= 0 ? '+' : '') + w.change.toFixed(1) + ' in 30 days)' : '') : 'Weight —'));
     const wh = (st.whoop || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1)).pop(); if (wh && wh.recovery != null) facts.append(el('span', 'gm-fact', 'Recovery ' + wh.recovery + '%' + (wh.strain != null ? ' · strain ' + wh.strain : '')));
-    facts.append(el('span', 'gm-fact gm-coin', '◎ ' + n(wallet(run.events, st.spent).left) + ' coins'));
+    facts.append((() => { const c = el('span', 'gm-fact gm-coin'), v = el('b'); c.append('◎ ', v, ' coins'); countUp(v, 'coins', wallet(run.events, st.spent).left); return c; })());
     who.append(facts); top.append(av, who); h.append(top);
     const sr = el('div', 'gm-streak'); sr.append(el('span', null, (SK.n ? '🔥 ' + SK.n + '-day check-in streak' : 'Start a check-in streak tonight')));
     if (SK.shieldable) sr.append(btn('Use a shield for yesterday (◎ ' + SHIELD + ')', 'gm-link', () => { const W = wallet(run.events, st.spent); if (W.left < SHIELD) { ctx.toast(n(SHIELD - W.left) + ' more coins for a shield.'); return; } save({shields: state().shields.concat(SK.shieldable), spent: state().spent.concat({id: 'sh' + Date.now().toString(36), what: 'Streak shield', coins: SHIELD, date: today()})}, 'Streak saved.'); }));
@@ -345,7 +411,8 @@
   function questsCard(events) {
     const t = today(), Q = K().dailyQuests(events.filter((e) => e.date === t)), all = Q.every((q) => q.done);
     const c = el('div', 'gm-card gm-q' + (all ? ' is-clear' : '')); c.append(el('h3', 'gm-h', 'Today’s quests'), el('p', 'gm-meta', all ? 'All cleared: +' + K().XP.quests + ' bonus XP banked.' : 'Clear all three for +' + K().XP.quests + ' bonus XP.'));
-    Q.forEach((q) => { const r = el('div', 'gm-qr' + (q.done ? ' is-done' : '')); r.append(el('i', null, q.done ? '✓' : ''), el('span', null, q.label)); c.append(r); });
+    const qw = el('div', 'gm-qwrap'), ql = el('div', 'gm-qlist'); qw.append(questRings(Q), ql); c.append(qw);
+    Q.forEach((q) => { const r = el('div', 'gm-qr q-' + q.id + (q.done ? ' is-done' : '')); r.append(el('i', null, q.done ? '✓' : ''), el('span', null, q.label)); ql.append(r); });
     const ev = K().dayEvent(t); if (ev) { const b = el('div', 'gm-event'); b.append(el('b', null, '⚡ ' + ev[1]), el('span', 'gm-small', ev[2])); c.prepend(b); }
     const wh = state().whoop.find((w) => w.d === t);
     if (wh && wh.recovery != null) {
@@ -516,7 +583,7 @@
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
     rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Private goal kept', X.privateDay], ['Private goal slipped (never costs a level or coins)', X.privateSlip], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Phone away, per full hour (1 coin; up to ' + X.phoneCap + ' a day)', X.phoneHour], ['Walk outside (2 coins)', X.walk], ['Ski day, hike or snowshoe (2 coins)', X.outdoor], ['All 7 daily quests in a week (15 coins)', X.jackpot], ['Sauna or cold plunge (once a day each)', X.sauna], ['Hot tub', X.hottub], ['4 saunas in a week', 30], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
-    d.append(el('p', 'gm-small', 'Levels need more than XP: each one has a trial (some lifts, cardio, mind work and check-ins since your last level-up), so one thing can’t be farmed. Extra XP banks until the trial is done. Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
+    d.append(el('p', 'gm-small', 'Levels need more than XP: each one has a trial (some lifts, cardio, mind work and check-ins since your last level-up), so one thing can’t be farmed. Every 3 shifts you work take 1 off each trial target, so a long work week still moves you forward. Extra XP banks until the trial is done. Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
     return d;
   }
 
