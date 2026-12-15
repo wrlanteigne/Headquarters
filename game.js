@@ -457,7 +457,7 @@
     days.forEach((d) => {
       const E = events.filter((e) => e.date === d), tot = E.reduce((t, e) => t + e.xp, 0);
       const g = el('div', 'gm-day'); const hd = el('div', 'gm-day-h'); hd.append(el('span', null, fmtDay(d)), el('b', tot < 0 ? 'is-neg' : null, (tot >= 0 ? '+' : '') + tot + ' XP')); g.append(hd);
-      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); const co = K().coinFor(e) + (e.kind === 'boss' ? K().lootFor(e) : 0) + K().chestFor(e); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (K().chestFor(e) ? ' · chest!' : ''))); g.append(r); });
+      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); const co = K().coinFor(e) + (e.kind === 'boss' ? K().lootFor(e) : 0) + K().chestFor(e); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (K().chestFor(e) ? ' · chest!' : '')), el('span', 'gm-ev-c', co ? '◎' + co : '')); g.append(r); });
       c.append(g);
     });
     return c;
