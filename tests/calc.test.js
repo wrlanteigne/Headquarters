@@ -811,5 +811,11 @@ test('outside and the quest jackpot', () => {
   const E = C.xpEvents(o); assert.ok(E.some((e) => /^Quest jackpot/.test(e.text) && e.date === '2026-03-08'));
   assert.equal(C.coinFor(E.find((e) => /^Quest jackpot/.test(e.text))), 15);
 });
+test('phone-free hours: 5 XP and 1 coin a full hour, up to 6 a day', () => {
+  assert.deepEqual(C.parseQuick('phone in another room for 2 hours'), [{kind: 'phonefree', min: 120}]);
+  const E = C.xpEvents({today: '2026-03-10', phonefree: [{d: '2026-03-02', min: 90}, {d: '2026-03-02', min: 50}, {d: '2026-03-03', min: 600}]});
+  const a = E.find((e) => e.date === '2026-03-02' && e.kind === 'phone'), b = E.find((e) => e.date === '2026-03-03' && e.kind === 'phone');
+  assert.equal(a.xp, 10); assert.equal(C.coinFor(a), 2); assert.equal(b.xp, 30); assert.equal(C.coinFor(b), 6);
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

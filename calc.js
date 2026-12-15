@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {outdoor: 20, jackpot: 50, privateDay: 15, privateSlip: -30, sauna: 5, hottub: 2, cold: 5, readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
+  const XP = {phoneHour: 5, phoneCap: 6, outdoor: 20, jackpot: 50, privateDay: 15, privateSlip: -30, sauna: 5, hottub: 2, cold: 5, readMin: 1, readPage: 2, readCap: 40, meditate: 10, journal: 10, pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1298,6 +1298,7 @@
       if (/\b(journal\w*|wrote in my journal)\b/.test(t)) { out.push({kind: 'journal'}); return; }
       if (/\b(gym|lift|lifted|lifting|workout|worked out|trained|upper|lower|chest|back day|leg day|legs)\b/.test(t)) { out.push({kind: 'gym', min: minOf(t)}); return; }
       if (/\b(skin\s?care|skincare|washed (my )?face|face wash|moisturi[sz]\w*|sunscreen|spf)\b/.test(t)) { out.push({kind: 'skin', am: /morning|\bam\b/.test(t), pm: /night|\bpm\b|evening/.test(t)}); return; }
+      if (/\bphone\b/.test(t) && /\b(free|away|off|another room|other room|no phone)\b/.test(t)) { const m = minOf(t); if (m) { out.push({kind: 'phonefree', min: m}); return; } }
       if (/\bsauna\b/.test(t)) { out.push({kind: 'sauna', min: minOf(t)}); if (!/hot ?tub|cold/.test(t)) return; }
       if (/\bhot ?tub\b/.test(t)) { out.push({kind: 'hottub', min: minOf(t)}); if (!/cold/.test(t)) return; }
       if (/\b(cold plunge|ice bath|cold shower)\b/.test(t)) { out.push({kind: 'cold', min: minOf(t)}); return; }
@@ -1326,6 +1327,8 @@
     (o.quick || []).forEach((q) => { if (q.kind === 'gym') add(q.d, XP.quickGym, 'Gym session' + (q.min ? ' ' + q.min + ' min' : '') + ' (quick log)', 'body', 'strength'); else if (q.kind === 'mobility') add(q.d, XP.mobility, 'Mobility (quick log)', 'body', 'endurance'); });
     const rd = {}; (o.reads || []).forEach((r) => { const x = rd[r.d] = rd[r.d] || {xp: 0, min: 0, pages: 0, books: []}; x.xp += r.min ? r.min * XP.readMin : (r.pages || 0) * XP.readPage; x.min += +r.min || 0; x.pages += +r.pages || 0; if (r.book && !x.books.includes(r.book)) x.books.push(r.book); });
     Object.keys(rd).forEach((d) => { const x = rd[d]; add(d, Math.min(XP.readCap, Math.round(x.xp)), 'Read ' + [x.min && x.min + ' min', x.pages && x.pages + ' pages'].filter(Boolean).join(', ') + (x.books.length ? ' · ' + x.books.join(', ') : ''), 'brain', 'mind'); });
+    const pf = {}; (o.phonefree || []).forEach((r) => { pf[r.d] = (pf[r.d] || 0) + (+r.min || 0); });
+    Object.keys(pf).forEach((d) => { const h = Math.min(XP.phoneCap, Math.floor(pf[d] / 60)); if (h) add(d, h * XP.phoneHour, 'Phone away ' + h + ' h', 'phone', 'discipline'); });
     const slips = new Set(o.privateSlips || []);
     [...new Set(o.privateDays || [])].filter((d) => !slips.has(d)).forEach((d) => add(d, XP.privateDay, 'Private goal kept', 'discipline', 'discipline'));
     slips.forEach((d) => add(d, XP.privateSlip, 'Private goal: slipped', 'loss', 'discipline'));
@@ -1423,6 +1426,7 @@
     if (/^Quest jackpot/.test(e.text)) return 15;
     if (e.kind === 'body' && /^Lifted|^Ran|^Boxed|^Gym session/.test(e.text)) return 2;
     if (e.kind === 'outside') return 2;
+    if (e.kind === 'phone') return Math.round(e.xp / XP.phoneHour); // 1 coin an hour
     if (e.kind === 'bonus') return 0; // combos, comebacks, double XP: XP only
     return 1;
   }
