@@ -1407,3 +1407,25 @@ b.is-win { color: var(--green); }
 .gm-price { flex: none; color: var(--amber); font-weight: 700; font-size: 13px; }
 @media (max-width: 899px) { .gm-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 899px) { .gm { grid-template-columns: minmax(0, 1fr); } .gm-name { font-size: 22px; } }
+
+/* Level Up polish (v184): sections, game feel, Today mini */
+.gm-nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; overflow-x: auto; padding: 6px; margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; scrollbar-width: none; }
+.gm-nav::-webkit-scrollbar { display: none; }
+.gm-ni { flex: 1 0 auto; background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; padding: 10px 14px; border-radius: 10px; cursor: pointer; min-height: 40px; }
+.gm-ni[aria-current="page"] { background: var(--panel2); color: var(--amber); }
+.gm .gm-h { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+.gm-quick .gm-h { color: var(--amber); }
+.gm-quick input { font-size: 16px; }
+.gm-float { position: fixed; left: 50%; top: 38%; transform: translateX(-50%); z-index: 210; font: 700 34px/1 ui-serif, Georgia, serif; color: var(--amber); pointer-events: none; animation: gm-rise 1.3s ease-out forwards; }
+@keyframes gm-rise { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 100% { opacity: 0; transform: translate(-50%, -70px) scale(1); } }
+.gm-chart { width: 100%; height: auto; margin-top: 8px; }
+.gm-line { fill: none; stroke: var(--amber); stroke-width: 2.5; } .gm-dot { fill: var(--amber); } .gm-goal-line { stroke: var(--green); stroke-dasharray: 5 5; stroke-width: 1.5; }
+#gm-mini:empty { display: none; }
+.gm-mini { display: block; width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; cursor: pointer; color: var(--fg); font: inherit; }
+.gm-mini:hover { border-color: var(--line2); }
+.gm-mini-t { display: flex; gap: 10px; align-items: baseline; } .gm-mini-t b { color: var(--amber); } .gm-mini-t span { color: var(--muted); font-size: 13px; }
+.gm-mini-x { margin-left: auto; color: var(--green) !important; font-weight: 700; } .gm-mini-x.is-neg { color: var(--red) !important; }
+.gm-mini .gm-xp { height: 8px; margin-top: 8px; }
+.gm-mini-q { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 12px; color: var(--muted); } .gm-mini-q .is-done { color: var(--green); }
+@media (prefers-reduced-motion: reduce) { .gm-float { display: none; } }
+@media (max-width: 899px) { .gm-ni { padding: 10px 8px; font-size: 13px; flex: 1 1 0; } .gm-nav { gap: 2px; } }

@@ -16,7 +16,7 @@
   const set = (k) => { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === k); return (s && s.value) || null; };
   // Starter treats until he edits the shop (made-up prices in coins, his to change)
   const STARTER = [{id: 'h1', what: 'Weighted skipping rope', coins: 600}, {id: 'h2', what: 'A new skincare product', coins: 400}, {id: 'h3', what: 'Massage or sauna session', coins: 500}, {id: 'h4', what: 'New lifting gloves or wraps', coins: 450}, {id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 300, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 200}, {id: 'd4', what: 'Sleep in, no alarm', coins: 120}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 100}];
-  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
+  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null, sound: true, onToday: true}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
   const today = () => K().ymd(new Date());
   const fmtDay = (d) => K().parse(d).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
   const n = (v) => Math.round(v).toLocaleString('en-CA');
@@ -46,7 +46,7 @@
   function age() {
     const f = fact(/born|birth/i); if (!f || !f.v) return null;
     const m = /(\d{4})(?:-(\d{2})-(\d{2}))?/.exec(String(f.v)); if (!m) return null;
-    const now = new Date(), b = new Date(+m[1], m[2] ? +m[2] - 1 : 0, m[3] ? +m[3] : 1);
+    const parsed = new Date(String(f.v)), now = new Date(), b = !m[2] && !isNaN(parsed) ? parsed : new Date(+m[1], m[2] ? +m[2] - 1 : 0, m[3] ? +m[3] : 1);
     let a = now.getFullYear() - b.getFullYear(); if (now < new Date(now.getFullYear(), b.getMonth(), b.getDate())) a--;
     return a;
   }
@@ -138,7 +138,7 @@
     const m = el('div', 'gm-lift-m'); m.append(el('b', null, n(cur.xp) + ' season XP'), el('span', 'gm-small', cur.next ? n(cur.next.xp - cur.xp) + ' XP to ' + cur.next.rank : 'Champion this season')); row.append(m); c.append(row);
     const prevNeed = cur.tier >= 0 ? (cur.next ? cur.next.xp : cur.xp) : (cur.next ? cur.next.xp : 1);
     const b = el('div', 'gm-bar is-mid'); const f = el('i'); f.style.width = Math.min(100, Math.round(cur.xp / prevNeed * 100)) + '%'; b.append(f); c.append(b);
-    c.append(el('p', 'gm-small', 'Finish a season ranked and get coins: Bronze 50, Silver 100, Gold 150, Platinum 200, Diamond 250, Champion 300. Every season starts from zero; your level never does.'));
+    c.append(el('p', 'gm-small', 'Finish ranked for 50–300 coins. Seasons reset; your level never does.'));
     if (S.past.length) { c.append(el('p', 'gm-small gm-sub', 'Past seasons')); S.past.slice().reverse().forEach((p) => c.append(el('p', 'gm-won', p.name + ' · ' + p.rank + ' · ' + n(p.xp) + ' XP' + (p.coins ? ' · ◎ ' + p.coins : '')))); }
     return c;
   }
@@ -229,15 +229,15 @@
 
 
   // ---------- Quick log: say it or type it, check it, save it ----------
-  const KIND = {skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
-  const describe = (q) => q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'rope' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
+  const KIND = {walk: 'Walk', skin: 'Skincare', rope: 'Skipping rope', run: 'Run', boxing: 'Boxing', french: 'French', gym: 'Gym session', mobility: 'Mobility', meal: 'Meal', weight: 'Weight', whoop: 'Whoop'};
+  const describe = (q) => q.kind === 'skin' ? (q.am ? 'morning' : q.pm ? 'night' : 'done') : q.kind === 'rope' || q.kind === 'walk' ? q.min + ' min' : q.kind === 'run' ? [q.km && q.km + ' km', q.min && q.min + ' min'].filter(Boolean).join(' in ') : q.kind === 'boxing' ? q.min + ' min · ' + q.type : q.kind === 'french' ? q.min + ' min' : q.kind === 'gym' || q.kind === 'mobility' ? (q.min ? q.min + ' min' : 'done') : q.kind === 'meal' ? q.what : q.kind === 'weight' ? q.lb + ' lb' : [q.strain != null && 'strain ' + q.strain, q.recovery != null && 'recovery ' + q.recovery + '%', q.sleep != null && 'sleep ' + q.sleep + '%', q.rhr != null && 'resting HR ' + q.rhr, q.hrv != null && 'HRV ' + q.hrv].filter(Boolean).join(' · ');
   async function saveQuick(list) {
     const t = today(), st = state(), patch = {}, msgs = [];
     const fr = list.filter((q) => q.kind === 'french'), runs = list.filter((q) => q.kind === 'run'), wt = list.find((q) => q.kind === 'weight');
     list.forEach((q) => {
       if (q.kind === 'boxing') patch.boxing = (patch.boxing || st.boxing).concat({d: t, min: q.min, kind: q.type});
       if (q.kind === 'skin') patch.skin = (patch.skin || st.skin).concat({d: t, am: !!q.am, pm: !!q.pm});
-      if (q.kind === 'gym' || q.kind === 'mobility' || q.kind === 'rope') patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
+      if (q.kind === 'gym' || q.kind === 'mobility' || q.kind === 'rope' || q.kind === 'walk') patch.quick = (patch.quick || st.quick).concat({d: t, kind: q.kind, min: q.min || null});
       if (q.kind === 'meal') patch.meals = (patch.meals || st.meals).concat({d: t, what: q.what});
       if (q.kind === 'whoop') { const prev = (patch.whoop || st.whoop).find((x) => x.d === t) || {}; const m = Object.assign({}, prev, {d: t}); ['strain', 'recovery', 'sleep', 'rhr', 'hrv'].forEach((k) => { if (q[k] != null) m[k] = q[k]; }); patch.whoop = (patch.whoop || st.whoop).filter((x) => x.d !== t).concat(m); }
     });
@@ -263,7 +263,7 @@
     if (ctx.rerender) ctx.rerender(); else draw();
   }
   function quickCard() {
-    const c = el('div', 'gm-card gm-quick'); c.append(el('h3', 'gm-h', 'Quick log'), el('p', 'gm-meta', 'Say or type it: “ran 5k in 28 min, boxed 20 min, skipping rope 10 min, had 3 eggs and a shake, did skincare, weighed 141, whoop recovery 66% sleep score 85 rhr 52 hrv 80”.'));
+    const c = el('div', 'gm-card gm-quick'); c.append(el('h3', 'gm-h', 'Log'), el('p', 'gm-meta', 'Say it or type it, like “ran 5k in 28 min, had 3 eggs and a shake, whoop recovery 66%”.'));
     const f = el('div', 'gm-form'), ta = el('input'); ta.placeholder = 'What did you just do or eat?'; ta.setAttribute('aria-label', 'Quick log');
     const out = el('div', 'gm-q-out');
     const read = () => {
@@ -452,7 +452,7 @@
     days.forEach((d) => {
       const E = events.filter((e) => e.date === d), tot = E.reduce((t, e) => t + e.xp, 0);
       const g = el('div', 'gm-day'); const hd = el('div', 'gm-day-h'); hd.append(el('span', null, fmtDay(d)), el('b', tot < 0 ? 'is-neg' : null, (tot >= 0 ? '+' : '') + tot + ' XP')); g.append(hd);
-      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (e.kind === 'boss' ? ' · loot ◎ ' + K().lootFor(e) : ''))); g.append(r); });
+      E.forEach((e) => { const r = el('div', 'gm-ev' + (e.xp < 0 ? ' is-neg' : '')); r.append(el('span', 'gm-ev-x', (e.xp > 0 ? '+' : '') + e.xp), el('span', null, e.text + (e.kind === 'boss' ? ' · loot ◎ ' + K().lootFor(e) : K().chestFor(e) ? ' · chest ◎ ' + K().chestFor(e) : ''))); g.append(r); });
       c.append(g);
     });
     return c;
@@ -498,23 +498,142 @@
     return d;
   }
 
+  // ---------- Game feel: a short chime and a tap of vibration when XP goes up (sound can be turned off) ----------
+  let lastTotal = null, actx = null;
+  function feel(gain) {
+    if (!(gain > 0)) return;
+    const quiet = state().sound === false, still = document.body.classList.contains('no-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { if (navigator.vibrate) navigator.vibrate(gain >= 100 ? [30, 40, 30] : 25); } catch (e) { /* not supported */ }
+    if (!quiet) try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      [[660, 0], [990, 0.09]].concat(gain >= 100 ? [[1320, 0.18]] : []).forEach(([f, t0]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, actx.currentTime + t0); g.gain.exponentialRampToValueAtTime(0.18, actx.currentTime + t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t0 + 0.22); o.connect(g); g.connect(actx.destination); o.start(actx.currentTime + t0); o.stop(actx.currentTime + t0 + 0.25); });
+    } catch (e) { /* no audio */ }
+    if (!still) { const f = el('div', 'gm-float', '+' + n(gain) + ' XP'); document.body.append(f); setTimeout(() => f.remove(), 1400); }
+  }
+
+  // ---------- First open: a 3-step intro ----------
+  function intro(lv) {
+    const steps = [['Welcome to Level Up', 'Level ' + lv.level, 'This is you. Real things you do earn XP, and XP levels you up.'], ['Log in seconds', '🎙', 'Tap Log, say what you did or ate, and it’s counted.'], ['Every day', '3 quests', 'Check in, move your body, train your brain. Clear all three for bonus XP.'], ['No punishment', 'Never lose a level', 'A bad day can cost a little XP, never a level. Ready?']];
+    let i = 0; const o = el('div', 'gm-up gm-wrap'), box = el('div', 'gm-wrap-box'), dots = el('div', 'gm-wrap-dots');
+    const close = () => { o.remove(); store.set('hq_game_intro', 1); };
+    const show = () => { box.textContent = ''; const S = steps[i]; box.append(el('p', 'gm-up-k', S[0]), el('div', 'gm-wrap-big', S[1]), el('p', 'gm-up-s', S[2])); if (i === steps.length - 1) box.append(btn('Let’s play', 'btn primary', close)); dots.textContent = ''; steps.forEach((_, j) => dots.append(el('i', j === i ? 'on' : null))); };
+    o.addEventListener('click', (e) => { if (e.target.closest('.btn')) return; if (i < steps.length - 1) { i++; show(); } });
+    o.append(dots, box); document.body.append(o); show();
+  }
+
+  // ---------- Player card: an image of your season to share ----------
+  async function playerCard(run, events) {
+    const st = state(), lv = run.lv, S = K().seasons(events, today()).current, sk = K().skillLevels(events).sort((a, b) => b.xp - a.xp).slice(0, 3);
+    const w = weight(), R = K().liftRanks(ctx.D.workouts || [], w ? w.lb : null).filter((r) => r.tier >= 0).slice(0, 2), RR = K().runRank(ctx.D.workouts || []);
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const g = cv.getContext('2d');
+    g.fillStyle = '#0E0E0F'; g.fillRect(0, 0, 1080, 1350); g.strokeStyle = '#E0B67F'; g.lineWidth = 6; g.strokeRect(40, 40, 1000, 1270);
+    g.fillStyle = '#E0B67F'; g.font = '700 34px system-ui, sans-serif'; g.fillText('LEVEL UP · ' + S.name.toUpperCase(), 90, 130);
+    g.fillStyle = '#F2EEE6'; g.font = '600 96px Georgia, serif'; g.fillText(st.name || 'Player one', 90, 250);
+    g.fillStyle = '#E0B67F'; g.font = '600 48px system-ui, sans-serif'; g.fillText('Level ' + lv.level + ' · ' + lv.rank, 90, 330);
+    g.beginPath(); g.arc(880, 240, 110, 0, Math.PI * 2); g.lineWidth = 14; g.strokeStyle = '#1D1D1F'; g.stroke(); g.beginPath(); g.arc(880, 240, 110, -Math.PI / 2, -Math.PI / 2 + lv.pct * Math.PI * 2); g.strokeStyle = '#E0B67F'; g.stroke();
+    g.fillStyle = '#F2EEE6'; g.font = '600 96px Georgia, serif'; g.textAlign = 'center'; g.fillText(String(lv.level), 880, 272); g.textAlign = 'left';
+    const row = (y, k, v) => { g.fillStyle = '#A39E95'; g.font = '500 34px system-ui, sans-serif'; g.fillText(k, 90, y); g.fillStyle = '#F2EEE6'; g.font = '700 44px system-ui, sans-serif'; g.textAlign = 'right'; g.fillText(v, 990, y); g.textAlign = 'left'; g.fillStyle = '#232325'; g.fillRect(90, y + 24, 900, 2); };
+    let y = 470;
+    row(y, 'Season rank', S.rank + ' · ' + n(S.xp) + ' XP'); y += 110;
+    row(y, 'Total XP', n(run.total)); y += 110;
+    R.forEach((r) => { row(y, r.label, r.rank + ' · ' + r.e1 + ' lb'); y += 110; });
+    if (RR.tier >= 0) { row(y, 'Run pace', RR.rank + ' · ' + RR.have); y += 110; }
+    sk.forEach((x) => { row(y, x.label, 'Lv ' + x.level); y += 110; });
+    g.fillStyle = '#A39E95'; g.font = '500 28px system-ui, sans-serif'; g.fillText(fmtDay(today()), 90, 1260);
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) return;
+    const file = new File([blob], 'level-up-card.png', {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file], title: 'Level Up'}); return; } catch (e) { /* cancelled */ } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'level-up-card.png'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ---------- Gain tracker: weight in lb, with his weight goal as the line ----------
+  function gainCard() {
+    const D = (ctx.D.days || []).filter((r) => r.weight_kg != null).sort((a, b) => (a.date < b.date ? -1 : 1)).map((r) => ({d: r.date, lb: +r.weight_kg * 2.20462}));
+    const goal = (state().targets || []).filter((t) => t.type === 'weight').pop();
+    const c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Gain tracker'), el('p', 'gm-meta', '+' + K().XP.pound + ' XP for every new pound on the scale.'));
+    if (D.length < 2) { c.append(el('p', 'gm-small', D.length ? 'Started at ' + D[0].lb.toFixed(1) + ' lb.' : 'Your line starts with your first weigh-in.')); return c; }
+    const W = 520, H = 160, lo = Math.min(...D.map((x) => x.lb), goal ? +goal.lb : Infinity) - 1, hi = Math.max(...D.map((x) => x.lb), goal ? +goal.lb : -Infinity) + 1;
+    const t0 = K().parse(D[0].d).getTime(), t1 = Math.max(K().parse(D[D.length - 1].d).getTime(), t0 + 864e5);
+    const X = (d) => 10 + (K().parse(d).getTime() - t0) / (t1 - t0) * (W - 20), Y = (v) => H - 10 - (v - lo) / (hi - lo) * (H - 20);
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'gm-chart'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Weight from ' + D[0].lb.toFixed(1) + ' to ' + D[D.length - 1].lb.toFixed(1) + ' lb');
+    if (goal) { const l = document.createElementNS(ns, 'line'); l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', Y(+goal.lb)); l.setAttribute('y2', Y(+goal.lb)); l.setAttribute('class', 'gm-goal-line'); svg.append(l); }
+    const p = document.createElementNS(ns, 'polyline'); p.setAttribute('points', D.map((x) => X(x.d) + ',' + Y(x.lb)).join(' ')); p.setAttribute('class', 'gm-line'); svg.append(p);
+    D.forEach((x) => { const ci = document.createElementNS(ns, 'circle'); ci.setAttribute('cx', X(x.d)); ci.setAttribute('cy', Y(x.lb)); ci.setAttribute('r', 3.5); ci.setAttribute('class', 'gm-dot'); svg.append(ci); });
+    c.append(svg);
+    const last = D[D.length - 1].lb, ch = last - D[0].lb;
+    c.append(el('p', 'gm-small', last.toFixed(1) + ' lb now · ' + (ch >= 0 ? '+' : '') + ch.toFixed(1) + ' lb since ' + fmtDay(D[0].d) + (goal ? ' · goal ' + goal.lb + ' lb' : '')));
+    return c;
+  }
+
+  // ---------- Today page: a small bar and the three quests ----------
+  function mini(run, events) {
+    const host = document.getElementById('gm-mini'); if (!host) return;
+    host.textContent = ''; if (state().onToday === false) return;
+    const lv = run.lv, t = today(), Q = K().dailyQuests(events.filter((e) => e.date === t)), tx = run.byDay[t] || 0;
+    const c = el('button', 'gm-mini'); c.type = 'button'; c.setAttribute('aria-label', 'Open Level Up');
+    const top = el('div', 'gm-mini-t'); top.append(el('b', null, 'Lv ' + lv.level), el('span', null, lv.rank), el('span', 'gm-mini-x' + (tx < 0 ? ' is-neg' : ''), (tx >= 0 ? '+' : '') + tx + ' XP today'));
+    const bar = el('div', 'gm-xp'); const f = el('i'); f.style.width = Math.round(lv.pct * 100) + '%'; bar.append(f);
+    const q = el('div', 'gm-mini-q'); Q.forEach((x) => q.append(el('span', x.done ? 'is-done' : null, (x.done ? '✓ ' : '○ ') + x.label.split(':')[0])));
+    c.append(top, bar, q); c.addEventListener('click', () => { const b = document.querySelector('.tab[data-tab="game"]'); if (b) b.click(); });
+    host.append(c);
+  }
+
+  // ---------- Views ----------
+  const VIEWS = [['home', 'Home'], ['quests', 'Quests'], ['progress', 'Progress'], ['shop', 'Shop'], ['story', 'Story']];
+  let view = store.get('hq_game_view') || 'home';
+  function settingsCard() {
+    const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Game settings'));
+    const t = (label, key, on) => { const b = btn(label + ': ' + (on ? 'on' : 'off'), 'gm-chip', () => save({[key]: !on})); b.setAttribute('aria-pressed', String(on)); return b; };
+    const r = el('div', 'gm-chips'); r.append(t('Sound', 'sound', st.sound !== false), t('Show on Today', 'onToday', st.onToday !== false), btn('Replay the intro', 'gm-chip', () => intro(K().levelOf(0))));
+    c.append(r); return c;
+  }
   function draw() {
     const root = document.getElementById('game-root'); if (!root || !ctx || !K().xpEvents) return;
     const I = inputs(), st = state(), events = K().xpEvents(I), run = K().xpRun(events);
     run.events = events;
+    const lv = run.lv, vis = document.getElementById('game') && !document.getElementById('game').hidden;
+    mini(run, events);
+    if (lastTotal != null && vis && run.total > lastTotal) feel(run.total - lastTotal);
+    lastTotal = run.total;
     root.textContent = '';
+    const nav = el('nav', 'gm-nav'); nav.setAttribute('aria-label', 'Level Up sections'); nav.dataset.noswipe = '';
+    VIEWS.forEach(([k, l]) => { const b = btn(l, 'gm-ni', () => { view = k; store.set('hq_game_view', k); draw(); window.scrollTo(0, 0); }); if (k === view) b.setAttribute('aria-current', 'page'); nav.append(b); });
     const grid = el('div', 'gm');
-    run.events = events;
     const L = el('div', 'gm-col'), R = el('div', 'gm-col');
-    const lv = run.lv;
-    L.append(weekCard(run), weekExtras(run, events, lv), lv.level >= UNLOCK.wraps ? wrapCard(events) : locked('Wraps', UNLOCK.wraps, lv, 'Your month and your year as story slides.'), bossCard(events, I), liftsCard(), boxingCard(), bestsCard(K().gameBests(run, events, I)));
-    R.append(statsCard(I), lv.level >= UNLOCK.shop ? shopCard(run) : locked('Shop', UNLOCK.shop, lv, 'Spend coins on day off passes, gear and treats.'), titlesCard(lv), rewardsCard(lv), feedCard(events), howCard());
-    grid.append(hero(run, st), quickCard(), seasonCard(events), questsCard(events), weeklyCard(events), goalsCard(), lv.level >= UNLOCK.skills ? skillsCard(events) : Object.assign(locked('Skills', UNLOCK.skills, lv, 'Nine skills that each level up on their own.'), {className: 'gm-card gm-locked gm-wide'}), L, R);
-    root.append(grid);
+    if (view === 'home') {
+      grid.append(hero(run, st), quickCard(), questsCard(events), seasonCard(events));
+      L.append(weekCard(run)); R.append(nextUp(events, I)); grid.append(L, R);
+    } else if (view === 'quests') {
+      grid.append(weeklyCard(events), weekExtras(run, events, lv), goalsCard());
+    } else if (view === 'progress') {
+      grid.append(lv.level >= UNLOCK.skills ? skillsCard(events) : Object.assign(locked('Skills', UNLOCK.skills, lv, 'Nine skills that each level up on their own.'), {className: 'gm-card gm-locked gm-wide'}));
+      L.append(liftsCard(), bossCard(events, I), bestsCard(K().gameBests(run, events, I)));
+      R.append(statsCard(I), gainCard(), boxingCard());
+      grid.append(L, R);
+    } else if (view === 'shop') {
+      L.append(lv.level >= UNLOCK.shop ? shopCard(run) : locked('Shop', UNLOCK.shop, lv, 'Spend coins on day off passes, gear and treats.'));
+      R.append(rewardsCard(lv), titlesCard(lv));
+      grid.append(L, R);
+    } else {
+      const share = el('div', 'gm-card'); share.append(el('h3', 'gm-h', 'Player card'), el('p', 'gm-meta', 'Your season as an image, ready to send.'), btn('Make my card', 'btn primary', () => playerCard(run, events)));
+      L.append(lv.level >= UNLOCK.wraps ? wrapCard(events) : locked('Wraps', UNLOCK.wraps, lv, 'Your month and your year as story slides.'), share, settingsCard());
+      R.append(feedCard(events), howCard());
+      grid.append(L, R);
+    }
+    root.append(nav, grid);
     const seen = store.get('hq_game_seen');
-    const view = document.getElementById('game');
-    if (seen == null) store.set('hq_game_seen', run.lv.level);
-    else if (run.lv.level > seen && view && !view.hidden) { store.set('hq_game_seen', run.lv.level); celebrate(run.lv); }
+    if (vis && !store.get('hq_game_intro')) intro(lv);
+    if (seen == null) store.set('hq_game_seen', lv.level);
+    else if (lv.level > seen && vis) { store.set('hq_game_seen', lv.level); celebrate(lv); }
+  }
+  // Home: the one thing closest to done (a goal, a boss or the next rank)
+  function nextUp(events, I) {
+    const st = state(), c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Closest win'));
+    const G = (st.targets || []).map((t) => Object.assign({t}, K().targetStatus(t, Object.assign({boxing: st.boxing}, I)))).filter((x) => !x.date).sort((a, b) => b.pct - a.pct)[0];
+    if (G) { c.append(el('b', null, G.label)); const b = el('div', 'gm-bar is-mid'); const f = el('i'); f.style.width = Math.round(G.pct * 100) + '%'; b.append(f); c.append(b, el('p', 'gm-small', 'Now: ' + G.have + ' · +' + K().XP.goal + ' XP when you get there')); }
+    const B = K().bosses(I)[0]; if (B) c.append(el('p', 'gm-small gm-sub', 'Boss waiting'), el('b', null, '⚔ ' + B.name), el('p', 'gm-small', B.beat + ' · +' + K().XP.boss + ' XP and loot'));
+    if (!G && !B) { c.append(el('p', 'gm-small', 'Set a goal in Quests and it shows up here.')); }
+    return c;
   }
 
   // The level-up moment waits until the tab is opened

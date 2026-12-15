@@ -774,5 +774,14 @@ test('v183 events are fixed by the date, loot is 25 to 100', () => {
   let n = 0; for (let i = 1; i <= 28; i++) if (C.dayEvent('2026-02-' + String(i).padStart(2, '0'))) n++; assert.ok(n >= 1 && n <= 10, 'about one day in seven: ' + n);
   const l = C.lootFor({date: '2026-01-01', text: 'x'}); assert.ok(l >= 25 && l <= 100);
 });
+test('v184: sleep boss, gain pounds, walks, chests', () => {
+  const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06'].map((d, i) => ({date: d, bed: '22:30', wake: '06:45', weight_kg: i === 0 ? 62 : i === 4 ? 63.6 : null}));
+  const E = C.xpEvents({today: '2026-03-10', days, quick: [{d: '2026-03-07', kind: 'walk', min: 30}]});
+  assert.ok(E.some((e) => /Sleep boss/.test(e.text) && e.xp === 150));
+  const g = E.find((e) => /lb on the scale/.test(e.text)); assert.equal(g.xp, 4 * 25, '136.7 → 140.2 lb: 137, 138, 139, 140');
+  assert.ok(E.some((e) => e.text === 'Walk 30 min'));
+  let chests = 0; for (let i = 0; i < 200; i++) if (C.chestFor({kind: 'body', date: '2026-01-01', text: 'x' + i})) chests++; assert.ok(chests > 20 && chests < 70, 'about one in five: ' + chests);
+  assert.equal(C.parseQuick('walked 40 minutes')[0].kind, 'walk');
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
+  const XP = {pound: 25, walk: 10, skin: 10, sleepScore: 20, comeback: 50, combo: 0.1, comboMax: 5, eventMult: 1, bounty: 150, coop: 150, hard: 50, green: 50, red: 20, meal: 10, mealCap: 50, quickGym: 50, whoop: 10, goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1295,6 +1295,7 @@
       if (/\bfrench\b/.test(t)) { const m = minOf(t); if (m) out.push({kind: 'french', min: m, skill: /speak|talk|convers|call/.test(t) ? 'speak' : /read/.test(t) ? 'read' : /listen/.test(t) ? 'listen' : /writ/.test(t) ? 'write' : 'gram'}); return; }
       if (/\b(gym|lift|lifted|lifting|workout|worked out|trained|upper|lower|chest|back day|leg day|legs)\b/.test(t)) { out.push({kind: 'gym', min: minOf(t)}); return; }
       if (/\b(skin\s?care|skincare|washed (my )?face|face wash|moisturi[sz]\w*|sunscreen|spf)\b/.test(t)) { out.push({kind: 'skin', am: /morning|\bam\b/.test(t), pm: /night|\bpm\b|evening/.test(t)}); return; }
+      if (/\b(walk|walked|hike|hiked)\b/.test(t)) { out.push({kind: 'walk', min: minOf(t) || 20}); return; }
       if (/\b(skipp\w*|jump ?rope|rope)\b/.test(t)) { out.push({kind: 'rope', min: minOf(t) || 10}); return; }
       if (/\b(stretch\w*|mobility|yoga)\b/.test(t)) { out.push({kind: 'mobility', min: minOf(t)}); return; }
       const ate = /\b(ate|eat|eaten|had|drank|breakfast|lunch|dinner|snack|shake|meal)\b/.exec(t);
@@ -1310,6 +1311,7 @@
       else if (w.kind === 'cardio') add(w.date, XP.cardio, 'Ran' + (w.minutes ? ' ' + w.minutes + ' min' : ''), 'body', 'endurance');
       else if (w.kind === 'mobility') add(w.date, XP.mobility, 'Mobility', 'body', 'endurance');
     });
+    (o.quick || []).forEach((q) => { if (q.kind === 'walk') add(q.d, XP.walk, 'Walk ' + (q.min || 20) + ' min', 'body', 'endurance'); });
     (o.quick || []).forEach((q) => { if (q.kind === 'rope') add(q.d, Math.min(40, (q.min || 10) * 2), 'Skipping rope ' + (q.min || 10) + ' min', 'body', 'endurance'); });
     const sk = {}; (o.skin || []).forEach((r) => { sk[r.d] = (sk[r.d] || 0) + 1; }); Object.keys(sk).forEach((d) => add(d, Math.min(2, sk[d]) * XP.skin, 'Skincare' + (sk[d] > 1 ? ' (morning and night)' : ''), 'health', 'health'));
     (o.quick || []).forEach((q) => { if (q.kind === 'gym') add(q.d, XP.quickGym, 'Gym session' + (q.min ? ' ' + q.min + ' min' : '') + ' (quick log)', 'body', 'strength'); else if (q.kind === 'mobility') add(q.d, XP.mobility, 'Mobility (quick log)', 'body', 'endurance'); });
@@ -1353,6 +1355,12 @@
       if (e.skill === 'french') c.french += +(/(\d+) min/.exec(e.text) || [0, 0])[1];
       WEEKLY.forEach(([id, label, need]) => { if (!c.hit[id] && c[id] >= need) { c.hit[id] = e.date; add(e.date, XP.weekly, 'Weekly challenge: ' + label, 'bonus', id === 'lifts' ? 'strength' : id === 'cardio' ? 'endurance' : id === 'french' ? 'french' : 'discipline'); } });
     });
+    // Sleep boss: a Monday–Sunday week with 5+ nights logged averaging 8 h or more
+    const wkN = {}; (o.days || []).forEach((d) => { const h = sleepHours(d.bed, d.wake); if (h != null) { const w = weekOf(d.date); (wkN[w] = wkN[w] || []).push([d.date, h]); } });
+    Object.keys(wkN).forEach((w) => { const L = wkN[w].sort(); if (L.length >= 5) { const avg = L.reduce((t, x) => t + x[1], 0) / L.length; if (avg >= 8) add(L[L.length - 1][0], XP.boss, 'Boss defeated: Sleep boss (' + Math.round(avg * 10) / 10 + ' h a night)', 'boss', 'health'); } });
+    // Gain season: each new pound above his first weigh-in (since tracking began) is +25, once per pound
+    const wts = (o.days || []).filter((d) => d.weight_kg != null).sort((a, b) => (a.date < b.date ? -1 : 1));
+    if (wts.length) { const start = +wts[0].weight_kg * 2.20462; let best = Math.floor(start); wts.forEach((d) => { const lb = Math.floor(+d.weight_kg * 2.20462); if (lb > best) { add(d.date, (lb - best) * XP.pound, '+' + (lb - best) + ' lb on the scale (' + lb + ' lb)', 'health', 'health'); best = lb; } }); }
     layers(E, o, add);
     return E.filter((e) => e.date <= upto).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : y.xp - x.xp));
   }
@@ -1389,8 +1397,10 @@
   }
   // Coins: 1 for every 10 XP earned (losses don't take coins), minus what he spent in the shop
   function lootFor(e) { return 25 + hash('loot:' + e.date + e.text) % 76; }
+  // Chest after a workout, run, boxing or rope session: about one in five, 10–30 coins, fixed by the entry itself
+  function chestFor(e) { if (e.kind !== 'body') return 0; const h = hash('chest:' + e.date + e.text); return h % 5 === 0 ? 10 + (h >>> 4) % 21 : 0; }
   function coins(events, spent) {
-    const loot = events.filter((e) => e.kind === 'boss').reduce((t, e) => t + lootFor(e), 0);
+    const loot = events.filter((e) => e.kind === 'boss').reduce((t, e) => t + lootFor(e), 0) + events.reduce((t, e) => t + chestFor(e), 0);
     const earned = Math.floor(events.filter((e) => e.xp > 0).reduce((t, e) => t + e.xp, 0) / 10) + loot, used = (spent || []).reduce((t, x) => t + (+x.coins || 0), 0);
     return {earned, used, left: earned - used, loot};
   }
@@ -1592,5 +1602,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank, parseQuick, dayEvent, bountyFor, weekCounts2, streak, titles, lootFor, hash};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank, parseQuick, dayEvent, bountyFor, weekCounts2, streak, titles, lootFor, chestFor, hash};
 })();
