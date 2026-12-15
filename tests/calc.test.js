@@ -723,5 +723,26 @@ test('seasons: Season 1 ends 1 February 2027, then one per month; finished seaso
   const S = C.seasons([{date: '2026-12-15', xp: 600}, {date: '2027-02-03', xp: 100}], '2027-02-10');
   assert.equal(S.current.name.startsWith('Season 2'), true); assert.equal(S.current.xp, 100); assert.equal(S.past.length, 1); assert.equal(S.past[0].rank, 'Unranked', 'S1 is ~48 days, so Bronze needs 800'); assert.equal(S.coins, 0);
 });
+test('wrap: a month in numbers, levels gained, best day', () => {
+  const ev = [{date: '2026-11-30', xp: 100, text: 'Lifted'}, {date: '2026-12-02', xp: 50, text: 'Lifted: Upper A', skill: 'strength', kind: 'body'}, {date: '2026-12-02', xp: 20, text: 'French 20 min', skill: 'french', kind: 'brain'}, {date: '2026-12-05', xp: 150, text: 'Boss defeated: Bench record', skill: 'strength', kind: 'boss'}, {date: '2027-01-01', xp: 10, text: 'Checked in'}];
+  const w = C.wrap(ev, '2026-12-01', '2027-01-01', {});
+  assert.equal(w.xp, 220); assert.equal(w.lifts, 1); assert.equal(w.frenchMin, 20); assert.deepEqual(w.bosses, ['Bench record']);
+  assert.equal(w.levelFrom, 1); assert.equal(w.levelTo, 2); assert.equal(w.bestDay.date, '2026-12-05'); assert.equal(w.topSkill, 'Strength'); assert.equal(w.activeDays, 2);
+});
+test('personal goals: pace, lift, weight; reached only on or after the day set; +200 XP', () => {
+  const o = {today: '2026-02-01', workouts: [{date: '2026-01-02', kind: 'cardio', minutes: 30, km: 5}, {date: '2026-01-10', kind: 'cardio', minutes: 26, km: 5.2},
+    {date: '2026-01-12', kind: 'strength', exercises: [{name: 'Smith machine bench press', sets: [{lb: 150, reps: 6}]}]}], days: [{date: '2026-01-01', weight_kg: 62}, {date: '2026-01-20', weight_kg: 66}]};
+  const pace = C.targetStatus({type: 'pace', sec: 300, km: 5, created: '2026-01-01'}, o); assert.equal(pace.date, '2026-01-10'); assert.equal(pace.have, '5:00 /km');
+  const lift = C.targetStatus({type: 'lift', lift: 'Bench', lb: 175, created: '2026-01-01'}, o); assert.equal(lift.date, '2026-01-12');
+  assert.equal(C.targetStatus({type: 'lift', lift: 'Bench', lb: 175, created: '2026-01-15'}, o).date, null, 'an old record does not count');
+  const wt = C.targetStatus({type: 'weight', lb: 145, created: '2026-01-01'}, o); assert.equal(wt.date, '2026-01-20');
+  const E = C.xpEvents(Object.assign({targets: [{type: 'pace', sec: 300, km: 5, created: '2026-01-01'}]}, o));
+  assert.ok(E.some((e) => e.kind === 'goal' && e.xp === 200)); assert.ok(E.some((e) => /Fastest pace/.test(e.text)));
+});
+test('run rank by best pace', () => {
+  assert.equal(C.runRank([]).rank, 'Not run yet');
+  const r = C.runRank([{kind: 'cardio', minutes: 30, km: 5}, {kind: 'cardio', minutes: 10, km: 0.5}]);
+  assert.equal(r.rank, 'Silver'); assert.equal(r.have, '6:00 /km'); assert.equal(r.next.rank, 'Gold');
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

@@ -16,7 +16,7 @@
   const set = (k) => { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === k); return (s && s.value) || null; };
   // Starter treats until he edits the shop (made-up prices in coins, his to change)
   const STARTER = [{id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 300, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 200}, {id: 'd3', what: 'Movie night', coins: 150}, {id: 'd4', what: 'Sleep in, no alarm', coins: 120}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 100}, {id: 'd6', what: '$20 toward new gear', coins: 400}];
-  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
+  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
   const today = () => K().ymd(new Date());
   const fmtDay = (d) => K().parse(d).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
   const n = (v) => Math.round(v).toLocaleString('en-CA');
@@ -38,7 +38,7 @@
       today: today(), days: D.days || [], workouts: D.workouts || [], tasks: D.tasks || [],
       cooked: (set('food') || {}).cooked || [], french: (set('french') || {}).log || [], explore: (set('explore') || {}).log || [],
       target: (set('discipline') || {}).target || null,
-      boxing: state().boxing, passes: state().passes, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
+      boxing: state().boxing, passes: state().passes, targets: state().targets, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
     };
   }
   const prof = () => { const p = set('profile'); return Array.isArray(p) ? p : []; };
@@ -88,7 +88,7 @@
     who.append(nb, el('div', 'gm-rank', 'Level ' + lv.level + ' · ' + lv.rank), el('div', 'gm-today' + (tXp < 0 ? ' is-neg' : ''), (tXp > 0 ? '+' : '') + tXp + ' XP today'));
     const facts = el('div', 'gm-facts');
     if (a != null) facts.append(el('span', 'gm-fact', 'Age ' + a));
-    facts.append(el('span', 'gm-fact', w ? Math.round(w.lb * 10) / 10 + ' lb' + (w.change != null ? ' (' + (w.change >= 0 ? '+' : '') + w.change.toFixed(1) + ' in 30 days)' : '') : 'Weigh in on Today'));
+    facts.append(el('span', 'gm-fact', w ? Math.round(w.lb * 10) / 10 + ' lb' + (w.change != null ? ' (' + (w.change >= 0 ? '+' : '') + w.change.toFixed(1) + ' in 30 days)' : '') : 'Weight —'));
     facts.append(el('span', 'gm-fact', n(run.total) + ' XP total'), el('span', 'gm-fact gm-coin', '◎ ' + n(wallet(run.events, st.spent).left) + ' coins'));
     who.append(facts); top.append(av, who); h.append(top);
     const bar = el('div', 'gm-xp'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', String(lv.need)); bar.setAttribute('aria-valuenow', String(lv.into)); bar.setAttribute('aria-label', 'XP to the next level');
@@ -136,6 +136,90 @@
     return c;
   }
 
+
+  // ---------- Wraps: a month or a year, as full-screen story slides ----------
+  function wrapOpen(kind, events) {
+    const t = K().parse(today()); let from, to, title;
+    if (kind === 'month') { const m = t.getDate() < 4 ? t.getMonth() - 1 : t.getMonth(); const a = new Date(t.getFullYear(), m, 1); from = K().ymd(a); to = K().ymd(new Date(a.getFullYear(), a.getMonth() + 1, 1)); title = a.toLocaleDateString('en-CA', {month: 'long', year: 'numeric'}); }
+    else { const y = t.getMonth() === 0 && t.getDate() < 8 ? t.getFullYear() - 1 : t.getFullYear(); from = y + '-01-01'; to = (y + 1) + '-01-01'; title = String(y); }
+    const W = K().wrap(events, from, to, {boxing: state().boxing}), soFar = today() < to;
+    const slides = [];
+    const slide = (k, big, sub) => slides.push({k, big, sub});
+    slide('Your ' + title + (soFar ? ' so far' : ''), n(W.earned) + ' XP', W.activeDays + ' active days');
+    slide('Level', W.levelTo > W.levelFrom ? W.levelFrom + ' → ' + W.levelTo : 'Level ' + W.levelTo, W.levelTo > W.levelFrom ? (W.levelTo - W.levelFrom) + ' level' + (W.levelTo - W.levelFrom > 1 ? 's' : '') + ' up' : 'Next one is close');
+    if (W.lifts || W.runs || W.boxMin) slide('Body', [W.lifts && W.lifts + ' lifts', W.runs && W.runs + ' runs', W.boxMin && W.boxMin + ' min boxed'].filter(Boolean).join(' · '), 'Every one of those counted');
+    if (W.bosses.length) slide('Bosses defeated', String(W.bosses.length), W.bosses.slice(0, 4).join(' · '));
+    if (W.frenchMin || W.econ) slide('Brain', [W.frenchMin && W.frenchMin + ' min of French', W.econ && W.econ + ' Economics tasks'].filter(Boolean).join(' · '), 'Smarter than you started');
+    if (W.bestDay) slide('Best day', fmtDay(W.bestDay.date), '+' + n(W.bestDay.xp) + ' XP in one day');
+    if (W.topSkill) slide('Top skill', W.topSkill, 'Where most of your XP came from');
+    if (W.quests || W.challenges) slide('Quests', W.quests + ' days cleared', W.challenges + ' weekly challenge' + (W.challenges === 1 ? '' : 's') + ' beaten');
+    if (W.experiences.length) slide('Lived it', String(W.experiences.length), W.experiences.slice(0, 4).join(' · '));
+    slide('Next ' + (kind === 'month' ? 'month' : 'year'), 'Beat it.', 'Same game, higher level.');
+    let i = 0;
+    const o = el('div', 'gm-up gm-wrap'); o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', title + ' wrap');
+    const box = el('div', 'gm-wrap-box'), dots = el('div', 'gm-wrap-dots');
+    const close = () => { o.remove(); document.removeEventListener('keydown', key); };
+    const show = () => { box.textContent = ''; const S = slides[i]; box.append(el('p', 'gm-up-k', S.k), el('div', 'gm-wrap-big', S.big), el('p', 'gm-up-s', S.sub)); box.style.animation = 'none'; void box.offsetWidth; box.style.animation = ''; dots.textContent = ''; slides.forEach((_, j) => dots.append(el('i', j === i ? 'on' : null))); };
+    const go = (d) => { i += d; if (i >= slides.length) return close(); if (i < 0) i = 0; show(); };
+    const key = (e) => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowRight' || e.key === ' ') go(1); else if (e.key === 'ArrowLeft') go(-1); };
+    o.addEventListener('click', (e) => { if (e.target.closest('.gm-wrap-x')) return close(); go(e.clientX < window.innerWidth / 3 ? -1 : 1); });
+    document.addEventListener('keydown', key);
+    const x = btn('×', 'gm-x gm-wrap-x'); x.setAttribute('aria-label', 'Close');
+    o.append(x, dots, box, el('p', 'gm-small gm-wrap-hint', 'Tap to continue'));
+    document.body.append(o); show();
+  }
+  function wrapCard(events) {
+    const c = el('div', 'gm-card gm-wraps'); c.append(el('h3', 'gm-h', 'Wraps'), el('p', 'gm-meta', 'Your month and your year, story style.'));
+    const r = el('div', 'gm-chips'); r.append(btn('Monthly wrap', 'btn primary', () => wrapOpen('month', events)), btn('Year wrap', 'btn', () => wrapOpen('year', events))); c.append(r);
+    return c;
+  }
+
+
+  const TYPES = [['lift', 'Lift'], ['pace', 'Run pace'], ['distance', 'Run distance'], ['weight', 'Bodyweight'], ['boxing', 'Boxing minutes'], ['custom', 'Anything else']];
+  function goalsCard() {
+    const st = state(), I = inputs(), c = el('div', 'gm-card gm-goals');
+    c.append(el('h3', 'gm-h', 'Goals'), el('p', 'gm-meta', 'Your own targets. Hit one for +' + K().XP.goal + ' XP. They count from the day you set them.'));
+    const T = st.targets || [];
+    if (!T.length) c.append(el('p', 'gm-small', 'Pick a suggestion or set your own.'));
+    T.forEach((t) => {
+      const S = K().targetStatus(t, Object.assign({boxing: st.boxing}, I)), r = el('div', 'gm-goal' + (S.date ? ' is-done' : ''));
+      const top = el('div', 'gm-stat-t'); top.append(el('b', null, S.label), el('span', S.date ? 'is-win' : 'gm-small', S.date ? 'Reached ' + fmtDay(S.date) : 'Now: ' + S.have)); r.append(top);
+      const b = el('div', 'gm-bar ' + (S.date ? 'is-hi' : 'is-mid')); const f = el('i'); f.style.width = Math.round((S.date ? 1 : S.pct) * 100) + '%'; b.append(f); r.append(b);
+      const act = el('div', 'gm-goal-a');
+      if (t.type === 'custom' && !t.done) act.append(btn('Mark done', 'btn', () => save({targets: state().targets.map((x) => x.id === t.id ? Object.assign({}, x, {done: today()}) : x)}, '+' + K().XP.goal + ' XP. Goal reached.')));
+      const x = btn('Remove', 'gm-link', () => save({targets: state().targets.filter((y) => y.id !== t.id)})); act.append(x); r.append(act);
+      c.append(r);
+    });
+    // Suggestions from his own numbers: the next tier of a ranked lift, the next run-pace tier
+    const w = weight(), sug = [];
+    K().liftRanks(ctx.D.workouts || [], w ? w.lb : null).filter((r) => r.next).slice(0, 2).forEach((r) => sug.push({type: 'lift', lift: r.label, lb: r.next.lb, text: r.label + ' ' + r.next.lb + ' lb (' + r.next.rank + ')'}));
+    sug.push({type: 'pace', sec: 300, km: 5, text: '5:00 /km over 5 km'});
+    if (w) sug.push({type: 'weight', lb: Math.ceil(w.lb / 5) * 5 + 5, startLb: Math.round(w.lb * 10) / 10, text: 'Weigh ' + (Math.ceil(w.lb / 5) * 5 + 5) + ' lb'});
+    sug.push({type: 'boxing', min: 300, text: 'Box 300 min (Golden Gloves)'});
+    const have = (g) => T.some((t) => t.type === g.type && (t.lift || '') === (g.lift || '') && String(t.lb || t.sec || t.min || '') === String(g.lb || g.sec || g.min || ''));
+    const chips = el('div', 'gm-chips');
+    sug.filter((g) => !have(g)).forEach((g) => { const b = btn('+ ' + g.text, 'gm-chip', () => { const x = Object.assign({}, g); delete x.text; save({targets: (state().targets || []).concat(Object.assign({id: 'g' + Date.now().toString(36), created: today()}, x))}, 'Goal set.'); }); chips.append(b); });
+    if (chips.children.length) { c.append(el('p', 'gm-small gm-sub', 'Suggestions')); c.append(chips); }
+    // Add your own
+    const f = el('div', 'gm-form'), ty = el('select'); ty.setAttribute('aria-label', 'Goal type');
+    TYPES.forEach(([v, l]) => { const o = el('option', null, l); o.value = v; ty.append(o); });
+    const box = el('div', 'gm-form gm-goal-f');
+    const draw2 = () => {
+      box.textContent = ''; const v = ty.value, inp = (ph, type, lab) => { const i = el('input'); i.placeholder = ph; if (type) i.type = type; i.setAttribute('aria-label', lab || ph); box.append(i); return i; };
+      let get;
+      if (v === 'lift') { const sl = el('select'); sl.setAttribute('aria-label', 'Lift'); K().LIFT_STD.forEach((L) => { const o = el('option', null, L[1]); o.value = L[1]; sl.append(o); }); box.append(sl); const lb = inp('Est. max in lb', 'number'); get = () => +lb.value > 0 && {type: 'lift', lift: sl.value, lb: Math.round(+lb.value)}; }
+      else if (v === 'pace') { const mm = inp('Pace, e.g. 5:00', null, 'Pace per km, minutes:seconds'); const km = inp('Over km', 'number'); km.value = '5'; get = () => { const m = /^(\d+):(\d{2})$/.exec(mm.value.trim()); return m && {type: 'pace', sec: +m[1] * 60 + +m[2], km: +km.value || 1}; }; }
+      else if (v === 'distance') { const km = inp('km', 'number'); get = () => +km.value > 0 && {type: 'distance', km: +km.value}; }
+      else if (v === 'weight') { const lb = inp('Target lb', 'number'); get = () => +lb.value > 0 && {type: 'weight', lb: +lb.value, startLb: w ? Math.round(w.lb * 10) / 10 : null}; }
+      else if (v === 'boxing') { const mi = inp('Total minutes', 'number'); get = () => +mi.value > 0 && {type: 'boxing', min: Math.round(+mi.value)}; }
+      else { const wh = inp('Your goal'); get = () => wh.value.trim() && {type: 'custom', what: wh.value.trim().slice(0, 80)}; }
+      box.append(btn('Add goal', 'btn primary', () => { const g = get(); if (!g) { ctx.toast('Fill in the goal first.'); return; } save({targets: (state().targets || []).concat(Object.assign({id: 'g' + Date.now().toString(36), created: today()}, g))}, 'Goal set.'); }));
+    };
+    ty.addEventListener('change', draw2); f.append(ty); draw2();
+    c.append(el('p', 'gm-small gm-sub', 'Add your own'), f, box);
+    return c;
+  }
+
   function questsCard(events) {
     const t = today(), Q = K().dailyQuests(events.filter((e) => e.date === t)), all = Q.every((q) => q.done);
     const c = el('div', 'gm-card gm-q' + (all ? ' is-clear' : '')); c.append(el('h3', 'gm-h', 'Today’s quests'), el('p', 'gm-meta', all ? 'All cleared: +' + K().XP.quests + ' bonus XP banked.' : 'Clear all three for +' + K().XP.quests + ' bonus XP.'));
@@ -156,7 +240,7 @@
   function bossCard(events, I) {
     const c = el('div', 'gm-card gm-bosses'); c.append(el('h3', 'gm-h', 'Boss fights'), el('p', 'gm-meta', 'Your own records. Beat one for +' + K().XP.boss + ' XP.'));
     const B = K().bosses(I);
-    if (!B.length) c.append(el('p', 'gm-small', 'Log a lift, a timed run or a boxing session and your first boss appears.'));
+    if (!B.length) c.append(el('p', 'gm-small', 'Your first boss shows up after your first lift, run or boxing session.'));
     B.forEach((b) => { const r = el('div', 'gm-boss-r'); const m = el('div', 'gm-lift-m'); m.append(el('b', null, b.name), el('span', 'gm-small', 'To beat: ' + b.record), el('span', 'gm-small', b.beat)); r.append(el('span', 'gm-skull', '⚔'), m); c.append(r); });
     const won = events.filter((e) => e.kind === 'boss').slice(-3).reverse();
     if (won.length) { c.append(el('p', 'gm-small gm-sub', 'Recently defeated')); won.forEach((e) => c.append(el('p', 'gm-won', fmtDay(e.date) + ' · ' + e.text.replace('Boss defeated: ', '')))); }
@@ -226,24 +310,29 @@
 
   function liftsCard() {
     const w = weight(), R = K().liftRanks(ctx.D.workouts || [], w ? w.lb : null);
-    const c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Lift ranks'), el('p', 'gm-meta', 'Bronze → Silver → Gold → Platinum → Diamond → Champion, by your best estimated max for your bodyweight'));
+    const c = el('div', 'gm-card'); c.append(el('h3', 'gm-h', 'Ranks'), el('p', 'gm-meta', 'Bronze → Silver → Gold → Platinum → Diamond → Champion, by your best estimated max for your bodyweight'));
     R.forEach((r) => {
       const row = el('div', 'gm-lift');
       const badge = el('span', 'gm-tier t' + r.tier, r.rank);
-      const mid = el('div', 'gm-lift-m'); mid.append(el('b', null, r.label), el('span', 'gm-small', r.e1 ? 'Est. max ' + r.e1 + ' lb' + (r.ratio ? ' · ' + r.ratio + '× bodyweight' : '') : 'Log it in gym mode to get ranked'));
+      const mid = el('div', 'gm-lift-m'); mid.append(el('b', null, r.label), el('span', 'gm-small', r.e1 ? 'Est. max ' + r.e1 + ' lb' + (r.ratio ? ' · ' + r.ratio + '× bodyweight' : '') : 'Unranked for now'));
       row.append(badge, mid);
       if (r.next) row.append(el('span', 'gm-next', r.next.rank + ' at ' + r.next.lb + ' lb'));
       c.append(row);
     });
-    if (!w) c.append(el('p', 'gm-small', 'Ranks need your weight: weigh in on Today.'));
-    c.append(el('p', 'gm-fine', 'Rough tiers from common free-weight strength standards for men; the Smith machine reads a little easier. Estimated max from your best set (Epley).'));
+    const RR = K().runRank(ctx.D.workouts || []), rr = el('div', 'gm-lift');
+    const rm = el('div', 'gm-lift-m'); rm.append(el('b', null, 'Run pace'), el('span', 'gm-small', RR.have ? 'Best ' + RR.have + ' (1 km or more)' : 'Unranked for now'));
+    rr.append(el('span', 'gm-tier t' + RR.tier, RR.rank), rm); if (RR.next) rr.append(el('span', 'gm-next', RR.next.rank + ' at ' + RR.next.pace)); c.append(rr);
+    const bt = state().boxing.reduce((t, r) => t + (+r.min || 0), 0), BR = K().boxRank(bt), br = el('div', 'gm-lift');
+    const bm = el('div', 'gm-lift-m'); bm.append(el('b', null, 'Boxing'), el('span', 'gm-small', n(bt) + ' min boxed in total'));
+    br.append(el('span', 'gm-tier t' + (BR.tier - 1), BR.rank), bm); if (BR.next) br.append(el('span', 'gm-next', BR.next.rank + ' at ' + n(BR.next.min) + ' min')); c.append(br);
+    c.append(el('p', 'gm-fine', 'Rough tiers: lifts from common free-weight strength standards for men (the Smith machine reads a little easier; estimated max from your best set, Epley); run pace from rough recreational benchmarks. Rules of thumb, not a test.'));
     return c;
   }
 
   function feedCard(events) {
     const c = el('div', 'gm-card gm-feed'); c.append(el('h3', 'gm-h', 'Your story'));
     const days = [...new Set(events.map((e) => e.date))].sort().reverse().slice(0, 5);
-    if (!days.length) { c.append(el('p', 'gm-meta', 'Nothing yet. Log a workout, a check-in or a meal and it shows up here.')); return c; }
+    if (!days.length) { c.append(el('p', 'gm-meta', 'Your story starts with your next move.')); return c; }
     days.forEach((d) => {
       const E = events.filter((e) => e.date === d), tot = E.reduce((t, e) => t + e.xp, 0);
       const g = el('div', 'gm-day'); const hd = el('div', 'gm-day-h'); hd.append(el('span', null, fmtDay(d)), el('b', tot < 0 ? 'is-neg' : null, (tot >= 0 ? '+' : '') + tot + ' XP')); g.append(hd);
@@ -287,8 +376,9 @@
   function howCard() {
     const X = K().XP, d = el('details', 'gm-card gm-how'); d.append(el('summary', null, 'How XP works'));
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session', X.strength], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
+    rows.unshift(['Reach one of your goals', X.goal]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
-    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Coins: 1 for every 10 XP earned. Only what you log counts.'));
+    d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Coins: 1 for every 10 XP earned.'));
     return d;
   }
 
@@ -300,9 +390,9 @@
     const grid = el('div', 'gm');
     run.events = events;
     const L = el('div', 'gm-col'), R = el('div', 'gm-col');
-    L.append(weekCard(run), bossCard(events, I), liftsCard(), boxingCard(), bestsCard(K().gameBests(run, events, I)));
+    L.append(weekCard(run), wrapCard(events), bossCard(events, I), liftsCard(), boxingCard(), bestsCard(K().gameBests(run, events, I)));
     R.append(statsCard(I), shopCard(run), rewardsCard(run.lv), feedCard(events), howCard());
-    grid.append(hero(run, st), seasonCard(events), questsCard(events), weeklyCard(events), skillsCard(events), L, R);
+    grid.append(hero(run, st), seasonCard(events), questsCard(events), weeklyCard(events), goalsCard(), skillsCard(events), L, R);
     root.append(grid);
     const seen = store.get('hq_game_seen');
     const view = document.getElementById('game');

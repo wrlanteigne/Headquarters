@@ -398,3 +398,10 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 - **Also XP**: shift worked +20 (dates before today), founder evidence +25 (`hustle`).
 - **Coins and shop** (`coins`): 1 per 10 XP earned (losses don't take coins) + season rewards − spent (`settings.game.spent`). Day off pass 150 (today or tomorrow, in `settings.game.passes`): that day's missed commitments and phone-over-limit cost nothing. Starter treats (`STARTER` in game.js) until he edits the shop (`settings.game.shop`).
 - **Player name**: `settings.game.name`, tap the name to change. Feed shows the last 5 days.
+
+## Level Up 3 (v181)
+
+- **Wraps** (`calc.wrap`): Monthly wrap (this month; the 1st–3rd show last month) and Year wrap (the first week of January shows last year), full-screen story slides (tap right/left, arrows, Esc). Only what happened; nothing judged.
+- **Goals** (`settings.game.targets = [{id, type, created, …}]`, `calc.targetStatus`): lift (est. max lb), run pace (sec per km over km), run distance, bodyweight (lb, with `startLb`), boxing minutes, custom (Mark done). Reached = the first qualifying record on or after `created`: +200 XP (`XP.goal`). Suggestions: next tier of ranked lifts, 5:00/km over 5 km, +5 lb, 300 boxing minutes.
+- **Ranks card**: lifts + run pace (`runRank`, `RUN_TIERS` in sec/km, best over runs of 1 km+) + boxing. New boss: fastest pace.
+- **Copy rule (he asked)**: no "log it to see it" nagging in this tab. Empty states are short and neutral ("Unranked for now", "—").

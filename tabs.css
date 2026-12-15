@@ -1358,6 +1358,19 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 @keyframes gm-fall { to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .gm-up-box, .gm-cf { animation: none; } .gm-xp i, .gm-bar i { transition: none; } }
 .gm-wide { grid-column: 1 / -1; }
+.gm-goals { grid-column: 1 / -1; }
+.gm-goal { padding: 10px 0; border-top: 1px solid var(--line); }
+.gm-goal-a { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.gm-goal.is-done b { color: var(--green); }
+.gm-form select { flex: 0 1 160px; background: var(--input); color: var(--fg); border: 1px solid var(--line2); border-radius: 10px; padding: 10px; font: inherit; }
+.gm-goal-f { margin-top: 8px; }
+.gm-wrap { cursor: pointer; }
+.gm-wrap-box { text-align: center; padding: 24px; max-width: 520px; animation: gm-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.gm-wrap-big { font: 600 clamp(40px, 11vw, 84px)/1.05 ui-serif, Georgia, serif; color: var(--fg); margin: 12px 0; }
+.gm-wrap-dots { position: absolute; top: 18px; left: 16px; right: 64px; display: flex; gap: 4px; }
+.gm-wrap-dots i { flex: 1; height: 3px; border-radius: 2px; background: var(--line2); } .gm-wrap-dots i.on { background: var(--amber); }
+.gm-wrap-x { position: absolute; top: 6px; right: 10px; font-size: 26px; }
+.gm-wrap-hint { position: absolute; bottom: 24px; left: 0; right: 0; text-align: center; }
 .gm-season { grid-column: 1 / -1; border-color: rgba(224, 182, 127, .35); }
 .gm-season-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .gm-season-d { color: var(--amber); font-weight: 700; font-size: 13px; }

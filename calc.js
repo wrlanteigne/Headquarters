@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
+  const XP = {goal: 200, boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1237,6 +1237,47 @@
   function boxRank(min) { let i = 0; BOX_RANKS.forEach((r, k) => { if (min >= r[0]) i = k; }); const nx = BOX_RANKS[i + 1]; return {rank: BOX_RANKS[i][1], tier: i, min, next: nx ? {rank: nx[1], min: nx[0]} : null}; }
   // Weekly challenges: each one done in a Monday–Sunday week is +100, dated the day it was reached
   const WEEKLY = [['lifts', '4 lifts', 4], ['cardio', '2 runs or boxing sessions', 2], ['checkins', '5 check-ins', 5], ['french', '60 min of French', 60]];
+
+  // Personal goals (v181): his own targets. Reached = the first record on or after the day he set it; +200 XP.
+  const paceTxt = (sec) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0') + ' /km';
+  function targetStatus(t, o) {
+    const from = t.created || '0000', W = (o.workouts || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    const first = (list) => (list.find((x) => x.ok && x.date >= from) || {}).date || null;
+    if (t.type === 'lift') {
+      const L = LIFT_STD.find((x) => x[1] === t.lift) || [t.lift]; const rows = W.filter((w) => w.kind === 'strength').map((w) => { const ex = (w.exercises || []).find((e) => e.name === L[0]); const top = ex ? (ex.sets || []).reduce((m, st) => Math.max(m, e1rm(+st.lb, +st.reps)), 0) : 0; return {date: w.date, v: top, ok: top >= +t.lb}; });
+      const have = Math.round(rows.reduce((m, r) => Math.max(m, r.v), 0));
+      return {label: t.lift + ' ' + t.lb + ' lb (est. max)', have: have + ' lb', pct: Math.min(1, have / +t.lb), date: first(rows), skill: 'strength'};
+    }
+    if (t.type === 'pace') {
+      const rows = W.filter((w) => w.kind === 'cardio' && +w.km >= (+t.km || 1) && +w.minutes).map((w) => { const p = +w.minutes * 60 / +w.km; return {date: w.date, v: p, ok: p <= +t.sec}; });
+      const best = rows.length ? Math.min(...rows.map((r) => r.v)) : null;
+      return {label: paceTxt(+t.sec) + ' over ' + (+t.km || 1) + ' km', have: best ? paceTxt(best) : '—', pct: best ? Math.min(1, +t.sec / best) : 0, date: first(rows), skill: 'endurance'};
+    }
+    if (t.type === 'distance') {
+      const rows = W.filter((w) => w.kind === 'cardio' && +w.km).map((w) => ({date: w.date, v: +w.km, ok: +w.km >= +t.km}));
+      const best = rows.reduce((m, r) => Math.max(m, r.v), 0);
+      return {label: 'Run ' + t.km + ' km', have: best ? best + ' km' : '—', pct: Math.min(1, best / +t.km), date: first(rows), skill: 'endurance'};
+    }
+    if (t.type === 'weight') {
+      const rows = (o.days || []).filter((d) => d.weight_kg != null).sort((a, b) => (a.date < b.date ? -1 : 1)).map((d) => ({date: d.date, v: +d.weight_kg * 2.20462, ok: +d.weight_kg * 2.20462 >= +t.lb}));
+      const last = rows.length ? rows[rows.length - 1].v : null, start = t.startLb || (rows.length ? rows[0].v : null);
+      return {label: 'Weigh ' + t.lb + ' lb', have: last ? Math.round(last * 10) / 10 + ' lb' : '—', pct: last && start && +t.lb > start ? Math.max(0, Math.min(1, (last - start) / (+t.lb - start))) : last >= +t.lb ? 1 : 0, date: first(rows), skill: 'health'};
+    }
+    if (t.type === 'boxing') {
+      let tot = 0; const rows = (o.boxing || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1)).map((r) => { tot += +r.min || 0; return {date: r.d, ok: tot >= +t.min}; });
+      return {label: 'Box ' + t.min + ' min in total', have: tot + ' min', pct: Math.min(1, tot / +t.min), date: first(rows), skill: 'boxing'};
+    }
+    return {label: t.what || 'Goal', have: t.done ? 'Done' : 'Not yet', pct: t.done ? 1 : 0, date: t.done || null, skill: 'discipline'};
+  }
+
+  // Run rank (v181): best pace over runs of 1 km or more. Rough tiers for recreational runners, men.
+  const RUN_TIERS = [420, 375, 330, 300, 270, 240]; // seconds per km for Bronze … Champion
+  function runRank(workouts) {
+    const P = (workouts || []).filter((w) => w.kind === 'cardio' && +w.km >= 1 && +w.minutes).map((w) => +w.minutes * 60 / +w.km);
+    if (!P.length) return {rank: 'Not run yet', tier: -1, have: null, next: null};
+    const b = Math.min(...P); let t = -1; RUN_TIERS.forEach((sec, i) => { if (b <= sec) t = i; });
+    return {rank: t < 0 ? 'Rookie' : TIERS[t], tier: t, have: paceTxt(b), next: t < RUN_TIERS.length - 1 ? {rank: TIERS[t + 1], pace: paceTxt(RUN_TIERS[t + 1])} : null};
+  }
   function xpEvents(o) {
     const E = [], add = (date, xp, text, kind, skill) => { if (date && xp) E.push({date, xp, text, kind, skill}); };
     const upto = o.today || '9999';
@@ -1267,6 +1308,7 @@
       const sc = d.screen_social_min != null ? +d.screen_social_min : d.screen_total_min != null ? +d.screen_total_min : null;
       if (o.target && sc != null && !(off && sc > o.target)) add(d.date, sc <= o.target ? XP.screenOk : XP.screenOver, sc <= o.target ? 'Phone under your limit' : 'Phone over your limit', sc <= o.target ? 'discipline' : 'loss', 'discipline');
     });
+    (o.targets || []).forEach((t) => { const st = targetStatus(t, o); if (st.date) add(st.date, XP.goal, 'Goal reached: ' + st.label, 'goal', st.skill); });
     // Boss fights: beat your own record. A new best on a ranked lift, your longest run, your longest boxing session.
     bossWins(o).forEach((b) => add(b.date, XP.boss, 'Boss defeated: ' + b.text, 'boss', b.skill));
     // Daily quests: check in + move your body + train your brain, all on one day = bonus
@@ -1295,6 +1337,7 @@
         const k = 'lift:' + L[1]; if (best[k] && top > best[k] + 0.5) out.push({date: w.date, text: L[1] + ' record (' + Math.round(top) + ' lb est.)', skill: 'strength'});
         best[k] = Math.max(best[k] || 0, top);
       });
+      if (w.kind === 'cardio' && +w.km >= 1 && +w.minutes) { const p = +w.minutes * 60 / +w.km; if (best.pace && p < best.pace - 1) out.push({date: w.date, text: 'Fastest pace (' + paceTxt(p) + ')', skill: 'endurance'}); best.pace = Math.min(best.pace || 1e9, p); }
       if (w.kind === 'cardio' && +w.minutes) { if (best.run && +w.minutes > best.run) out.push({date: w.date, text: 'Longest run (' + w.minutes + ' min)', skill: 'endurance'}); best.run = Math.max(best.run || 0, +w.minutes); }
     });
     const bx = {}; (o.boxing || []).forEach((r) => { bx[r.d] = (bx[r.d] || 0) + (+r.min || 0); });
@@ -1306,6 +1349,8 @@
     const P = prs(o.workouts || []), B = [];
     LIFT_STD.forEach(([name, label]) => { const p = P[name]; if (p && p.e1) B.push({id: 'lift:' + label, name: label + ' record', record: Math.round(p.e1) + ' lb est. max', beat: 'Any set that beats ' + Math.round(p.e1) + ' lb estimated (e.g. ' + (Math.ceil((p.e1 + 1) / 1.1667 / 5) * 5) + ' lb × 5)', skill: 'strength'}); });
     const runs = (o.workouts || []).filter((w) => w.kind === 'cardio' && +w.minutes).map((w) => +w.minutes);
+    const paces = (o.workouts || []).filter((w) => w.kind === 'cardio' && +w.km >= 1 && +w.minutes).map((w) => +w.minutes * 60 / +w.km);
+    if (paces.length) B.push({id: 'pace', name: 'Fastest pace', record: paceTxt(Math.min(...paces)), beat: 'Run 1 km or more faster than ' + paceTxt(Math.min(...paces)), skill: 'endurance'});
     if (runs.length) B.push({id: 'run', name: 'Longest run', record: Math.max(...runs) + ' min', beat: 'Run ' + (Math.max(...runs) + 1) + ' min or more', skill: 'endurance'});
     const bx = {}; (o.boxing || []).forEach((r) => { bx[r.d] = (bx[r.d] || 0) + (+r.min || 0); });
     const bm = Object.values(bx); if (bm.length) B.push({id: 'box', name: 'Longest boxing day', record: Math.max(...bm) + ' min', beat: 'Box ' + (Math.max(...bm) + 1) + ' min in a day', skill: 'boxing'});
@@ -1339,6 +1384,26 @@
     if (cur.n > 1) { let d = firstDay; const seen = {}; while (d < cur.from) { const S = seasonOf(d); if (!seen[S.n]) { seen[S.n] = 1; const xp = sum(S), T = seasonTier(xp, len(S)); past.push(Object.assign({name: S.name, xp, coins: T.tier >= 0 ? 50 * (T.tier + 1) : 0}, T)); } d = S.to; } }
     const xp = sum(cur), T = seasonTier(xp, len(cur));
     return {current: Object.assign({name: cur.name, xp, daysLeft: daysUntil(cur.to, today), ends: cur.to}, T), past, coins: past.reduce((t, x) => t + x.coins, 0)};
+  }
+
+  // Wraps (v181): a month or a year in numbers, from the same events. Nothing judged; only what happened.
+  function wrap(events, from, to, o) {
+    const E = events.filter((e) => e.date >= from && e.date < to), pos = E.filter((e) => e.xp > 0);
+    const byDay = {}; E.forEach((e) => { byDay[e.date] = (byDay[e.date] || 0) + e.xp; });
+    const best = Object.keys(byDay).sort((a, b) => byDay[b] - byDay[a])[0] || null;
+    const lvA = xpRun(events.filter((e) => e.date < from)).lv.level, lvB = xpRun(events.filter((e) => e.date < to)).lv.level;
+    const cnt = (re) => E.filter((e) => re.test(e.text)).length, mins = (skill) => E.filter((e) => e.skill === skill && e.kind !== 'boss' && e.kind !== 'bonus').reduce((t, e) => t + +((/(\d+) min/.exec(e.text) || [0, 0])[1]), 0);
+    const sk = {}; pos.forEach((e) => { if (e.skill) sk[e.skill] = (sk[e.skill] || 0) + e.xp; });
+    const topSkill = Object.keys(sk).sort((a, b) => sk[b] - sk[a])[0] || null;
+    const boxMin = (o && o.boxing || []).filter((r) => r.d >= from && r.d < to).reduce((t, r) => t + (+r.min || 0), 0);
+    return {
+      xp: E.reduce((t, e) => t + e.xp, 0), earned: pos.reduce((t, e) => t + e.xp, 0), activeDays: Object.keys(byDay).length,
+      levelFrom: lvA, levelTo: lvB, bestDay: best ? {date: best, xp: byDay[best]} : null,
+      lifts: cnt(/^Lifted/), runs: cnt(/^Ran/), boxMin, frenchMin: mins('french'), econ: cnt(/^Economics/), cooked: cnt(/^Cooked/),
+      checkins: cnt(/^Checked in$/), bosses: E.filter((e) => e.kind === 'boss').map((e) => e.text.replace('Boss defeated: ', '')),
+      quests: cnt(/^Daily quests/), challenges: cnt(/^Weekly challenge/), experiences: E.filter((e) => e.kind === 'social').map((e) => e.text),
+      topSkill: topSkill ? (SKILLS.find((x) => x[0] === topSkill) || [topSkill, topSkill])[1] : null
+    };
   }
   function dailyQuests(dayEvents) {
     const has = (f) => (dayEvents || []).some(f);
@@ -1387,7 +1452,7 @@
     return [
       {id: 'strength', label: 'Strength', v: cl(n('strength') * 12 + n('cardio') * 5 + n('mobility') * 2), how: pl(n('strength'), 'lift') + ', ' + pl(n('cardio'), 'run') + ' in 14 days'},
       {id: 'brains', label: 'Smarts', v: cl(econ * 10 + frMin / 6), how: pl(econ, 'Economics task') + ', ' + frMin + ' min of French'},
-      {id: 'health', label: 'Health', v: cl((avg == null ? 0 : (avg - 5) / 3 * 70) + cooked * 5), how: (avg == null ? 'No sleep logged' : 'Sleep ' + Math.round(avg * 10) / 10 + ' h a night') + ', ' + pl(cooked, 'meal') + ' cooked'},
+      {id: 'health', label: 'Health', v: cl((avg == null ? 0 : (avg - 5) / 3 * 70) + cooked * 5), how: (avg == null ? 'Sleep —' : 'Sleep ' + Math.round(avg * 10) / 10 + ' h a night') + ', ' + pl(cooked, 'meal') + ' cooked'},
       {id: 'discipline', label: 'Discipline', v: cl(ck / 14 * 60 + (o.target ? under / 14 * 40 : 0)), how: pl(ck, 'check-in') + (o.target ? ', ' + pl(under, 'day') + ' under your phone limit' : ', no phone limit set')},
       {id: 'social', label: 'Social', v: cl(ex * 20), how: pl(ex, 'experience') + ' logged'}
     ];
@@ -1432,5 +1497,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS, wrap, targetStatus, paceTxt, RUN_TIERS, runRank};
 })();
