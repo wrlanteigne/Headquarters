@@ -276,10 +276,10 @@
     // Only tiles with a number in them; empty ones show up once they have one
     if (Math.round(C.thisMonthIncome) !== Math.round(J.net)) tile('Income', kmoney(C.thisMonthIncome), 'this month · ~' + kmoney(C.projectedMonth) + ' by the end', openIncome);
     const jMon = new Date().toLocaleString('en-CA', {month: 'short'}), jDue = Math.max(0, J.net - (J.received || 0));
-    tile('Meadow Park', kmoney(J.net), (jDue >= 1 ? kmoney(J.received || 0) + ' received · about ' + kmoney(jDue) + ' still to come' : 'received in ' + jMon) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' in ' + jMon, openJob);
-    tile('Checking', money(C.sweep.checking), C.sweep.move > 0 ? 'Move ' + money(C.sweep.move) + ' to savings' : 'Under the ' + money(C.G.CHECKING_CAP) + ' cap', openAccounts, C.sweep.move > 0);
-    if (g && g.saved > 0) tile('Saved', kmoney(g ? g.saved : 0), g ? g.pct + '% of ' + kmoney(g.target) : '', openAccounts);
-    tile('TFSA', inv ? kmoney(tfsa) : '—', inv ? (inv.open_pnl_cad >= 0 ? '+' : '') + money(inv.open_pnl_cad) + ' gain' : 'updated each morning', openTfsa);
+    // v198: when the job is all of this month's income, its number is In vs out's "In this month" below, so it isn't a tile too
+    if (Math.round(C.thisMonthIncome || 0) !== Math.round(J.net)) tile('Meadow Park', kmoney(J.net), (jDue >= 1 ? kmoney(J.received || 0) + ' received · about ' + kmoney(jDue) + ' still to come' : 'received in ' + jMon) + ' · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + ' in ' + jMon, openJob);
+    // v198: chequing, savings and the TFSA are each shown once, in Buckets below (tap one for its details)
+    if (C.sweep.move > 0) tile('Checking', money(C.sweep.checking), 'Move ' + money(C.sweep.move) + ' to savings', openAccounts, true);
     if (planned.length) tile('Coming up', kmoney(plannedTot), planned.length ? planned.length + ' planned cost' + (planned.length === 1 ? '' : 's') : 'nothing planned', openPlanned);
     if (spentMonth) tile('Spent', kmoney(spentMonth), 'this month · tap for categories', openSpent);
     if (C.businessMonth) tile('Businesses', kmoney(C.businessNet), 'profit this month', openBiz, C.businessNet < 0 ? 'hot' : C.businessNet > 0 ? 'good' : '');
@@ -295,7 +295,8 @@
     const cur = io[io.length - 1];
     const iop = el('div', 'panel lg tappable'); const ih = el('div', 'panel-h'); ih.append(el('h2', '', 'In vs out'), el('span', 'muted small', 'what you kept · tap for purchases')); iop.append(ih);
     const ik = el('div', 'io-now');
-    [['In this month', cur.inn, '', cur.est ? 'includes about ' + money(cur.est) + ' not paid yet (estimate)' : ''], ['Out', cur.out, '', ''], ['Kept', cur.kept, cur.kept < 0 ? 'neg' : 'pos', cur.est ? 'if the estimate holds' : '']].forEach(([k, v, c, sub]) => { const d = el('div', c); d.append(el('span', 'spot-k', k), el('b', 'spot-v', money(v))); if (sub) d.append(el('small', 'io-est', sub)); ik.append(d); });
+    const jobOnly = Math.round(C.thisMonthIncome || 0) === Math.round(J.net), jSub = jobOnly ? 'Meadow Park · ' + J.shifts + (J.shifts === 1 ? ' shift' : ' shifts') + (cur.est ? ' · ~' + money(cur.est) + ' to come' : '') : cur.est ? 'includes about ' + money(cur.est) + ' not paid yet (estimate)' : '';
+    [['In this month', cur.inn, '', jSub, jobOnly ? openJob : null], ['Out', cur.out, '', ''], ['Kept', cur.kept, cur.kept < 0 ? 'neg' : 'pos', cur.est ? 'if the estimate holds' : '']].forEach(([k, v, c, sub, fn]) => { const d = el('div', c); d.append(el('span', 'spot-k', k), el('b', 'spot-v', money(v))); if (sub) d.append(el('small', 'io-est', sub)); if (fn) { d.style.cursor = 'pointer'; d.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); } ik.append(d); });
     const iomax = Math.max(1, ...io.map((r) => Math.max(r.inn, r.out)));
     const iob = el('div', 'io-bars');
     io.forEach((r) => {
@@ -350,15 +351,15 @@
     const mvLeft = g0 ? g0.left : 0, mvMonths = g0 ? Math.max(1, window.HQ_CALC.daysUntil(g0.by) / 30.44) : 0, mvPlan = g0 ? g0.perPay * 26 / 12 : 0, mvNeed = mvMonths ? mvLeft / mvMonths : 0;
     const spend = ((C.paySplit || []).find((r) => /^Spending/.test(r.bucket)) || {});
     const B = [
-      ['Essentials', money(chk), 'Chequing, kept under the ' + money((window.HQ_CALC.G && window.HQ_CALC.G.CHECKING_CAP) || 750) + ' cap', ''],
+      ['Essentials', money(chk), 'Chequing, kept under the ' + money((window.HQ_CALC.G && window.HQ_CALC.G.CHECKING_CAP) || 750) + ' cap', '', openAccounts],
       ['Emergency reserve', 'Not set', 'No amount or account chosen yet. Decide how many months of costs it should hold.', 'is-gap'],
       ['Business risk capital', 'Up to $500', 'Your figure. Not a separate account yet, and not part of your savings below.', 'is-gap'],
-      g0 && ['September 2027 move', money(g0.saved), money(g0.saved) + ' of ' + money(g0.target) + ' by ' + day(g0.by) + ' · needs about ' + money(Math.round(mvNeed / 10) * 10) + ' a month; your 60% share is about ' + money(Math.round(mvPlan / 10) * 10) + (mvPlan >= mvNeed ? ': on pace' : ': short'), mvPlan >= mvNeed ? 'is-ok' : 'is-short'],
-      ['Long-term investing', money(tfsa), 'TFSA · ' + ((window.HQ_CALC.G && window.HQ_CALC.G.SPLIT && window.HQ_CALC.G.SPLIT.tfsa) || 15) + '% of each cheque', ''],
-      ['Spending and experiences', spend.next || spend.last ? money(spend.next || spend.last) : '—', 'What’s left of the next cheque after the rest', '']
+      g0 && ['September 2027 move', money(g0.saved), money(g0.saved) + ' of ' + money(g0.target) + ' by ' + day(g0.by) + ' · needs about ' + money(Math.round(mvNeed / 10) * 10) + ' a month; your 60% share is about ' + money(Math.round(mvPlan / 10) * 10) + (mvPlan >= mvNeed ? ': on pace' : ': short'), mvPlan >= mvNeed ? 'is-ok' : 'is-short', openAccounts],
+      ['Long-term investing', money(tfsa), 'TFSA' + (inv && inv.open_pnl_cad ? ' · ' + (inv.open_pnl_cad >= 0 ? '+' : '') + money(inv.open_pnl_cad) + ' gain' : '') + ' · ' + ((window.HQ_CALC.G && window.HQ_CALC.G.SPLIT && window.HQ_CALC.G.SPLIT.tfsa) || 15) + '% of each cheque', '', openTfsa]
+      // v198: spending money is shown once, in Next payday below
     ].filter(Boolean);
     const bg = el('div', 'bk-grid');
-    B.forEach(([k, v, sub, cls]) => { const d = el('div', 'bk ' + cls); d.append(el('span', 'spot-k', k), el('b', 'spot-v', v), el('small', '', sub)); bg.append(d); });
+    B.forEach(([k, v, sub, cls, fn]) => { const d = el(fn ? 'button' : 'div', 'bk ' + cls); if (fn) { d.type = 'button'; d.addEventListener('click', fn); } d.append(el('span', 'spot-k', k), el('b', 'spot-v', v), el('small', '', sub)); bg.append(d); });
     bk.append(bg);
     box.replaceChildren(p, bk, iop, fun);
     if (window.HQ_DECK && window.HQ_DECK.countUp && !document.body.classList.contains('no-motion') && !box.dataset.counted) { box.dataset.counted = '1'; window.HQ_DECK.countUp(bigN, worth, money, 1100); }
@@ -533,14 +534,16 @@
       const r = row('Next paycheque', day(np.date) + (n > 1 ? ' · in ' + n + ' days' : n === 1 ? ' · tomorrow' : n === 0 ? ' · today' : ' · not logged yet'), np.est ? 'about ' + money(np.est) : '—', np.est ? 'estimate' : '');
       r.classList.add('td-pay'); list.append(r);
     }
-    fin.append(list);
+    // v198: Today shows the total and its line only. The accounts, the TFSA and the next cheque are on Money,
+    // so they aren't listed twice; tapping the card opens Money.
     fin.hidden = false; fin.tabIndex = 0; fin.setAttribute('role', 'button'); fin.setAttribute('aria-label', 'Open Money');
     fin.onclick = () => go('money'); fin.onkeydown = (e) => { if (e.key === 'Enter' && e.target === fin) go('money'); };
 
-    // School sits with what needs you, as one line. (Business to-dos are already rows in that list.)
-    const op = $('today-open'), sc = C.school || {};
+    // v198: the School line is gone from Needs you: today's three and the plan already carry Economics,
+    // and the count lives on School.
+    const op = $('today-open'), sc = {};
     if (op) {
-      op.hidden = !sc.total;
+      op.hidden = true;
       if (sc.total) {
         const b = el('button', 'td-ol' + (sc.behind ? ' warn' : '')); b.type = 'button';
         b.append(el('span', '', 'School'), el('em', '', (sc.behind ? sc.behind + ' late · ' : '') + sc.done + ' of ' + sc.total + ' done')); b.insertAdjacentHTML('beforeend', svgI(ARROW));

@@ -1204,6 +1204,8 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 .bk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--line); margin-top: 6px; }
 .bk { padding: 14px 16px 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .bk .spot-v { font-variant-numeric: tabular-nums; }
+button.bk { background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: inherit; font: inherit; cursor: pointer; border-radius: 0; }
+button.bk:hover .spot-k { color: var(--fg); }
 .bk small { font-size: 12px; line-height: 1.45; color: var(--muted); }
 .bk.is-gap .spot-v { color: var(--muted); font-weight: 500; }
 .bk.is-ok small { color: var(--green); } .bk.is-short small { color: var(--red); }
@@ -1248,6 +1250,8 @@ body.no-motion .lg-card, body.no-motion .lg-year { animation: none; }
 
 /* Today (v173): one source of "what next". The briefing and the plan's Now row lead; the old next-move card steps aside when the briefing is on screen. */
 #today:has(#pw-today .pw-brief) #hero { display: none !important; }
+/* v198: the briefing ends with the principle of the day, so the quote under the greeting would be a second one */
+body:has(#pw-today .pw-brief) #hype { display: none !important; }
 .pw-fold { padding: 0 !important; }
 .pw-fold > summary { cursor: pointer; list-style: none; padding: 14px 18px; font-size: 13.5px; color: var(--muted); min-height: 44px; box-sizing: border-box; display: flex; align-items: center; }
 .pw-fold > summary::-webkit-details-marker { display: none; }

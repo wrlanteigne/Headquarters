@@ -373,7 +373,8 @@
     const one = el('div', 'gm-chips'); [['🚶 Walk outside', 'walk'], ['🔥 Sauna', 'sauna'], ['♨ Hot tub', 'hottub'], ['🧴 Skincare', 'skin']].forEach(([l, k]) => one.append(btn(l, 'gm-chip', () => saveQuick([k === 'walk' ? {kind: 'walk', min: 20} : {kind: k}]))));
     c.append(one, out);
     const t = today(), st = state(), meals = st.meals.filter((m) => m.d === t), wh = st.whoop.find((w) => w.d === t);
-    const line = [meals.length ? meals.length + ' meal' + (meals.length > 1 ? 's' : '') + ' today' : '', wh ? 'Whoop: ' + describe(Object.assign({kind: 'whoop'}, wh)) : ''].filter(Boolean).join(' · ');
+    // v198: today's Whoop recovery is on the profile card above, so it isn't repeated under Log
+    const line = meals.length ? meals.length + ' meal' + (meals.length > 1 ? 's' : '') + ' today' : '';
     if (line) c.append(el('p', 'gm-small', line));
     if (meals.length) { const d = el('details', 'gm-meals'); d.append(el('summary', null, 'Today’s meals')); meals.forEach((m) => d.append(el('p', 'gm-small', m.what))); c.append(d); }
     return c;
@@ -662,9 +663,9 @@
     const c = el('button', 'gm-mini'); c.type = 'button'; c.setAttribute('aria-label', 'Open Level Up');
     const top = el('div', 'gm-mini-t'); top.append(el('b', null, 'Lv ' + lv.level), el('span', null, lv.rank), el('span', 'gm-mini-x' + (tx < 0 ? ' is-neg' : ''), (tx >= 0 ? '+' : '') + tx + ' XP today'));
     const bar = el('div', 'gm-xp'); const f = el('i'); f.style.width = Math.round(lv.pct * 100) + '%'; bar.append(f);
-    const q = el('div', 'gm-mini-q'); Q.forEach((x) => q.append(el('span', x.done ? 'is-done' : null, (x.done ? '✓ ' : '○ ') + x.label.split(':')[0])));
-    if (lv.ready) { const left = lv.trial.filter((r) => !r.done).map((r) => (r.need - r.have) + ' ' + r.label.toLowerCase()); q.prepend(el('span', 'gm-mini-tr', 'Trial left: ' + left.join(', '))); }
-    c.append(top, bar, q); c.addEventListener('click', () => { const b = document.querySelector('.tab[data-tab="game"]'); if (b) b.click(); });
+    // v198: just the level and today's XP. The quests and the trial live in Level Up, and today's three already
+    // say what to do, so they aren't repeated here.
+    c.append(top, bar); c.addEventListener('click', () => { const b = document.querySelector('.tab[data-tab="game"]'); if (b) b.click(); });
     host.append(c);
   }
 

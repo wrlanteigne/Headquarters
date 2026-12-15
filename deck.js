@@ -304,7 +304,9 @@
     const row = (k, v, sub, cls, go) => { const d = el(go ? 'button' : 'div', 'gl-row' + (cls ? ' ' + cls : '')); if (go) { d.type = 'button'; d.addEventListener('click', go); } d.append(el('span', 'gl-rk', k), el('b', 'gl-rv', v), el('span', 'gl-rs', sub || '')); d.style.setProperty('--i', rows.length); rows.push(d); };
     const sh = nextShift(D);
     const shGo = () => openShifts(ctx);
-    if (sh && sh.live) row('On shift', 'Ends ' + hm(sh.b), 'in ' + short(sh.b - now) + ' · Meadow Park', 'live', shGo);
+    // v198: a shift that starts today is already in the plan and the briefing, so Coming up only shows a later one
+    const sameDay = (d) => d && d.toDateString() === now.toDateString();
+    if (sh && (sh.live || sameDay(sh.a))) { /* on the plan already */ }
     else if (sh) row('Next shift', dayWord(sh.a) + ' · ' + hm(sh.a), 'in ' + short(sh.a - now) + ' · until ' + hm(sh.b), sh.a - now < 18 * 36e5 ? 'soon' : '', shGo);
     else row('Next shift', 'None booked', 'Tap to add it', '', shGo);
     const ce = calNext;
@@ -313,10 +315,11 @@
     const due = (D.expenses || []).filter((e) => e.type === 'planned' && e.month === m);
     const dueAmt = due.reduce((a, e) => a + (+e.amount_cad || 0), 0);
     if (due.length && !(C.payDeduct && Math.abs(C.payDeduct - dueAmt) < 1)) row('This month', money(due.reduce((a, e) => a + (+e.amount_cad || 0), 0)), due.map((e) => e.item.replace(/ \(.*\)$/, '')).join(' · '), '', () => openMonth(due));
-    const cds = (D.countdowns || []).map((c) => ({...c, d: new Date(c.at)})).filter((c) => c.d > now).sort((a, b) => a.d - b.d).slice(0, 2);
+    // v198: trips have their own card under the plan (and on Goals), so they aren't listed here too
+    const cds = (D.countdowns || []).filter((c) => c.kind !== 'trip').map((c) => ({...c, d: new Date(c.at)})).filter((c) => c.d > now).sort((a, b) => a.d - b.d).slice(0, 2);
     cds.forEach((c) => row(c.title.length > 28 ? c.title.slice(0, 27) + '…' : c.title, dayWord(c.d) + (c.d - now < 7 * 864e5 ? ' · ' + hm(c.d) : ''), 'in ' + short(c.d - now), c.d - now < 3 * 864e5 ? 'soon' : '', () => openCountdown(c)));
     const g = el('div', 'gl-know'); g.append(el('p', 'gl-k', 'Coming up'), ...rows);
-    box.hidden = false;
+    box.hidden = !rows.length;
     box.classList.toggle('enter', glanceFirst && moving());
     box.replaceChildren(g);
     glanceFirst = false;

@@ -376,7 +376,7 @@ test('briefing: late shift, an hour before start', () => {
 test('briefing: day off, nothing logged yet, nothing invented', () => {
   const b = C.briefing({today: '2026-03-07', now: 9 * 60, approved: false, commitments: [{area: 'econ', text: 'Economics · 20 minutes', status: null}]});
   const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
-  assert.ok(/No shift today/.test(r.today.text)); assert.ok(/Approve/.test(r.next.text));
+  assert.ok(/No shift today/.test(r.today.text)); assert.equal(r.next, undefined, 'the three ask to be approved themselves');
   assert.equal(r.behind, undefined); assert.equal(r.conflicts, undefined);
   assert.ok(/not logged|logged yet/.test(r.neglect.text));
   assert.ok(b.free >= 10);
@@ -436,10 +436,10 @@ test('briefing: work this week, free time, screen target, actions', () => {
   const b = C.briefing({today: '2026-03-07', now: 9 * 60, approved: true, commitments: [{area: 'econ', text: 'Economics · 20 minutes', at: '4:00 pm', status: null}],
     work: {n: 3, gross: 900, next: 'Sun 3:00 pm'}, screenTarget: 60, screenYesterday: 95, night: {bed: '11:00 pm', bedMin: 23 * 60}});
   const r = Object.fromEntries(b.rows.map((x) => [x.k, x]));
-  assert.ok(/3 shifts, about \$900 gross \(estimate\)/.test(r.work.text));
+  assert.equal(r.work, undefined, 'the shift is in What matters, earnings on Money'); assert.equal(r.capacity, undefined, 'room is said once, in free time');
   assert.ok(/From about 5:00 pm until wind-down at 10:15 pm/.test(r.relax.text));
   assert.ok(r.not.items.some((x) => /35 min over your target/.test(x))); assert.equal(r.not.act, 'instead');
-  assert.equal(r.today.act, 'study'); assert.equal(r.next.act, 'study');
+  assert.equal(r.today.act, 'study'); assert.equal(r.next, undefined, 'what matters already says it');
 });
 
 

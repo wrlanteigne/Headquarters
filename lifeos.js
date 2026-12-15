@@ -81,8 +81,8 @@
     const w = el('div', 'lo-ov');
     // The day in one line
     const hd = el('header', 'lo-hd');
-    hd.append(el('p', 'lo-k', K().parse(t).toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric'})),
-      el('div', 'lo-title', (sh ? 'Work ' + clock(sh.start_time) + ' to ' + clock(sh.end_time) + '.' : 'A day off.') + (body ? ' ' + body.next + ' is your next session.' : '')));
+    // v198: just the date. The shift is on Today, and the next session is the first card below.
+    hd.append(el('p', 'lo-k', K().parse(t).toLocaleDateString('en-CA', {weekday: 'long', month: 'long', day: 'numeric'})));
     w.append(hd);
     const att = attention({t, body, night, rev});
     if (att.length) { const a = el('ul', 'lo-att'); att.forEach(([txt, s]) => { const li = el('li'); li.append(btn(txt, 'lo-att-b', () => go(s))); a.append(li); }); w.append(a); }

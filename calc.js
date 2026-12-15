@@ -890,14 +890,14 @@
     const ACT = {econ: 'study', body: 'workout', food: 'meal'};
     rows.push({k: 'today', act: !hard && first ? ACT[first.area] : null, title: 'What matters', text: hard ? 'A hard day: the minimum, and a check-in tonight. That counts.'
       : (sh && st != null ? 'Work ' + min2clock(st) + '–' + min2clock(en) + '. ' : 'No shift today. ') + (first ? 'Most important: ' + first.text.replace(/ · .*$/, '') + '.' : cm.length ? 'Your three are done.' : 'Set today’s three.')});
-    // 2 What to do next
-    let next;
-    if (!o.approved && !hard) next = 'Approve today’s three: one tap, then they’re set.';
+    // 2 What to do next: only when it adds something. (v198: the three ask to be approved themselves, and the
+    // most important thing is already the line above with its own button, so neither is repeated here.)
+    let next = null;
+    if (!o.approved && !hard) next = null;
     else if (st != null && now >= st && now < en) next = 'At work until ' + min2clock(en) + '. After: ' + (open.length ? open[0].text.replace(/ · .*$/, '') : 'eat, then wind down') + '.';
     else if (st != null && now < st && st - now <= 90) next = 'Get ready for work: eat now, pack food and water, leave by ' + min2clock(st - commute - 5) + '.';
-    else if (first) next = first.text + (first.at ? ' (' + first.at + ')' : '') + '.';
-    else next = 'Everything on today’s list is done. Anything more is extra; rest counts.';
-    rows.push({k: 'next', title: 'Next', text: next, act: !o.approved && !hard ? 'approve' : st != null && now < st && st - now <= 90 ? null : first ? ACT[first.area] : null});
+    else if (!first) next = 'Everything on today’s list is done. Anything more is extra; rest counts.';
+    if (next) rows.push({k: 'next', title: 'Next', text: next, act: null});
     // 3 Behind: day counts from his own logs
     const behind = [];
     if (o.lateEcon) behind.push('Economics: ' + o.lateEcon + (o.lateEcon === 1 ? ' task' : ' tasks') + ' late');
@@ -926,9 +926,10 @@
     if (st != null) free -= Math.max(0, Math.min(en, bedAbs) - Math.max(st - commute, from)) + (now < en ? commute : 0);
     free = Math.max(0, Math.round((free - (free > 240 ? 90 : 30)) / 30) / 2);   // meals and getting ready
     const tired = o.sleepLast != null && o.sleepLast < 6.5;
-    rows.push({k: 'capacity', title: 'Realistic', text: hard ? 'Today is for the minimum.' : 'About ' + free + ' h of your own time left' + (tired ? ', after a ' + o.sleepLast + '-hour night: the three, nothing more.' : free < 2 ? ': enough for one thing, done properly.' : free < 4 ? ': the three, then stop.' : ': room for the three and something you enjoy.'), hours: free});
+    // v198: only shown when it's a warning; the free-time row below already says when there's room
+    if (hard || tired || free < 2) rows.push({k: 'capacity', title: 'Realistic', text: hard ? 'Today is for the minimum.' : 'About ' + free + ' h of your own time left' + (tired ? ', after a ' + o.sleepLast + '-hour night: the three, nothing more.' : free < 2 ? ': enough for one thing, done properly.' : free < 4 ? ': the three, then stop.' : ': room for the three and something you enjoy.'), hours: free});
     // Work this week (employment and projected earnings; the gross is an estimate until the cheque lands)
-    if (o.work && o.work.n) rows.push({k: 'work', title: 'Work', text: 'This week: ' + o.work.n + (o.work.n === 1 ? ' shift' : ' shifts') + ', about $' + Math.round(o.work.gross) + ' gross (estimate)' + (o.work.next ? ' · after today: ' + o.work.next : '') + '.'});
+    // v198: no Work row: today's shift is in What matters and the plan, the week's earnings are on Money
     // When you can relax: after the last thing still open, until wind-down
     {
       const wind = o.night && o.night.bedMin != null ? (o.night.bedMin < 300 ? o.night.bedMin + 1440 : o.night.bedMin) - 45 : 22 * 60 + 15;
