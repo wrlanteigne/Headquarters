@@ -798,9 +798,10 @@ test('sauna: +15 once a day, 4 a week is a weekly challenge', () => {
   const E = C.xpEvents({today: '2026-03-08', quick: q});
   assert.equal(E.filter((e) => e.text === 'Sauna').length, 4, 'one a day'); assert.ok(E.some((e) => e.text === 'Weekly challenge: 4 saunas' && e.date === '2026-03-06'));
 });
-test('private goal: a neutral +10 for a day he marks kept, never a loss', () => {
-  const E = C.xpEvents({today: '2026-03-08', privateDays: ['2026-03-02', '2026-03-02']});
-  assert.equal(E.filter((e) => e.text === 'Private goal kept').length, 1); assert.ok(!E.some((e) => e.xp < 0));
+test('private goal: +15 a kept day, a slip is the biggest loss (-30), a level is never lost', () => {
+  const E = C.xpEvents({today: '2026-03-08', privateDays: ['2026-03-02', '2026-03-02', '2026-03-03'], privateSlips: ['2026-03-03']});
+  assert.equal(E.filter((e) => e.text === 'Private goal kept').length, 1); assert.equal(E.find((e) => /slipped/.test(e.text)).xp, -30);
+  assert.equal(C.coins(E, []).earned - C.coins(E, []).loot, 1, 'a slip takes no coins');
 });
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

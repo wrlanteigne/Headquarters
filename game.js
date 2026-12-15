@@ -16,7 +16,7 @@
   const set = (k) => { const s = ((ctx && ctx.D.settings) || []).find((x) => x.key === k); return (s && s.value) || null; };
   // Starter treats until he edits the shop (made-up prices in coins, his to change)
   const STARTER = [{id: 'h1', what: 'Weighted skipping rope', coins: 150, once: true}, {id: 'h6', what: 'Weighted boxing gloves', coins: 140, once: true}, {id: 'h7', what: 'Fresh haircut at a good barber', coins: 80}, {id: 'd6', what: 'Dinner out', coins: 70}, {id: 'd1', what: 'Treat day: a day off pass plus a treat of your choice', coins: 80, pass: true}, {id: 'd2', what: 'Cheat meal, anything you want', coins: 40}, {id: 'd7', what: 'Guilt-free night on your phone', coins: 25}, {id: 'd5', what: 'Two hours of gaming, guilt-free', coins: 20}];
-  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null, sound: true, onToday: true, reads: [], mind: [], privateDays: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
+  const state = () => { const v = Object.assign({rewards: [], boss: null, boxing: [], passes: [], shop: null, spent: [], targets: [], quick: [], meals: [], whoop: [], skin: [], coop: [], hard: [], shields: [], title: null, sound: true, onToday: true, reads: [], mind: [], privateDays: [], privateSlips: []}, set('game') || {}); if (!Array.isArray(v.shop)) v.shop = STARTER.map((x) => Object.assign({}, x)); return v; };
   const today = () => K().ymd(new Date());
   const fmtDay = (d) => K().parse(d).toLocaleDateString('en-CA', {weekday: 'short', month: 'short', day: 'numeric'});
   const n = (v) => Math.round(v).toLocaleString('en-CA');
@@ -38,7 +38,7 @@
       today: today(), days: D.days || [], workouts: D.workouts || [], tasks: D.tasks || [],
       cooked: (set('food') || {}).cooked || [], french: (set('french') || {}).log || [], explore: (set('explore') || {}).log || [],
       target: (set('discipline') || {}).target || null,
-      boxing: state().boxing, passes: state().passes, targets: state().targets, quick: state().quick, meals: state().meals, whoop: state().whoop, skin: state().skin, reads: state().reads, mind: state().mind, privateDays: state().privateDays, coop: state().coop, hard: state().hard, shields: state().shields, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
+      boxing: state().boxing, passes: state().passes, targets: state().targets, quick: state().quick, meals: state().meals, whoop: state().whoop, skin: state().skin, reads: state().reads, mind: state().mind, privateDays: state().privateDays, privateSlips: state().privateSlips, coop: state().coop, hard: state().hard, shields: state().shields, shifts: D.shifts || [], evidence: (set('founder') || {}).evidence || []
     };
   }
   const prof = () => { const p = set('profile'); return Array.isArray(p) ? p : []; };
@@ -501,7 +501,7 @@
   function howCard() {
     const X = K().XP, d = el('details', 'gm-card gm-how'); d.append(el('summary', null, 'How XP works'));
     const rows = [['Beat a record (boss fight)', X.boss], ['Weekly challenge', X.weekly], ['All three daily quests', X.quests], ['Strength session (or a quick-logged gym session)', X.strength], ['Meal logged (up to ' + X.mealCap + ' a day)', X.meal], ['Whoop numbers in', X.whoop], ['Run', X.cardio], ['Boxing, per minute (up to ' + X.boxCap + ' a day)', X.boxMin], ['Shift worked', X.shift], ['Business evidence logged', X.evidence], ['Mobility', X.mobility], ['Economics task', X.econ], ['Meal cooked', X.cooked], ['French, per minute (up to ' + X.frenchCap + ' a day)', X.frenchMin], ['Something new or social', X.experience], ['Evening check-in', X.checkin], ['Commitment done', X.done], ['Commitment partly done', X.partly], ['7.5 h of sleep', X.sleep], ['Phone under your limit', X.screenOk], ['Commitment missed', X.missed], ['Phone over your limit', X.screenOver]];
-    rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Private goal kept', X.privateDay], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Sauna or cold plunge (once a day each)', X.sauna], ['Hot tub', X.hottub], ['4 saunas in a week', 30], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
+    rows.unshift(['Reading, per minute (or 2 a page; up to ' + X.readCap + ' a day)', X.readMin], ['Meditation or journaling', X.meditate], ['Private goal kept', X.privateDay], ['Private goal slipped (never costs a level or coins)', X.privateSlip], ['Reach one of your goals', X.goal], ['Weekly bounty', X.bounty], ['Co-op quest', X.coop], ['Comeback after 2+ quiet days', X.comeback], ['Whoop sleep score 80%+', X.sleepScore], ['Skincare, morning and night', X.skin], ['Sauna or cold plunge (once a day each)', X.sauna], ['Hot tub', X.hottub], ['4 saunas in a week', 30], ['Green-day record', X.green], ['Red-day smart recovery', X.red]);
     rows.forEach(([k, v]) => { const r = el('div', 'gm-how-r' + (v < 0 ? ' is-neg' : '')); r.append(el('span', null, k), el('b', null, (v > 0 ? '+' : '') + v)); d.append(r); });
     d.append(el('p', 'gm-small', 'Work clashes, moved and rest days cost nothing, and a day off pass from the shop clears that day’s losses. Losses never take a level away: once you reach a level, you keep it. Combo: every 100+ XP day in a row adds 10% (up to +50%); a quiet day just resets it. About one day in seven is a special event. Coins: 1 for each thing done, 2 for a training session, 3 for a big win (boss, goal, challenge, bounty, all three quests), plus loot from bosses and chests.'));
     return d;
@@ -654,9 +654,13 @@
       grid.append(mindCard(events));
       const fr = el('div', 'gm-card'); fr.append(el('h3', 'gm-h', 'French and Economics'), el('p', 'gm-meta', 'French: 1 XP a minute (up to 40 a day). Economics: 30 XP a task.'));
       const fb = el('div', 'gm-chips'); fb.append(btn('Open French', 'gm-chip', () => { const b = document.querySelector('.tab[data-tab="french"]'); if (b) b.click(); }), btn('Open School', 'gm-chip', () => { const b = document.querySelector('.tab[data-tab="school"]'); if (b) b.click(); })); fr.append(fb);
-      const pv = el('div', 'gm-card'), kept = state().privateDays.includes(today()); pv.append(el('h3', 'gm-h', 'Private goal'), el('p', 'gm-meta', 'Tap once on a day you kept it: +' + K().XP.privateDay + ' XP. A slip costs nothing; just tap again tomorrow. It only ever shows as “Private goal kept”.'));
-      pv.append(kept ? el('p', 'gm-won', 'Kept today ✓') : btn('Kept it today', 'btn', () => save({privateDays: state().privateDays.concat(today())}, '+' + K().XP.privateDay + ' XP.')));
-      const wk = K().weekOf(today()), cnt = state().privateDays.filter((d) => d >= wk).length; pv.append(el('p', 'gm-small', cnt + ' of 7 days this week'));
+      const P = state(), t0 = today(), kept = P.privateDays.includes(t0) && !P.privateSlips.includes(t0), slip = P.privateSlips.includes(t0);
+      const pv = el('div', 'gm-card'); pv.append(el('h3', 'gm-h', 'Private goal'), el('p', 'gm-meta', 'Kept: +' + K().XP.privateDay + ' XP. Slipped: ' + K().XP.privateSlip + ' XP, the biggest loss in the game, but never a level. Tomorrow is a fresh day. Shown only as “Private goal”.'));
+      if (kept) pv.append(el('p', 'gm-won', 'Kept today ✓'));
+      else if (slip) pv.append(el('p', 'gm-small', 'Slipped today. It’s logged; tomorrow counts just as much.'));
+      else { const r = el('div', 'gm-chips'); r.append(btn('Kept it today', 'btn primary', () => save({privateDays: P.privateDays.concat(t0)}, '+' + K().XP.privateDay + ' XP.')), btn('Slipped', 'btn', () => save({privateSlips: P.privateSlips.concat(t0)}, 'Logged. Fresh start tomorrow.'))); pv.append(r); }
+      if (kept || slip) pv.append(btn('Undo today', 'gm-link', () => save({privateDays: P.privateDays.filter((d) => d !== t0), privateSlips: P.privateSlips.filter((d) => d !== t0)})));
+      const wk = K().weekOf(t0), cnt = P.privateDays.filter((d) => d >= wk && !P.privateSlips.includes(d)).length; pv.append(el('p', 'gm-small', cnt + ' of 7 days kept this week'));
       L.append(readingCard()); R.append(fr, pv); grid.append(L, R);
     } else if (view === 'shop') {
       L.append(lv.level >= UNLOCK.shop ? shopCard(run) : locked('Shop', UNLOCK.shop, lv, 'Spend coins on day off passes, gear and treats.'));
