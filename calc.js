@@ -667,7 +667,7 @@
     if (bed != null) add('bedtime', 'bed', bed - 45, 'Wind down · bed by ' + o.bed, 'Phone on the charger, outside the bedroom.', {check: 'none'});
     const rv = rows.find((r) => r.key === 'review');
     add('checkin', 'review', rv ? clockMin(rv.time) : bed != null ? bed - 60 : null, 'How did today go? · 2 min', 'Done, partly, missed or moved. Blank stays “not reported”.', {check: 'debrief'});
-    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Weekly review · 10 minutes', 'What worked, what didn’t, one change for next week.', {check: 'none'});
+    if (parse(o.date).getDay() === 0) add('weekly', 'review', 18 * 60, 'Your wins this week', 'See what you got done, then pick one change for next week.', {check: 'none'});
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }
 
