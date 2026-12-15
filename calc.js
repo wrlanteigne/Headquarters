@@ -1220,7 +1220,7 @@
   // ---------- Level Up (v179): his life as a game, scored only from his own records ----------
   // XP per real thing done; small losses for missed commitments and going over his own screen target.
   // Never below the start of the highest level reached: a bad day can sting, it can't take a level away.
-  const XP = {strength: 50, cardio: 30, mobility: 15, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10};
+  const XP = {boss: 150, strength: 50, cardio: 30, mobility: 15, boxMin: 2, boxCap: 60, econ: 30, cooked: 20, frenchMin: 1, frenchCap: 40, experience: 25, checkin: 10, done: 10, partly: 5, missed: -5, sleep: 15, screenOk: 15, screenOver: -10, shift: 20, evidence: 25, quests: 30, weekly: 100};
   const RANKS = [[1, 'Rookie'], [3, 'Grinder'], [5, 'Contender'], [8, 'Starter'], [12, 'Veteran'], [16, 'All-Star'], [20, 'Captain'], [25, 'Legend'], [30, 'Hall of Famer']];
   const lvStart = (L) => 75 * (L - 1) * L; // level 2 at 150, 3 at 450, 4 at 900, 10 at 6,750
   function levelOf(xp) {
@@ -1228,31 +1228,134 @@
     const from = lvStart(L), to = lvStart(L + 1), rank = RANKS.filter((r) => r[0] <= L).pop()[1];
     return {level: L, rank, from, to, into: xp - from, need: to - from, pct: (xp - from) / (to - from)};
   }
+  // Nine skills, each levelled on its own (a third of the main curve: skill level 2 at 50 XP)
+  const SKILLS = [['strength', 'Strength'], ['endurance', 'Endurance'], ['boxing', 'Boxing'], ['smarts', 'Smarts'], ['french', 'French'], ['health', 'Health'], ['discipline', 'Discipline'], ['social', 'Social'], ['hustle', 'Hustle']];
+  const skStart = (L) => 25 * (L - 1) * L;
+  function skillOf(xp) { let L = 1; while (skStart(L + 1) <= xp) L++; const from = skStart(L), to = skStart(L + 1); return {level: L, xp, pct: (xp - from) / (to - from), to}; }
+  // Boxing rank by total minutes boxed
+  const BOX_RANKS = [[0, 'Rookie'], [60, 'Amateur'], [300, 'Golden Gloves'], [900, 'Contender'], [2000, 'Pro'], [4000, 'Champion']];
+  function boxRank(min) { let i = 0; BOX_RANKS.forEach((r, k) => { if (min >= r[0]) i = k; }); const nx = BOX_RANKS[i + 1]; return {rank: BOX_RANKS[i][1], tier: i, min, next: nx ? {rank: nx[1], min: nx[0]} : null}; }
+  // Weekly challenges: each one done in a Monday–Sunday week is +100, dated the day it was reached
+  const WEEKLY = [['lifts', '4 lifts', 4], ['cardio', '2 runs or boxing sessions', 2], ['checkins', '5 check-ins', 5], ['french', '60 min of French', 60]];
   function xpEvents(o) {
-    const E = [], add = (date, xp, text, kind) => { if (date && xp) E.push({date, xp, text, kind}); };
+    const E = [], add = (date, xp, text, kind, skill) => { if (date && xp) E.push({date, xp, text, kind, skill}); };
     const upto = o.today || '9999';
     (o.workouts || []).forEach((w) => {
-      if (w.kind === 'strength') add(w.date, XP.strength, 'Lifted' + (w.step ? ': ' + w.step : ''), 'body');
-      else if (w.kind === 'cardio') add(w.date, XP.cardio, 'Ran' + (w.minutes ? ' ' + w.minutes + ' min' : ''), 'body');
-      else if (w.kind === 'mobility') add(w.date, XP.mobility, 'Mobility', 'body');
+      if (w.kind === 'strength') add(w.date, XP.strength, 'Lifted' + (w.step ? ': ' + w.step : ''), 'body', 'strength');
+      else if (w.kind === 'cardio') add(w.date, XP.cardio, 'Ran' + (w.minutes ? ' ' + w.minutes + ' min' : ''), 'body', 'endurance');
+      else if (w.kind === 'mobility') add(w.date, XP.mobility, 'Mobility', 'body', 'endurance');
     });
-    (o.tasks || []).filter((t) => t.done && /^econ/i.test(t.unit || '')).forEach((t) => add(String(t.done_at || '').slice(0, 10), XP.econ, 'Economics: ' + (t.title || t.text || 'task done'), 'brain'));
-    (o.cooked || []).forEach((c) => add(c.date, XP.cooked, 'Cooked a meal', 'health'));
+    const bx = {}; (o.boxing || []).forEach((r) => { const k = r.d; bx[k] = bx[k] || {m: 0, kinds: []}; bx[k].m += +r.min || 0; if (r.kind && !bx[k].kinds.includes(r.kind)) bx[k].kinds.push(r.kind); });
+    Object.keys(bx).forEach((d) => add(d, Math.min(XP.boxCap, Math.round(bx[d].m * XP.boxMin)), 'Boxed ' + bx[d].m + ' min' + (bx[d].kinds.length ? ' (' + bx[d].kinds.join(', ') + ')' : ''), 'body', 'boxing'));
+    (o.tasks || []).filter((t) => t.done && /^econ/i.test(t.unit || '')).forEach((t) => add(String(t.done_at || '').slice(0, 10), XP.econ, 'Economics: ' + (t.title || t.text || 'task done'), 'brain', 'smarts'));
+    (o.cooked || []).forEach((c) => add(c.date, XP.cooked, 'Cooked a meal', 'health', 'health'));
     const fr = {}; (o.french || []).forEach((r) => { fr[r.d] = (fr[r.d] || 0) + (+r.m || 0); });
-    Object.keys(fr).forEach((d) => add(d, Math.min(XP.frenchCap, Math.round(fr[d] * XP.frenchMin)), 'French ' + fr[d] + ' min', 'brain'));
-    (o.explore || []).forEach((x) => add(x.date, XP.experience, (x.name || 'Something new'), 'social'));
+    Object.keys(fr).forEach((d) => add(d, Math.min(XP.frenchCap, Math.round(fr[d] * XP.frenchMin)), 'French ' + fr[d] + ' min', 'brain', 'french'));
+    (o.explore || []).forEach((x) => add(x.date, XP.experience, (x.name || 'Something new'), 'social', 'social'));
+    (o.shifts || []).filter((x) => x.date < upto || x.date === upto && o.now && x.end && o.now >= x.end).forEach((x) => add(x.date, XP.shift, 'Worked a shift', 'work', 'hustle'));
+    (o.evidence || []).forEach((x) => add(x.date, XP.evidence, 'Business: ' + (x.text ? String(x.text).slice(0, 60) : x.kind || 'evidence'), 'work', 'hustle'));
+    const pass = new Set(o.passes || []);
+    pass.forEach((d) => add(d, 1, 'Day off: pass used', 'rest', 'health'));
     (o.days || []).filter((d) => d.date <= upto).forEach((d) => {
-      const cs = (d.commitments || []).filter((c) => c.status);
-      if (d.debrief_at || cs.length) add(d.date, XP.checkin, 'Checked in', 'discipline');
+      const off = pass.has(d.date), cs = (d.commitments || []).filter((c) => c.status && !(off && c.status === 'missed'));
+      if (d.debrief_at || cs.length) add(d.date, XP.checkin, 'Checked in', 'discipline', 'discipline');
       const n = (st) => cs.filter((c) => c.status === st).length;
-      if (n('done')) add(d.date, n('done') * XP.done, n('done') + ' commitment' + (n('done') > 1 ? 's' : '') + ' done', 'discipline');
-      if (n('partly')) add(d.date, n('partly') * XP.partly, n('partly') + ' partly done', 'discipline');
-      if (n('missed')) add(d.date, n('missed') * XP.missed, n('missed') + ' missed', 'loss');
-      const h = sleepHours(d.bed, d.wake); if (h != null && h >= 7.5) add(d.date, XP.sleep, 'Slept ' + h + ' h', 'health');
+      if (n('done')) add(d.date, n('done') * XP.done, n('done') + ' commitment' + (n('done') > 1 ? 's' : '') + ' done', 'discipline', 'discipline');
+      if (n('partly')) add(d.date, n('partly') * XP.partly, n('partly') + ' partly done', 'discipline', 'discipline');
+      if (n('missed')) add(d.date, n('missed') * XP.missed, n('missed') + ' missed', 'loss', 'discipline');
+      const h = sleepHours(d.bed, d.wake); if (h != null && h >= 7.5) add(d.date, XP.sleep, 'Slept ' + h + ' h', 'health', 'health');
       const sc = d.screen_social_min != null ? +d.screen_social_min : d.screen_total_min != null ? +d.screen_total_min : null;
-      if (o.target && sc != null) add(d.date, sc <= o.target ? XP.screenOk : XP.screenOver, sc <= o.target ? 'Phone under your limit' : 'Phone over your limit', sc <= o.target ? 'discipline' : 'loss');
+      if (o.target && sc != null && !(off && sc > o.target)) add(d.date, sc <= o.target ? XP.screenOk : XP.screenOver, sc <= o.target ? 'Phone under your limit' : 'Phone over your limit', sc <= o.target ? 'discipline' : 'loss', 'discipline');
     });
-    return E.filter((e) => e.date <= upto).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : b.xp - a.xp));
+    // Boss fights: beat your own record. A new best on a ranked lift, your longest run, your longest boxing session.
+    bossWins(o).forEach((b) => add(b.date, XP.boss, 'Boss defeated: ' + b.text, 'boss', b.skill));
+    // Daily quests: check in + move your body + train your brain, all on one day = bonus
+    const byD = {}; E.forEach((e) => { (byD[e.date] = byD[e.date] || []).push(e); });
+    Object.keys(byD).forEach((d) => { const q = dailyQuests(byD[d]); if (q.every((x) => x.done)) add(d, XP.quests, 'Daily quests cleared', 'bonus', 'discipline'); });
+    // Weekly challenges
+    const wk = {}; E.slice().sort((x, y) => (x.date < y.date ? -1 : 1)).forEach((e) => {
+      const w = weekOf(e.date), c = wk[w] = wk[w] || {lifts: 0, cardio: 0, checkins: 0, french: 0, hit: {}};
+      if (e.skill === 'strength') c.lifts++;
+      if (e.skill === 'boxing' || /^Ran/.test(e.text)) c.cardio++;
+      if (e.text === 'Checked in') c.checkins++;
+      if (e.skill === 'french') c.french += +(/(\d+) min/.exec(e.text) || [0, 0])[1];
+      WEEKLY.forEach(([id, label, need]) => { if (!c.hit[id] && c[id] >= need) { c.hit[id] = e.date; add(e.date, XP.weekly, 'Weekly challenge: ' + label, 'bonus', id === 'lifts' ? 'strength' : id === 'cardio' ? 'endurance' : id === 'french' ? 'french' : 'discipline'); } });
+    });
+    return E.filter((e) => e.date <= upto).sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : y.xp - x.xp));
+  }
+
+  // Records to beat. Each entry: when it was beaten (only after a first record existed).
+  function bossWins(o) {
+    const out = [], best = {};
+    const W = (o.workouts || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+    W.forEach((w) => {
+      if (w.kind === 'strength') (w.exercises || []).forEach((ex) => {
+        const L = LIFT_STD.find((x) => x[0] === ex.name); if (!L) return;
+        const top = (ex.sets || []).reduce((m, st) => Math.max(m, e1rm(+st.lb, +st.reps)), 0); if (!top) return;
+        const k = 'lift:' + L[1]; if (best[k] && top > best[k] + 0.5) out.push({date: w.date, text: L[1] + ' record (' + Math.round(top) + ' lb est.)', skill: 'strength'});
+        best[k] = Math.max(best[k] || 0, top);
+      });
+      if (w.kind === 'cardio' && +w.minutes) { if (best.run && +w.minutes > best.run) out.push({date: w.date, text: 'Longest run (' + w.minutes + ' min)', skill: 'endurance'}); best.run = Math.max(best.run || 0, +w.minutes); }
+    });
+    const bx = {}; (o.boxing || []).forEach((r) => { bx[r.d] = (bx[r.d] || 0) + (+r.min || 0); });
+    Object.keys(bx).sort().forEach((d) => { if (best.box && bx[d] > best.box) out.push({date: d, text: 'Longest boxing day (' + bx[d] + ' min)', skill: 'boxing'}); best.box = Math.max(best.box || 0, bx[d]); });
+    return out;
+  }
+  // The bosses standing now: your current records, and what beats them
+  function bosses(o) {
+    const P = prs(o.workouts || []), B = [];
+    LIFT_STD.forEach(([name, label]) => { const p = P[name]; if (p && p.e1) B.push({id: 'lift:' + label, name: label + ' record', record: Math.round(p.e1) + ' lb est. max', beat: 'Any set that beats ' + Math.round(p.e1) + ' lb estimated (e.g. ' + (Math.ceil((p.e1 + 1) / 1.1667 / 5) * 5) + ' lb × 5)', skill: 'strength'}); });
+    const runs = (o.workouts || []).filter((w) => w.kind === 'cardio' && +w.minutes).map((w) => +w.minutes);
+    if (runs.length) B.push({id: 'run', name: 'Longest run', record: Math.max(...runs) + ' min', beat: 'Run ' + (Math.max(...runs) + 1) + ' min or more', skill: 'endurance'});
+    const bx = {}; (o.boxing || []).forEach((r) => { bx[r.d] = (bx[r.d] || 0) + (+r.min || 0); });
+    const bm = Object.values(bx); if (bm.length) B.push({id: 'box', name: 'Longest boxing day', record: Math.max(...bm) + ' min', beat: 'Box ' + (Math.max(...bm) + 1) + ' min in a day', skill: 'boxing'});
+    return B;
+  }
+  // Coins: 1 for every 10 XP earned (losses don't take coins), minus what he spent in the shop
+  function coins(events, spent) {
+    const earned = Math.floor(events.filter((e) => e.xp > 0).reduce((t, e) => t + e.xp, 0) / 10), used = (spent || []).reduce((t, x) => t + (+x.coins || 0), 0);
+    return {earned, used, left: earned - used};
+  }
+
+  // Seasons (v180): Season 1 runs until 1 February 2027, then each calendar month is a season. Season tiers by XP
+  // earned in the season, scaled to its length (a 30-day season: Bronze 500 … Champion 7,000). Finished seasons pay coins.
+  const S1_END = '2027-02-01', SEASON_TIERS = [['Bronze', 500], ['Silver', 1200], ['Gold', 2200], ['Platinum', 3500], ['Diamond', 5000], ['Champion', 7000]];
+  function seasonOf(d) {
+    if (d < S1_END) return {n: 1, name: 'Season 1', from: '2000-01-01', to: S1_END, days: null};
+    const x = parse(d), y = x.getFullYear(), m = x.getMonth();
+    const n = 2 + (y - 2027) * 12 + m - 1, from = ymd(new Date(y, m, 1)), to = ymd(new Date(y, m + 1, 1));
+    return {n, name: 'Season ' + n + ' · ' + new Date(y, m, 1).toLocaleDateString('en-CA', {month: 'long'}), from, to, days: Math.round((parse(to) - parse(from)) / 864e5)};
+  }
+  function seasonTier(xp, days) {
+    const k = (days || 30) / 30; let t = -1; SEASON_TIERS.forEach(([, need], i) => { if (xp >= need * k) t = i; });
+    const nx = SEASON_TIERS[t + 1];
+    return {tier: t, rank: t < 0 ? 'Unranked' : SEASON_TIERS[t][0], next: nx ? {rank: nx[0], xp: Math.ceil(nx[1] * k)} : null};
+  }
+  function seasons(events, today) {
+    const cur = seasonOf(today), firstDay = events.length ? events.reduce((m, e) => (e.date < m ? e.date : m), today) : today;
+    const len = (S) => S.days || Math.max(30, Math.round((parse(S.to) - parse(S.n === 1 ? firstDay : S.from)) / 864e5));
+    const sum = (S) => events.filter((e) => e.date >= S.from && e.date < S.to).reduce((t, e) => t + e.xp, 0);
+    const past = [];
+    if (cur.n > 1) { let d = firstDay; const seen = {}; while (d < cur.from) { const S = seasonOf(d); if (!seen[S.n]) { seen[S.n] = 1; const xp = sum(S), T = seasonTier(xp, len(S)); past.push(Object.assign({name: S.name, xp, coins: T.tier >= 0 ? 50 * (T.tier + 1) : 0}, T)); } d = S.to; } }
+    const xp = sum(cur), T = seasonTier(xp, len(cur));
+    return {current: Object.assign({name: cur.name, xp, daysLeft: daysUntil(cur.to, today), ends: cur.to}, T), past, coins: past.reduce((t, x) => t + x.coins, 0)};
+  }
+  function dailyQuests(dayEvents) {
+    const has = (f) => (dayEvents || []).some(f);
+    return [
+      {id: 'check', label: 'Check in tonight', done: has((e) => e.text === 'Checked in')},
+      {id: 'body', label: 'Move your body: lift, run, box or mobility', done: has((e) => e.kind === 'body')},
+      {id: 'brain', label: 'Train your brain: Economics or French', done: has((e) => e.kind === 'brain')}
+    ];
+  }
+  function weeklyProgress(events, week) {
+    const W = events.filter((e) => weekOf(e.date) === week), c = {lifts: 0, cardio: 0, checkins: 0, french: 0};
+    W.forEach((e) => { if (e.skill === 'strength' && e.kind === 'body') c.lifts++; if (e.skill === 'boxing' || /^Ran/.test(e.text)) c.cardio++; if (e.text === 'Checked in') c.checkins++; if (e.skill === 'french' && e.kind === 'brain') c.french += +(/(\d+) min/.exec(e.text) || [0, 0])[1]; });
+    return WEEKLY.map(([id, label, need]) => ({id, label, need, have: c[id], done: c[id] >= need}));
+  }
+  function skillLevels(events) {
+    const t = {}; events.forEach((e) => { if (e.skill) t[e.skill] = (t[e.skill] || 0) + e.xp; });
+    return SKILLS.map(([id, label]) => Object.assign({id, label}, skillOf(Math.max(0, t[id] || 0))));
   }
   // Runs the events day by day: total, the floor (start of the highest level reached), XP per day and per week
   function xpRun(events) {
@@ -1301,7 +1404,7 @@
     const B = [
       ['first-lift', 'First lift', has(/^Lifted/)], ['four-week', '4 lifts in one week', max(wkCount) >= 4], ['econ10', '10 Economics tasks', econ >= 10],
       ['fr100', '100 min of French', frTotal >= 100], ['ck7', '7 check-ins in a row', longest >= 7], ['cook', 'First meal cooked', has(/^Cooked/)],
-      ['explore', 'Tried something new', count('social') > 0], ['sleep', 'A 7.5 h night', has(/^Slept/)], ['lv5', 'Reached level 5', run.lv.level >= 5], ['lv10', 'Reached level 10', run.lv.level >= 10]
+      ['explore', 'Tried something new', count('social') > 0], ['sleep', 'A 7.5 h night', has(/^Slept/)], ['box1', 'First boxing session', count('body') && events.some((e) => e.skill === 'boxing')], ['box300', 'Golden Gloves (300 min boxed)', (o.boxing || []).reduce((t, r) => t + (+r.min || 0), 0) >= 300], ['quests', 'Cleared the daily quests', has(/^Daily quests/)], ['weekly', 'Beat a weekly challenge', has(/^Weekly challenge/)], ['allweekly', 'All 4 weekly challenges in one week', Object.values(events.filter((e) => /^Weekly challenge/.test(e.text)).reduce((m, e) => { const w = weekOf(e.date); m[w] = (m[w] || 0) + 1; return m; }, {})).some((v) => v >= 4)], ['lv5', 'Reached level 5', run.lv.level >= 5], ['lv10', 'Reached level 10', run.lv.level >= 10], ['lv20', 'Captain (level 20)', run.lv.level >= 20]
     ].map(([id, label, got]) => ({id, label, got}));
     return {bestDay: max(run.byDay), bestWeek: max(run.byWeek), mostLifts: max(wkCount), longestCheckins: longest, badges: B};
   }
@@ -1329,5 +1432,5 @@
   // Systemize, Acquire and Compound come after and aren't measured yet.
   const OWNER = ['Build', 'Grow', 'Systemize', 'Acquire', 'Compound'];
   function ownerPhase(stage, replaced) { if (replaced) return 2; return (stage || 0) >= 5 ? 1 : 0; }
-  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks};
+  window.HQ_CALC = {compute, ymd, parse, weekOf, payPeriod, netRate, pickNext, planStates, daysUntil, grow, monthsTo, reachDate, dur, moveLabel, proposeThree, minimumDay, reported, reportGap, checkinTarget, sleepHours, hardStats, clockMin, planMoment, buildReminders, nextStep, suggest, weekCounts, bodyPlan, nightPlan, recoveryGaps, weekReview, briefing, pickExperiences, e1rm, prs, newPrs, liftTrend, restSec, coach, independence, opportunity, applyEvidence, econNeed, recoveryAdjust, experimentResult, principleOfDay, studyPace, bizEcon, freedoms, worth, ownerPhase, OWNER, simRate, simPath, simAt, simReach, simNeed, simRange, simPays, simRun, runReach, company, companyCap, loanPay, owner, firstAt, rng, gameNew, gameStart, gameStep, gameScore, gameSummary, gameWorth, careerLabel, CARD_NAMES, G, XP, RANKS, lvStart, levelOf, xpEvents, xpRun, lifeStats, gameBests, TIERS, LIFT_STD, liftRanks, SKILLS, skillOf, skillLevels, BOX_RANKS, boxRank, WEEKLY, dailyQuests, weeklyProgress, bossWins, bosses, coins, seasonOf, seasonTier, seasons, SEASON_TIERS};
 })();

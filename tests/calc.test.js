@@ -673,7 +673,8 @@ test('xpEvents: real things earn XP, misses and phone over limit cost a little',
     days: [{date: '2026-01-05', debrief_at: 'x', commitments: [{status: 'done'}, {status: 'missed'}, {status: 'conflict'}], bed: '23:00', wake: '07:00', screen_social_min: 40},
            {date: '2026-01-06', screen_social_min: 200}, {date: '2026-01-09', debrief_at: 'x'}]});
   const sum = (d) => E.filter((e) => e.date === d).reduce((t, e) => t + e.xp, 0);
-  assert.equal(sum('2026-01-05'), 50 + 30 + 20 + 40 + 10 + 10 - 5 + 15 + 15, 'French capped at 40, conflict costs nothing');
+  assert.equal(sum('2026-01-05'), 50 + 30 + 20 + 40 + 10 + 10 - 5 + 15 + 15 + 30 + 100, 'French capped at 40, conflict costs nothing, daily quests + weekly French challenge');
+  assert.ok(E.some((e) => e.text === 'Daily quests cleared') && E.some((e) => e.text === 'Weekly challenge: 60 min of French'));
   assert.equal(sum('2026-01-06'), 30 - 10);
   assert.ok(!E.some((e) => e.date > '2026-01-07'), 'nothing from the future');
 });
@@ -695,5 +696,32 @@ test('liftRanks: tier from estimated max ÷ bodyweight, next tier in pounds', ()
   assert.equal(R.find((x) => x.label === 'Squat').rank, 'Not lifted yet');
 });
 
+test('boss fights: beating a record pays, the first record does not', () => {
+  const w = (date, lb) => ({date, kind: 'strength', exercises: [{name: 'Smith machine bench press', sets: [{lb, reps: 5}]}]});
+  const o = {workouts: [w('2026-01-01', 100), w('2026-01-03', 100), w('2026-01-05', 110), {date: '2026-01-02', kind: 'cardio', minutes: 20}, {date: '2026-01-04', kind: 'cardio', minutes: 25}], boxing: [{d: '2026-01-01', min: 10}, {d: '2026-01-06', min: 15}]};
+  const W = C.bossWins(o);
+  assert.deepEqual(W.map((x) => x.date), ['2026-01-04', '2026-01-05', '2026-01-06']);
+  assert.equal(C.bosses(o).length, 3);
+  assert.equal(C.xpEvents(Object.assign({today: '2026-01-07'}, o)).filter((e) => e.kind === 'boss').length, 3);
+});
+test('coins and day-off passes: a pass removes that day\'s losses', () => {
+  const o = {today: '2026-01-07', target: 60, days: [{date: '2026-01-05', commitments: [{status: 'missed'}], screen_social_min: 200}]};
+  assert.equal(C.xpEvents(o).filter((e) => e.xp < 0).length, 2);
+  assert.equal(C.xpEvents(Object.assign({passes: ['2026-01-05']}, o)).filter((e) => e.xp < 0).length, 0);
+  const c = C.coins([{xp: 55}, {xp: -10}, {xp: 50}], [{coins: 3}]);
+  assert.equal(c.earned, 10); assert.equal(c.left, 7);
+});
+test('skills and boxing rank', () => {
+  assert.equal(C.skillOf(49).level, 1); assert.equal(C.skillOf(50).level, 2);
+  assert.equal(C.boxRank(0).rank, 'Rookie'); assert.equal(C.boxRank(300).rank, 'Golden Gloves'); assert.equal(C.boxRank(300).next.rank, 'Contender');
+  const S = C.skillLevels([{skill: 'boxing', xp: 60}, {skill: 'boxing', xp: -100}]); assert.equal(S.length, 9); assert.equal(S.find((x) => x.id === 'boxing').xp, 0);
+});
+test('seasons: Season 1 ends 1 February 2027, then one per month; finished seasons pay coins', () => {
+  assert.equal(C.seasonOf('2026-12-20').n, 1); assert.equal(C.seasonOf('2027-01-31').to, '2027-02-01');
+  assert.equal(C.seasonOf('2027-02-01').n, 2); assert.equal(C.seasonOf('2027-03-15').n, 3); assert.equal(C.seasonOf('2027-03-15').to, '2027-04-01');
+  assert.equal(C.seasonTier(600, 30).rank, 'Bronze'); assert.equal(C.seasonTier(400, 30).rank, 'Unranked'); assert.equal(C.seasonTier(1000, 60).rank, 'Bronze');
+  const S = C.seasons([{date: '2026-12-15', xp: 600}, {date: '2027-02-03', xp: 100}], '2027-02-10');
+  assert.equal(S.current.name.startsWith('Season 2'), true); assert.equal(S.current.xp, 100); assert.equal(S.past.length, 1); assert.equal(S.past[0].rank, 'Unranked', 'S1 is ~48 days, so Bronze needs 800'); assert.equal(S.coins, 0);
+});
 console.log('\n' + (ran - failed) + ' of ' + ran + ' passed');
 process.exit(failed ? 1 : 0);

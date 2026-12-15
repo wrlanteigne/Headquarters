@@ -387,3 +387,14 @@ Replaces the v176 engine (saved games and best runs without `v: 3` are dropped).
 - **Screen.** Profile card (level ring, rank, age from the `born` fact, weight in lb from `day_log.weight_kg`, XP bar), boss fight (`settings.game.boss = {name, date}`, he sets it), You vs last week (against last week's pace up to the same weekday, and the whole week), Life stats (`lifeStats`, five 0–100 bars over 14 days), Lift ranks (`liftRanks`: estimated max ÷ bodyweight against rough tiers in `LIFT_STD`, Bronze → Champion; needs a weigh-in), Your story (last 7 days of XP lines), Personal bests and badges (`gameBests`), Rewards (`settings.game.rewards = [{id, what, level, got}]`, Claim once the level is reached), How XP works.
 - **Level-up moment.** Full-screen overlay with confetti when the level is higher than `hq_game_seen` (device) and the tab is on screen. Reduced motion respected.
 - All maths tested in `tests/calc.test.js` with made-up numbers.
+
+## Level Up 2 (v180)
+
+- **Seasons** (`seasonOf`, `seasonTier`, `seasons`): Season 1 runs until 1 Feb 2027 (he asked), then one per calendar month. Tiers Bronze → Champion by season XP (500 … 7,000 for 30 days, scaled to the season's length; Season 1's length counts from his first event). A finished ranked season pays 50–300 coins. Season XP resets; the level never does.
+- **Skills** (`SKILLS`, `skillOf`, `skillLevels`): nine, each levelled from events tagged with `skill` (curve 25·(L−1)·L).
+- **Boxing**: logged in the tab (`settings.game.boxing = [{d, min, kind}]`; HQ can't read Jab Club's own storage, it's another site). 2 XP a minute, up to 60 a day. Rank by total minutes (`BOX_RANKS`, Rookie → Champion). Link to Jab Club.
+- **Daily quests** (`dailyQuests`): check in + body + brain on one day = +30. **Weekly challenges** (`WEEKLY`, `weeklyProgress`): 4 lifts, 2 runs or boxing days, 5 check-ins, 60 min French, +100 each, dated the day reached.
+- **Boss fights** (`bossWins`, `bosses`): beat your own record (a ranked lift's estimated max, longest run, longest boxing day) = +150. The first record never pays. The countdown to a date is now "Big day".
+- **Also XP**: shift worked +20 (dates before today), founder evidence +25 (`hustle`).
+- **Coins and shop** (`coins`): 1 per 10 XP earned (losses don't take coins) + season rewards − spent (`settings.game.spent`). Day off pass 150 (today or tomorrow, in `settings.game.passes`): that day's missed commitments and phone-over-limit cost nothing. Starter treats (`STARTER` in game.js) until he edits the shop (`settings.game.shop`).
+- **Player name**: `settings.game.name`, tap the name to change. Feed shows the last 5 days.
